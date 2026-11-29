@@ -63,7 +63,7 @@ export default function AutomationPanel() {
         <Help>One combined message (email, plus Telegram or WhatsApp if you set those up), at most once a day per ticket. Finished and cancelled tickets are ignored.</Help>
       </Card>
 
-      <Card title="Paid and completed" icon="check-circle">
+      <Card title="Paid and completed" icon="check">
         <div className="space-y-3">
           <div><Switch on={c.payments.advance} set={(v) => setC({ ...c, payments: { ...c.payments, advance: v } })} label="Start the job when a deposit is confirmed" />
             <Help>When you confirm a payment, a ticket that was waiting for its deposit moves to "In progress". Website orders are already completed as soon as their payment is confirmed.</Help></div>

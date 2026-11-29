@@ -35,7 +35,7 @@ const TAB_META: Record<Tab, { label: string; icon: IconName; title: string; sub:
   templates: { label: 'Templates', icon: 'cube', title: 'Website templates', sub: 'The starting points customers pick in the builder, and their prices.' },
   sites: { label: 'Customer sites', icon: 'globe', title: 'Customer sites', sub: 'Sites customers are building or have ordered.' },
   portfolio: { label: 'Portfolio', icon: 'star', title: 'Portfolio', sub: 'The projects shown on your public site.' },
-  automation: { label: 'Automation', icon: 'zap', title: 'Automation', sub: 'Auto-replies, reminders, auto-complete and summaries, next to your manual work.' },
+  automation: { label: 'Automation', icon: 'bolt', title: 'Automation', sub: 'Auto-replies, reminders, auto-complete and summaries, next to your manual work.' },
   repairs: { label: 'Repairs', icon: 'wrench', title: 'Recent work', sub: 'Before and after pairs for repairs and redesigns, shown on the Services page.' },
   art: { label: 'Art', icon: 'palette', title: 'Art gallery', sub: 'Your graphic design work: upload pieces, set categories, reorder.' },
   content: { label: 'Content', icon: 'lightbulb', title: 'Site content', sub: 'Reviews, prices, FAQ, guides, your repair promise and map: what visitors see and trust.' },

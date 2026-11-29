@@ -1,10 +1,20 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
   title: 'Admin',
   robots: { index: false, follow: false },
 };
 
+// Admin only: fixed 100% width, no pinch or double-tap zoom, so the panel stays put under your thumb.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+  themeColor: '#09090b',
+};
+
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <div className="admin-lock" style={{ display: 'contents' }}>{children}</div>;
 }

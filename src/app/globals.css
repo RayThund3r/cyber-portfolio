@@ -915,3 +915,29 @@ html {
 .dlg-panel { animation: dlg-in .26s cubic-bezier(.22, 1, .36, 1) both; }
 .dlg-backdrop { animation: dlg-fade .2s ease both; }
 @media (prefers-reduced-motion: reduce) { .dlg-panel, .dlg-backdrop { animation: dlg-fade .15s ease both; } }
+
+/* Admin panel: page is exactly the screen width (no sideways wobble, no rubber-band bounce) and phones do not zoom into fields. */
+html:has(.admin-lock), html:has(.admin-lock) body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html:has(.admin-lock) body { touch-action: pan-x pan-y; }
+@media (max-width: 1024px) {
+  html:has(.admin-lock) input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  html:has(.admin-lock) select,
+  html:has(.admin-lock) textarea { font-size: 16px; } /* iOS zooms into anything smaller when focused */
+}
+
+/* Admin on phones: iOS Safari and Chrome ignore overflow-x: clip on the page itself, so use hidden on both html and body,
+   follow the real visible height (the address bar hiding no longer makes the page jump), and stop wide content stretching the page. */
+html:has(.admin-lock) { overflow-x: hidden; position: relative; height: auto; }
+html:has(.admin-lock) body { overflow-x: hidden; position: relative; min-height: 100dvh; }
+.admin-lock .min-h-screen { min-height: 100dvh; }
+.admin-lock main, .admin-lock section, .admin-lock form { min-width: 0; max-width: 100%; }
+.admin-lock img, .admin-lock video, .admin-lock canvas, .admin-lock table, .admin-lock pre, .admin-lock iframe { max-width: 100%; }
+.admin-lock pre, .admin-lock code { overflow-wrap: anywhere; }
+.admin-lock pre { overflow-x: auto; }
