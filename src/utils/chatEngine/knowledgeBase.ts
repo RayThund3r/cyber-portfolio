@@ -12,6 +12,7 @@ import { SITE } from './siteConfig';
 import { SERVICES } from '@/data/servicesData';
 import { TECH_FACTS } from './techFacts';
 import { MORE_FACTS } from './moreFacts';
+import { SITE_KNOWLEDGE } from './siteKnowledge';
 
 const TIME = (i: number) => SERVICES[i]?.timeline || 'agreed per job';
 
@@ -534,6 +535,8 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
   // Extra everyday tech answers (see techFacts.ts)
   ...TECH_FACTS,
   ...MORE_FACTS,
+  // this website's own pages, features and changelog (see siteKnowledge.ts)
+  ...SITE_KNOWLEDGE,
 ];
 
 /**

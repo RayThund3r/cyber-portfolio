@@ -95,6 +95,7 @@ export function contentFacts(c: SiteContent): string {
   const faqs = c.faqs.filter((f) => f.shown && f.q && f.a).slice(0, 10);
   if (faqs.length) out.push('OWNER FAQ:\n' + faqs.map((f) => `- Q: ${f.q} A: ${f.a.replace(/\s+/g, ' ').slice(0, 280)}`).join('\n'));
   if (c.promise.enabled && c.promise.points.length) out.push(`${c.promise.title}: ${c.promise.points.join('; ')}`);
+  out.push(`REMOTE SUPPORT PAGE: ${c.remote.enabled ? 'live at /remote' + (c.remote.intro ? ' - ' + c.remote.intro.replace(/\s+/g, ' ').slice(0, 200) : '') : 'currently switched off; offer a visit or a normal repair request instead'}`);
   if (c.local.areas) out.push(`Areas served: ${c.local.areas}`);
   return out.join('\n').slice(0, 3500);
 }

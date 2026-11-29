@@ -1,4 +1,5 @@
 // src/app/api/builder/download/route.ts — returns the customer's website .zip, ONLY for a paid order.
+import { guessBlocked, guessNoted } from '@/server/guard';
 import { NextResponse } from 'next/server';
 import { authProject, downloadFor, loadProject } from '@/server/projects';
 import { findTicket } from '@/server/store';
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
 
   // guesses of a project key / a request's contact detail are limited per address AND per reference
   const ref = clean(b?.project ? b.project : b?.ticket, 20).toUpperCase();
-  if (isLimited(`b-dlfail:${ip}`, 20, 10 * 60_000) || isLimited(`b-guess:${ref}`, 10, 60 * 60_000)) return err('Too many wrong attempts. Please wait a few minutes and try again.', 429);
+  if ((await guessBlocked(`b-dlfail:${ip}`, 20, 10 * 60_000)) || (await guessBlocked(`b-guess:${ref}`, 10, 60 * 60_000))) return err('Too many wrong attempts. Please wait a few minutes and try again.', 429);
 
   let project = null;
   if (b?.project) {
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     const t = await findTicket(clean(b.ticket, 20));
     if (t && t.kind === 'template' && t.projectId && ownsTicket(t, clean(b.contact, 254))) project = await loadProject(t.projectId);
   }
-  if (!project) { rateLimit(`b-dlfail:${ip}`, 20, 10 * 60_000); rateLimit(`b-guess:${ref}`, 10, 60 * 60_000); return err('We could not verify that order.', 404); }
+  if (!project) { await guessNoted(`b-dlfail:${ip}`, 20, 10 * 60_000); await guessNoted(`b-guess:${ref}`, 10, 60 * 60_000); return err('We could not verify that order.', 404); }
 
   const out = await downloadFor(project);
   if ('error' in out) return err(out.error, out.status);

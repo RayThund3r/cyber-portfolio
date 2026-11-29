@@ -1,6 +1,9 @@
 // src/lib/admin/api.ts — wraps an admin route handler with the auth gate, JSON body parsing and uniform errors.
 import { jsonResponse, requireAdmin, type Session } from './auth';
-import { bumpSiteVersion } from '@/server/liveVersion';
+import { publishChange } from '@/server/liveVersion';
+
+/** Owner areas whose saves never change what visitors see: no need to refresh every open page for them. */
+const QUIET = /\/api\/admin\/(board|desk|chat|health|launch|stats|live|me|security|llm|llm-providers|ai-access|brain|backup|zip)(\/|$)/;
 
 export interface Ctx { session: Session; req: Request; url: URL; body: Record<string, unknown> }
 type Handler = (ctx: Ctx) => Promise<unknown>;
@@ -23,7 +26,8 @@ export function admin(handler: Handler, mutating = false, maxBody = 400_000) {
     try {
       const body = mutating ? await readBody(req, maxBody) : {};
       const out = await handler({ session: gate.session, req, url: new URL(req.url), body });
-      if (mutating) await bumpSiteVersion(); // any owner save: open pages refresh themselves
+      // any owner save: rebuild the cached pages AND tell open pages to refresh themselves
+      if (mutating && !QUIET.test(new URL(req.url).pathname)) await publishChange();
       return out instanceof Response ? out : jsonResponse(out ?? { ok: true }, 200);
     } catch (e) {
       const status = (e as { status?: number })?.status || 500;

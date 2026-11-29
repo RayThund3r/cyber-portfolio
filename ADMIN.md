@@ -15,3 +15,6 @@
 ## Payments, favourites, dialogs
 - Settings > Mobile-money details: MTN and Airtel each get their own number and registered name. Customers see the matching name next to each number.
 - You no longer need ADMIN_TOTP_SECRET, ADMIN_SESSION_SECRET (with Upstash connected) or NEXT_PUBLIC_SITE_URL for the Launch Pad to turn green.
+
+## Automation (Admin > Automation)
+Switch each rule on or off, set the hours or days, then Save. "Run now" runs the daily check immediately. Your manual changes always win.

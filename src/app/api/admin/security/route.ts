@@ -1,9 +1,10 @@
+import { clientIp } from '@/server/util';
 import { admin, fail } from '@/lib/admin/api';
 import { adminEnv, clientInfo } from '@/lib/admin/auth';
 import { audit as myAudit } from '@/lib/admin/auth';
 import { db, getStore } from '@/lib/admin/store';
 import { newTotpSecret, otpauthUri, verifyTotp } from '@/lib/admin/totp';
-import { logoutEverywhere, readAudit, checkPassword, verifyTotp as verifyLoginCode, checkTotpCode, savePassword, saveTotp, regenRecoveryCodes, credentialState, createSession, noteFailure, lockedOut } from '@/server/auth';
+import { logoutEverywhere, readAudit, checkPassword, verifyTotp as verifyLoginCode, checkTotpCode, savePassword, saveTotp, regenRecoveryCodes, credentialState, createSession, loginFailed, loginBlocked } from '@/server/auth';
 import { notify } from '@/lib/admin/auth';
 import { getSpamCfg, saveSpamCfg, getSpamLog, clearSpamLog } from '@/server/spam';
 export const runtime = 'nodejs';
@@ -27,9 +28,10 @@ export const POST = admin(async ({ body, req }) => {
   const who = await clientInfo(req);
   /** Every credential change needs the CURRENT password (and current 2FA code if 2FA is on), so a stolen session alone can't take over. */
   const proveYou = async () => {
-    if (lockedOut()) return false;
+    const ip = clientIp(req);
+    if (await loginBlocked(ip)) return false;
     const ok = (await checkPassword(String(body.current || ''))) && (await verifyLoginCode(String(body.currentCode || '')));
-    if (!ok) { noteFailure(); await new Promise((r) => setTimeout(r, 700)); await myAudit({ kind: 'creds-change', ok: false, who: who.ipHash, note: 'wrong current password/code' }); return false; }
+    if (!ok) { await loginFailed(ip); await new Promise((r) => setTimeout(r, 700)); await myAudit({ kind: 'creds-change', ok: false, who: who.ipHash, note: 'wrong current password/code' }); return false; }
     return true;
   };
   const WRONG = 'Your current password or code is wrong.';

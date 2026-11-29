@@ -33,6 +33,9 @@ const ROUTES: Route[] = [
   { path: '/contact', label: 'Contact', phrases: ['contact', 'contact page', 'contact form', 'contact section', 'get in touch', 'reach you', 'message you'] },
   { path: '/contact?type=repair', label: 'Repair booking', phrases: ['book a repair', 'book repair', 'repair booking', 'book an appointment', 'book appointment', 'book a visit', 'schedule a repair', 'repair appointment', 'booking', 'appointment'], hint: 'Pick a date and time slot on the form if you want to bring your device in.' },
   { path: '/contact?type=design', label: 'Design / web request', phrases: ['design request', 'design inquiry', 'design enquiry', 'request a design', 'request a website', 'start a project', 'hire you', 'hire'] },
+  { path: '/art', label: 'Art gallery', phrases: ['art', 'art gallery', 'art page', 'artwork', 'artworks', 'design gallery', 'poster gallery', 'my designs', 'your designs', 'your art'] },
+  { path: '/services#recent-work', label: 'Recent work', phrases: ['recent work', 'before and after', 'before after', 'repair photos', 'repair examples'] },
+  { path: '/remote', label: 'Remote support', phrases: ['remote support', 'remote help', 'remote repair', 'remote fix', 'remote page', 'online support'] },
   { path: '/games', label: 'Games', phrases: ['games', 'game page', 'games page', 'arcade', 'brain games'] },
   { path: '/builder', label: 'Template builder', phrases: ['template builder', 'website builder', 'site builder', 'website templates', 'web templates', 'website template', 'diy website', 'templates', 'template'], hint: 'Pick a template, customize it with no code, then download your site.' },
   { path: '/track', label: 'Track request', phrases: ['track', 'track request', 'track my request', 'track my repair', 'track my order', 'repair status', 'check status', 'order status', 'ticket status', 'my ticket', 'status of my repair'], hint: 'You will need your reference (like SYS-AB12CD) and the phone number or email you used.' },
@@ -40,7 +43,7 @@ const ROUTES: Route[] = [
 ];
 
 // Single, very common words: only meaningful together with an explicit nav verb.
-const GENERIC = new Set(['template', 'work', 'project', 'projects', 'booking', 'appointment', 'hire', 'track', 'archive', 'gallery', 'showcase']);
+const GENERIC = new Set(['art', 'template', 'work', 'project', 'projects', 'booking', 'appointment', 'hire', 'track', 'archive', 'gallery', 'showcase']);
 
 const NAV_VERB = /\b(go to|go|open|take me to|take me|show me|show|navigate to|navigate|bring me to|bring up|pull up|visit|head to|jump to|switch to|let me see|i want to see|i'?d like to see|i want to go to|check out|view|display|load|see)\b/;
 const QUESTION = /^(where|how|what|which|can i|could i|do you|is there|are there|why|who|when|will|does)\b/;
@@ -154,7 +157,7 @@ export function detectNavigation(raw: string, projects: NavProject[] = []): NavI
 }
 
 /** Human-readable list used by the "what pages are there?" overview. */
-export const OVERVIEW_ITEMS = ROUTES.filter((r) => ['/', '/portfolio', '/services', '/games', '/builder', '/contact?type=repair', '/contact?type=design', '/track'].includes(r.path)).map((r) => r.label);
+export const OVERVIEW_ITEMS = ROUTES.filter((r) => ['/', '/portfolio', '/art', '/services', '/games', '/builder', '/contact?type=repair', '/contact?type=design', '/track'].includes(r.path)).map((r) => r.label);
 
 /* ───────────────────────── replies ───────────────────────── */
 

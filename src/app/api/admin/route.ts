@@ -1,8 +1,10 @@
 // src/app/api/admin/route.ts — one authenticated endpoint, action-based (POST only).
+import { getAutomation, saveAutomation, getAutomationState, runAutomation } from '@/server/automation';
+import { advanceAfterPayment } from '@/lib/automation';
 import { getSavedPay, savePay } from '@/server/payDetails';
 import { NextResponse } from 'next/server';
 import { publishChange } from '@/server/liveVersion';
-import { adminConfigured, checkPassword, createSession, destroySession, isAdmin, ipAllowed, lockedOut, noteFailure, totpRequired, verifyTotp, logoutEverywhere, audit, readAudit, clearAudit } from '@/server/auth';
+import { adminConfigured, checkPassword, createSession, destroySession, isAdmin, ipAllowed, loginBlocked, loginFailed, loginPassed, totpRequired, verifyTotp, logoutEverywhere, audit, readAudit, clearAudit } from '@/server/auth';
 import { clean, clientIp, rateLimit, readJsonLimited, safeLink, sameOrigin, toWaNumber } from '@/server/util';
 import { listTickets, mutateTicket, getProjects, saveProjects, readStats, storageInfo, bulkSetStatus, deleteTickets, importTickets, getSiteSettings, getSiteContent, saveSiteContent, saveSiteSettings, getRateCard, saveRateCard, type Ticket } from '@/server/store';
 import { getTicketPhotos, deleteTicketPhotos } from '@/server/ticketPhotos';
@@ -90,7 +92,16 @@ function cleanProject(p: any, id: string): ProjectItem | string {
   };
 }
 
+/** Owner saves that change what visitors see (everything else, like ticket updates, does not need to refresh open pages). */
+const PUBLIC_ACTION = /^(settings\.save|content\.save|project\.(save|delete|move)|template\.(save|saveConfig|duplicate|delete)|pricing\.save|restore|site\.delete)$/;
 export async function POST(req: Request) {
+  const seen = { action: '' };
+  const res = await handle(req, seen);
+  if (res.status < 400 && PUBLIC_ACTION.test(seen.action)) await publishChange();
+  return res;
+}
+
+async function handle(req: Request, seen: { action: string }): Promise<Response> {
   if (!sameOrigin(req)) return bad('Request blocked.', 403);
   if (!ipAllowed(req)) { await audit(req, 'blocked-ip', false); return bad('Not found.', 404); }
   // A stranger can only ever sign in (tiny body); only a signed-in admin may send large ones (backup restore).
@@ -99,20 +110,24 @@ export async function POST(req: Request) {
   if (!parsed.ok) return bad(parsed.error, parsed.status);
   const body: any = parsed.body;
   const action = String(body?.action || '');
+  seen.action = action;
 
   if (action === 'login') {
     if (!(await adminConfigured())) return bad('Admin is not configured. Set ADMIN_PASSWORD (10+ characters) in your environment.', 503);
-    if (lockedOut()) return bad('Admin sign-in is temporarily locked after repeated failures. Try again in 15 minutes.', 429);
-    if (rateLimit(`login:${clientIp(req)}`, 6, 15 * 60_000)) return bad('Too many attempts. Try again in 15 minutes.', 429);
+    const ip = clientIp(req);
+    const blocked = await loginBlocked(ip);
+    if (blocked === 'global') return bad('Admin sign-in is temporarily locked after repeated failures. Try again in 15 minutes.', 429);
+    if (blocked === 'ip' || rateLimit(`login:${ip}`, 6, 15 * 60_000)) return bad('Too many attempts. Try again in 15 minutes.', 429);
     // Password AND (if enabled) the authenticator code must both be right; the error never says which part failed.
     const passOk = await checkPassword(String(body?.password || ''));
     const codeOk = await verifyTotp(String(body?.code || ''));
     if (!passOk || !codeOk) {
-      noteFailure();
+      await loginFailed(ip);
       await audit(req, 'login', false);
       await new Promise((r) => setTimeout(r, 600));
       return bad((await totpRequired()) ? 'Wrong password or code.' : 'Wrong password.', 401);
     }
+    await loginPassed(ip);
     await createSession();
     const entry = await audit(req, 'login', true);
     await notifyOwner('[admin] New sign-in to your admin panel', `<p>Signed in at ${esc(entry.at)}<br/>IP: ${esc(entry.ip)}<br/>Device: ${esc(entry.ua)}</p><p>If this wasn't you, open /admin → Insights → "Log out all devices" and change your password (Admin → Security).</p>`);
@@ -143,6 +158,7 @@ export async function POST(req: Request) {
         const status = body?.status && STATUSES.has(body.status) ? (body.status as TicketStatus) : undefined;
         const note = clean(body?.note, 500);
         let before: TicketStatus | undefined;
+        const autoCfg = await getAutomation().catch(() => null);
         const t = await mutateTicket(id, (x: Ticket) => {
           before = x.status;
           const quote = num(body?.quoteUGX); const dep = num(body?.depositUGX);
@@ -155,6 +171,7 @@ export async function POST(req: Request) {
               p.status = body.paymentStatus;
               const tpl = x.kind === 'template';
               if (tpl && p.status === 'CONFIRMED') x.status = 'COMPLETED';
+              else if (autoCfg && p.status === 'CONFIRMED') x.status = advanceAfterPayment(x.status, autoCfg) as TicketStatus;
               x.history.push({ at: new Date().toISOString(), status: x.status, note: p.status === 'CONFIRMED' ? (tpl ? 'Payment confirmed — your website download is unlocked.' : 'Deposit confirmed — thank you!') : 'We could not verify your payment — please contact us.' });
             }
           }
@@ -228,6 +245,9 @@ export async function POST(req: Request) {
         return ok({ settings });
       }
 
+      case 'automation.get': return ok({ config: await getAutomation(), state: await getAutomationState() });
+      case 'automation.save': { const config = await saveAutomation(body?.config); await audit(req, 'automation-saved', true); return ok({ config }); }
+      case 'automation.run': { const result = await runAutomation({ force: true }); return ok({ result, state: await getAutomationState() }); }
       case 'pay.get': return ok({ pay: await getSavedPay() });
       case 'pay.save': { const pay = await savePay(body?.pay); await audit(req, 'pay-details-saved', true); return ok({ pay }); }
 

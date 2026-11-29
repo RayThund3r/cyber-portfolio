@@ -18,6 +18,11 @@ const CASES = [
   ['can i track my repair', /Track/], ['where is my order', /Track/], ['who is ray', /Ray Thund3r/],
   ['do you do embroidery files', /embroidery/i], ['how do i pay', /mobile money/i], ['do you take mobile money', /MTN or Airtel/],
   ['what is 15% of 24000', /3,600/], ['whats ur whatsapp', /\+256752225156/], ['your whatsapp number', /\+256752225156/], ['whatsapp backup', /Chat backup/], ['what is your email', /raytbolt@gmail\.com/], ['where are you located', /Ndejje/],
+  // the assistant knows this website: its pages, features and what was added lately
+  ['whats new on the site', /Recently added/], ['any new features', /Recently added/], ['do you have an art gallery', /Art/], ['can i save favourites in the gallery', /star/i],
+  ['can i send photos of my broken phone', /3 photos/], ['can you fix my pc remotely', /remotely/i], ['do you have before and after photos of repairs', /Recent work/],
+  ['do you have packages', /packages/i], ['what can i do on this site', /Portfolio/], ['why is the page showing old content', /updates itself/],
+  ['can i print my quote', /Print or save the estimate/], ['why do mtn and airtel show different names', /own number and registered name/i],
 ];
 (async () => {
   for (const [q, re] of CASES) { const r = await E.processChatQuery(q, 'FRIENDLY', mem(), {}); ok(`"${q}"`, re.test(r.reply), `[${r.source}]`); }

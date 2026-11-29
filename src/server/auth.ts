@@ -122,11 +122,20 @@ function hotp(key: Buffer, counter: number): string {
   const code = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
   return String(code % 1_000_000).padStart(6, '0');
 }
-const lastTotpStep = new Map<string, number>(); // replay guard, per secret
+const lastTotpStep = new Map<string, number>(); // replay guard (fast path); the store keeps the last used step across instances
 export async function verifyTotp(code: string): Promise<boolean> {
   const e = await effective();
   if (!e.totp) return true;
-  if (checkTotpCode(e.totp, code)) return true;
+  if (checkTotpCode(e.totp, code)) {
+    // a code is good once, on every instance: remember the step in the store
+    const step = lastTotpStep.get(e.totp) || 0;
+    try {
+      const seen = (await readJson<{ step: number }>('totp-last', { step: 0 })).step;
+      if (seen >= step) return false;
+      await update<{ step: number }>('totp-last', { step: 0 }, (d) => { d.step = step; });
+    } catch { /* keep going on the in-memory guard */ }
+    return true;
+  }
   // a recovery code (lost phone): valid once, then removed
   const raw = String(code || '').trim();
   if (e.rec.length && /^[0-9a-f]{4}[-\s]?[0-9a-f]{4}$/i.test(raw)) {
@@ -166,6 +175,36 @@ export function lockedOut(): boolean {
   return fails.length >= 40; // high on purpose: a stranger must not be able to lock the owner out with a few bad guesses (each IP is also limited to 6 tries)
 }
 export const noteFailure = () => { fails.push(Date.now()); };
+
+/* ───────── persistent guard ─────────
+   The in-memory counters above reset whenever a serverless instance restarts, and every parallel instance has its own,
+   so a patient attacker could spread guesses across instances. This copy lives in the store, shared by all instances. */
+const GUARD = 'login-guard';
+interface Guard { ips: Record<string, number[]>; all: number[] }
+const ipKey = (ip: string) => crypto.createHash('sha256').update(`g:${ip}`).digest('hex').slice(0, 16);
+const prune = (g: Guard, now: number) => {
+  g.all = (g.all || []).filter((t) => now - t < WINDOW).slice(-300);
+  for (const k of Object.keys(g.ips || {})) { g.ips[k] = g.ips[k].filter((t) => now - t < WINDOW); if (!g.ips[k].length) delete g.ips[k]; }
+  const keys = Object.keys(g.ips); if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete g.ips[k];
+};
+/** '' = may try, otherwise why not. Counts nothing by itself. */
+export async function loginBlocked(ip: string): Promise<'' | 'ip' | 'global'> {
+  if (lockedOut()) return 'global';
+  try {
+    const g = await readJson<Guard>(GUARD, { ips: {}, all: [] });
+    const now = Date.now(); prune(g, now);
+    if ((g.ips[ipKey(ip)] || []).length >= 6) return 'ip';
+    if (g.all.length >= 40) return 'global';
+  } catch { /* a storage hiccup must not lock the owner out: the in-memory limits still apply */ }
+  return '';
+}
+export async function loginFailed(ip: string): Promise<void> {
+  noteFailure();
+  try { await update<Guard>(GUARD, { ips: {}, all: [] }, (g) => { const now = Date.now(); prune(g, now); (g.ips[ipKey(ip)] ||= []).push(now); g.all.push(now); }); } catch { /* best effort */ }
+}
+export async function loginPassed(ip: string): Promise<void> {
+  try { await update<Guard>(GUARD, { ips: {}, all: [] }, (g) => { delete g.ips[ipKey(ip)]; }); } catch { /* best effort */ }
+}
 
 /* ───────── sessions (with revocable epoch) ───────── */
 async function epoch(): Promise<number> {

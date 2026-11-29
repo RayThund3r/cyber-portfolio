@@ -1,4 +1,5 @@
 // src/app/api/builder/route.ts — public template-builder API (customers). Auth = project id + secret edit key.
+import { guessBlocked, guessNoted } from '@/server/guard';
 import { NextResponse } from 'next/server';
 import { addAsset, assetDataUrls, authProject, cancelOrder, createProject, deleteAsset, deleteOwnProject, duplicateProject, orderState, placeOrder, priceNow, smartInfoFor, restoreAsset, restoreProject, saveProject } from '@/server/projects';
 import { clean, clientIp, EMAIL_RE, isLimited, PHONE_RE, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
@@ -12,8 +13,8 @@ const ok = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Contro
  * Edit keys are secret, so WRONG guesses are limited per visitor address AND per project (many addresses cannot add up
  * to a guess). Only wrong keys count: reloading your own editor, autosaving or a dev-server refresh can never lock you out.
  */
-const tooManyGuesses = (ip: string, id: string) => isLimited(`b-loadfail:${ip}`, 20, 10 * 60_000) || isLimited(`b-guess:${id}`, 10, 60 * 60_000);
-const noteWrongKey = (ip: string, id: string) => { rateLimit(`b-loadfail:${ip}`, 20, 10 * 60_000); rateLimit(`b-guess:${id}`, 10, 60 * 60_000); };
+const tooManyGuesses = async (ip: string, id: string) => (await guessBlocked(`b-loadfail:${ip}`, 20, 10 * 60_000)) || (await guessBlocked(`b-guess:${id}`, 10, 60 * 60_000));
+const noteWrongKey = async (ip: string, id: string) => { await guessNoted(`b-loadfail:${ip}`, 20, 10 * 60_000); await guessNoted(`b-guess:${id}`, 10, 60 * 60_000); };
 const GUESS_MSG = 'Too many wrong attempts. Please wait a few minutes and try again.';
 
 export async function POST(req: Request) {
@@ -28,8 +29,8 @@ export async function POST(req: Request) {
 
   // every action that opens a site with its key goes through the same wrong-key guard
   const keyed = ['load', 'status', 'save', 'upload', 'restoreAsset', 'duplicate', 'deleteAsset', 'delete', 'order', 'unorder'].includes(action);
-  if (keyed && tooManyGuesses(ip, id)) return bad(GUESS_MSG, 429);
-  const wrong = (error: string) => { if (error === 'Project not found.') noteWrongKey(ip, id); }; // only a wrong KEY counts
+  if (keyed && await tooManyGuesses(ip, id)) return bad(GUESS_MSG, 429);
+  const wrong = async (error: string) => { if (error === 'Project not found.') await noteWrongKey(ip, id); }; // only a wrong KEY counts
 
   switch (action) {
     case 'create': {
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     case 'load': {
       if (rateLimit(`b-loadall:${ip}`, 900, 10 * 60_000)) return bad('Too many requests. Try again shortly.', 429);
       const p = await authProject(id, key);
-      if (!p) { noteWrongKey(ip, id); return bad('We could not open that project. Check the link or code.', 404); }
+      if (!p) { await noteWrongKey(ip, id); return bad('We could not open that project. Check the link or code.', 404); }
       const st = await orderState(p);
       return ok({
         id: p.id, name: p.name, templateId: p.templateId, templateName: p.templateName,
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
       // light-weight order status for the gallery / preview (no config, no pictures). Only the holder of the edit key gets it.
       if (rateLimit(`b-status:${ip}`, 600, 10 * 60_000)) return bad('Too many requests. Try again shortly.', 429);
       const p = await authProject(id, key);
-      if (!p) { noteWrongKey(ip, id); return bad('We could not open that project. Check the link or code.', 404); }
+      if (!p) { await noteWrongKey(ip, id); return bad('We could not open that project. Check the link or code.', 404); }
       const st = await orderState(p);
       return ok({
         id: p.id, name: p.name, templateId: p.templateId, templateName: p.templateName, priceUGX: await priceNow(p.templateId, p.config),
@@ -65,14 +66,14 @@ export async function POST(req: Request) {
     case 'save': {
       if (rateLimit(`b-save:${ip}`, 400, 10 * 60_000)) return bad('Saving too fast — slow down a little.', 429);
       const r = await saveProject(id, key, { config: b?.config, name: b?.name, baseRev: typeof b?.baseRev === 'number' ? b.baseRev : undefined, force: b?.force === true });
-      if ('error' in r) { wrong(r.error); return NextResponse.json({ error: r.error, rev: r.rev, conflict: r.status === 409 && r.rev !== undefined }, { status: r.status, headers: { 'Cache-Control': 'no-store' } }); }
+      if ('error' in r) { await wrong(r.error); return NextResponse.json({ error: r.error, rev: r.rev, conflict: r.status === 409 && r.rev !== undefined }, { status: r.status, headers: { 'Cache-Control': 'no-store' } }); }
       return ok({ ok: true, ...r });
     }
 
     case 'upload': {
       if (rateLimit(`b-up:${ip}`, 60, 10 * 60_000) || rateLimit(`b-up-day:${ip}`, 300, 24 * 3600_000)) return bad('Too many uploads. Try again shortly.', 429);
       const r = await addAsset(id, key, clean(b?.mime, 30), typeof b?.data === 'string' ? b.data : '');
-      if ('error' in r) { wrong(r.error); return bad(r.error, r.status); }
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }
 
@@ -86,27 +87,27 @@ export async function POST(req: Request) {
     case 'restoreAsset': {
       if (rateLimit(`b-restore-asset:${ip}`, 400, 60 * 60_000)) return bad('Too many uploads. Try again shortly.', 429);
       const r = await restoreAsset(id, key, clean(b?.assetId, 8), clean(b?.mime, 30), typeof b?.data === 'string' ? b.data : '');
-      if ('error' in r) { wrong(r.error); return bad(r.error, r.status); }
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }
 
     case 'duplicate': {
       if (rateLimit(`b-dup:${ip}`, 10, 60 * 60_000)) return bad('Too many copies. Try again later.', 429);
       const r = await duplicateProject(id, key);
-      if ('error' in r) { wrong(r.error); return bad(r.error, r.status); }
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }
 
     case 'deleteAsset': {
       const r = await deleteAsset(id, key, clean(b?.assetId, 8));
-      if ('error' in r) { wrong(r.error); return bad(r.error, r.status); }
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }
 
     case 'delete': {
       // the customer removes their own site and pictures (not once an order exists)
       const r = await deleteOwnProject(id, key);
-      if ('error' in r) { wrong(r.error); return bad(r.error, r.status); }
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok({ ok: true });
     }
 
@@ -118,13 +119,13 @@ export async function POST(req: Request) {
       if (email && !EMAIL_RE.test(email)) return bad('That email address does not look valid.');
       if (phone && !PHONE_RE.test(phone)) return bad('That phone number does not look valid.');
       const r = await placeOrder(id, key, { name, email, phone });
-      if ('error' in r) { wrong(r.error); return bad(r.error, r.status); }
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }
 
     case 'unorder': {
       const r = await cancelOrder(id, key);
-      if ('error' in r) { wrong(r.error); return bad(r.error, r.status); }
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }
 

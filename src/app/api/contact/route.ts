@@ -1,5 +1,6 @@
 // src/app/api/contact/route.ts
 import { NextResponse } from 'next/server';
+import { autoReplyFor } from '@/server/automation';
 import { esc, oneLine, clean, EMAIL_RE, PHONE_RE, clientIp, mailBudget, rateLimit, sameOrigin } from '@/server/util';
 import { resend, FROM, TO, BACKUP_TO, CAN_EMAIL_CUSTOMERS, trackLink, reportServerError } from '@/server/mail';
 import { createTicket, newTicketId } from '@/server/store';
@@ -144,6 +145,8 @@ export async function POST(request: Request) {
     stored = false;
     await reportServerError('contact:createTicket', e);
   }
+  // the friendly first reply: shows on the customer's tracking page and in their confirmation email
+  const autoMsg = stored && !held && !isChat ? await autoReplyFor(ticketId, name) : '';
   console.info('[contact] new lead', JSON.stringify({ ticketId, kind: isChat ? 'chat' : kind, name, email, phone, slot, stored, files: attachments.length, at: new Date().toISOString() }));
 
   if (held) return NextResponse.json({ success: true, ...(isChat ? {} : { ticket: ticketId }), emailed: false }); // saved for review, owner not emailed
@@ -190,7 +193,7 @@ export async function POST(request: Request) {
     if (email && CAN_EMAIL_CUSTOMERS && !isChat && mailBudget(email)) {
       await r.emails.send({
         from: FROM, to: [email], subject: `We received your request (${ticketId})`,
-        html: `<p>Hi ${esc(name)},</p><p>Thanks for getting in touch — we received your request${slot ? ` and noted your visit for <strong>${esc(slot.date)} at ${esc(slot.time)}</strong>` : ''}.</p><p>Reference: <strong>${esc(ticketId)}</strong><br/><a href="${esc(trackLink(ticketId))}">Track your request</a> (you'll need the phone/email you used).</p>`,
+        html: `<p>Hi ${esc(name)},</p><p>Thanks for getting in touch — we received your request${slot ? ` and noted your visit for <strong>${esc(slot.date)} at ${esc(slot.time)}</strong>` : ''}.</p>${autoMsg ? `<p>${esc(autoMsg)}</p>` : ''}<p>Reference: <strong>${esc(ticketId)}</strong><br/><a href="${esc(trackLink(ticketId))}">Track your request</a> (you'll need the phone/email you used).</p>`,
       }).catch((e) => console.warn('[contact] confirmation email failed', e));
     }
     return NextResponse.json({ success: true, ...(isChat ? {} : { ticket: ticketId }), slot });

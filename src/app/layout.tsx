@@ -10,7 +10,7 @@ import OfflineNotice from '@/components/ui/OfflineNotice';
 import BackgroundFX from '@/components/fx/BackgroundFX';
 import ScrollScene from '@/components/fx/ScrollScene';
 import LiveUpdates from '@/components/site/LiveUpdates';
-import { getSiteVersion } from '@/server/liveVersion';
+import { BUILD_ID, getSiteVersion } from '@/server/liveVersion';
 import SiteNav from '@/components/layout/SiteNav';
 import SiteFooter from '@/components/layout/SiteFooter';
 import ChromeGate from '@/components/layout/ChromeGate';
@@ -154,7 +154,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             >
               SKIP_TO_CONTENT
             </a>
-            <LiveUpdates version={siteVersion} />
+            <LiveUpdates version={siteVersion} build={BUILD_ID} />
             <BackgroundFX />
             <ChromeGate><ScrollScene /></ChromeGate>
             {/* /admin and the template editor are full-screen tools with their own toolbars */}

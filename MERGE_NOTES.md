@@ -404,3 +404,18 @@ Verified: full suite ALL GREEN. Not verified: real `next build`; the new tabs/ma
 - Public address: NEXT_PUBLIC_SITE_URL is optional; falls back to Vercel's production domain.
 - Zip downloads (Admin > Sites and /track) show Preparing, then Downloaded with the size; the Sites list refreshes itself every 15 s.
 - In-site dialogs (translucent glass) replace every browser confirm/alert: lib/dialog.ts (`ask`, `notify`) + components/ui/DialogHost.tsx.
+
+## Round 51 - automation
+- New Admin > Automation page (Build group): auto-reply to new requests (shows on /track and in the confirmation email), reminder for tickets untouched for N hours (default 24), auto-advance on confirmed deposit, auto-complete after N days in "Ready", optional "accept small payments without checking" (OFF, with a warning; never for a transaction ID already used elsewhere), daily or weekly summary.
+- Engine: `lib/automation.ts` (pure rules), `server/automation.ts` (storage + messages), `app/api/cron/automation/route.ts`.
+- `vercel.json` (new, project root) schedules the daily check at 05:00 UTC (8am Kampala). Vercel Hobby allows one run per day. CRON_SECRET is optional; if set, only Vercel Cron can call the endpoint. "Run now" in the panel does the same job on demand. The job is idempotent and throttled.
+- Reminders and summaries go to your email, plus Telegram / WhatsApp / ntfy if configured.
+- Not `next build` verified.
+
+## Round 52 - live updates overhaul, assistant knowledge, security pass
+- Live updates: every admin save that touches the public site now revalidates pages and bumps the version (wrapper in `lib/admin/api.ts`, `PUBLIC_ACTION` in `app/api/admin/route.ts`). `LiveUpdates` rewritten: instant cross-tab ping, check on focus/online/pageshow, faster polling on your own device, detects a new deployment by build id and offers a reload. `/api/version` returns `{v,b}`.
+- Assistant: `utils/chatEngine/siteKnowledge.ts` (changelog + what each page/feature does), routes for /art, /remote, recent work; owner facts include the remote page on/off. Add a line to `CHANGELOG` whenever you ship something.
+- Security: login brute-force limit and TOTP replay guard now live in storage (shared across instances). New `server/guard.ts` makes the guess limits on /track, /pay, builder open and builder download persistent. Cron route refuses strangers (CRON_SECRET, or the Vercel cron agent), and the 5-minute throttle is stored.
+- Reviewed with no change needed: print estimate and job card escaping, JSON-LD escaping, repair/art image routes.
+- Residual: the ordinary politeness limits (contact, builder create/upload) are still per instance. Not `next build` verified; not tested on real phones.
+- Tests: `tests/security2.test.cjs`; `server.content` assertion updated for the always-present remote line.
