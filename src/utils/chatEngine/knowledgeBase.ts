@@ -13,9 +13,11 @@ import { SERVICES } from '@/data/servicesData';
 import { TECH_FACTS } from './techFacts';
 import { MORE_FACTS } from './moreFacts';
 import { SITE_KNOWLEDGE } from './siteKnowledge';
+import { GAP_KNOWLEDGE } from './gapKnowledge';
 
 const TIME = (i: number) => SERVICES[i]?.timeline || 'agreed per job';
 
+function buildKnowledge(): KnowledgeEntry[] {
 const contactLine = [
   SITE.whatsapp && `WhatsApp: ${SITE.whatsapp}`,
   SITE.email && `Email: ${SITE.email}`,
@@ -24,7 +26,7 @@ const contactLine = [
   .filter(Boolean)
   .join(' | ');
 
-export const KNOWLEDGE: KnowledgeEntry[] = [
+return [
   {
     id: 'about',
     domain: 'PORTFOLIO',
@@ -537,18 +539,37 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
   ...MORE_FACTS,
   // this website's own pages, features and changelog (see siteKnowledge.ts)
   ...SITE_KNOWLEDGE,
+  ...GAP_KNOWLEDGE,
 ];
+}
+
+/** Everything that can change while the site is open (settings overrides, owner content, taught answers) is part of this key. */
+const siteKey = () => [SITE.whatsapp, SITE.email, SITE.hours, SITE.location].join('|');
+let builtKey = siteKey();
+let REV = 0;
+/** Built from the live settings, and rebuilt when the owner changes them (hours, phone, email, location). */
+export let KNOWLEDGE: KnowledgeEntry[] = buildKnowledge();
+
+/** Changes whenever any knowledge source changes: the retriever rebuilds its index when this differs. */
+export function knowledgeVersion(): string { return `${siteKey()}#${REV}`; }
 
 /**
  * Original API, kept for compatibility. The knowledge base is now searched by the retriever
  * (typo-tolerant, ranked) instead of this list being scanned with `includes()`.
  */
 export function getActiveKnowledgeBase(): KnowledgeEntry[] {
-  return TAUGHT.length ? [...KNOWLEDGE, ...TAUGHT] : KNOWLEDGE;
+  const k = siteKey();
+  if (k !== builtKey) { KNOWLEDGE = buildKnowledge(); builtKey = k; }
+  return [...KNOWLEDGE, ...OWNER, ...TAUGHT];
 }
 
 /** Answers the owner taught from the admin panel (see brain.ts). Empty until the site fetches them. */
 let TAUGHT: KnowledgeEntry[] = [];
 export function setTaughtKnowledge(entries: KnowledgeEntry[]): void {
-  TAUGHT = entries;
+  TAUGHT = entries; REV++;
+}
+/** Answers built from the owner's published content (see ownerKnowledge.ts). */
+let OWNER: KnowledgeEntry[] = [];
+export function setOwnerKnowledge(entries: KnowledgeEntry[]): void {
+  OWNER = entries; REV++;
 }

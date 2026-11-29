@@ -5,9 +5,11 @@
 // (Owner-edited facts such as prices, packages and FAQs come separately from Admin > Content, see contentFacts.)
 
 import type { KnowledgeEntry } from './types';
+import { SITE_MAP_ENTRIES } from './siteMap';
 
 /** Newest first. "what's new" answers are built from this list. */
 export const CHANGELOG: { date: string; title: string; detail: string }[] = [
+  { date: '2026-11-29', title: 'A smarter assistant', detail: 'The chat assistant now answers from the latest prices, packages, FAQ, hours and contact details the owner saves, finds better answers on Wikipedia (it fixes typos and understands slang), and suggests the closest topics instead of getting stuck.' },
   { date: '2026-11-28', title: 'Automatic replies and reminders', detail: 'New requests now get an instant first reply on the tracking page. The owner is reminded about requests that sit untouched and receives a daily or weekly summary.' },
   { date: '2026-11-28', title: 'Favourites in the art gallery', detail: 'Tap the star on any piece to save it. A Favourites filter appears once you have saved some, and the star is also in the full-screen viewer.' },
   { date: '2026-11-28', title: 'Separate MTN and Airtel details', detail: 'When paying, each network shows its own number and its own registered name.' },
@@ -17,6 +19,7 @@ export const CHANGELOG: { date: string; title: string; detail: string }[] = [
 ];
 
 export const SITE_KNOWLEDGE: KnowledgeEntry[] = [
+  ...SITE_MAP_ENTRIES,
   {
     id: 'site-tour',
     domain: 'PORTFOLIO',
@@ -31,7 +34,7 @@ export const SITE_KNOWLEDGE: KnowledgeEntry[] = [
     id: 'site-whats-new',
     domain: 'PORTFOLIO',
     title: 'What is new on the site',
-    keywords: ['what is new', "what's new", 'whats new', 'new features', 'latest updates', 'updates', 'changes', 'recently added', 'new on the site', 'changelog', 'new stuff', 'anything new', 'what changed', 'whats new on the site', 'any new features', 'new features on the site', 'new on this site', 'latest features', 'what have you added', 'recent updates'],
+    keywords: ['what is new', "what's new", 'whats new', 'new features', 'latest updates', 'updates', 'changes', 'recently added', 'new on the site', 'changelog', 'new stuff', 'anything new', 'what changed', 'whats new on the site', 'what is new on the site', 'what is new here', 'whats new here', 'what is new on the website', 'any new features', 'new features on the site', 'new on this site', 'latest features', 'what have you added', 'recent updates'],
     content: 'Recent additions (newest first): ' + CHANGELOG.map((c) => `${c.date} ${c.title}: ${c.detail}`).join(' | '),
     reply: 'Recently added:\n' + CHANGELOG.slice(0, 5).map((c) => `- **${c.title}**: ${c.detail}`).join('\n'),
     expert: 'CHANGELOG // ' + CHANGELOG.slice(0, 5).map((c) => `${c.date} ${c.title}`).join(' | '),

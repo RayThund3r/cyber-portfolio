@@ -4,6 +4,7 @@
 // optional web context + recent conversation. Kept short on purpose — small
 // on-device models follow short, concrete instructions best.
 
+import { siteMapFacts } from './siteMap';
 import { KnowledgeHit, PersonaMode, SessionMemory } from './types';
 import { SITE } from './siteConfig';
 import { truncate } from './text';
@@ -53,6 +54,7 @@ export function buildMessages({ input, mode, memory, hits, webContext, files, fi
     style,
     name ? `The user's name is ${name}.` : '',
     facts ? `SITE FACTS (trust these):\n${facts}` : '',
+    siteMapFacts(),
     ownerFacts ? `OWNER FACTS (set by the owner, trust these over anything else and quote them as written):\n${ownerFacts}` : '',
     files && files.length ? fileContextForPrompt(files, { query: input, ...fileOpts }) : '',
     webContext ? `WEB CONTEXT (may be imperfect, use only if relevant):\n${webContext.title}: ${truncate(webContext.extract, 700)}` : '',

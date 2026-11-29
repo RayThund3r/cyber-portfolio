@@ -9,7 +9,7 @@
 import { tokens, tokenMatch } from './text';
 import { cacheAnswer, getCachedAnswer } from './learningEngine';
 import { evaluateSearchResultQuality } from './evaluator';
-import { Candidate, WebAnswer, answerFromCandidates, parseQuestion, STALE_NOTE } from './webAnswer';
+import { Candidate, WebAnswer, ParsedQuestion, answerFromCandidates, parseQuestion, rankCandidates, splitSentences, STALE_NOTE } from './webAnswer';
 
 export interface WebResult {
   title: string;
@@ -23,6 +23,12 @@ export interface WebResult {
   volatile?: boolean;
   /** Set when a page was found but failed the safety check; show this text instead of the page. */
   blockedReply?: string;
+  /** Found by a looser match (corrected spelling or a near title): word the answer as "closest match", not as a fact. */
+  approx?: boolean;
+  /** The spelling Wikipedia suggested, when the question had a typo. */
+  correctedTo?: string;
+  /** Name shown in "Source: ..." (default Wikipedia). Set by registered sources. */
+  sourceLabel?: string;
 }
 
 const PREFIXES =
@@ -76,6 +82,57 @@ async function fetchJson(url: string, outer?: AbortSignal, ms = 4500): Promise<a
   }
 }
 
+
+/* ------------------------------------------------------------------ pluggable sources
+ * Wikipedia is the built-in source. Any other API (weather, exchange rates, news, a dictionary, the owner's own service) plugs in here
+ * without touching the engine:
+ *
+ *   registerLookupSource({
+ *     id: 'rates', label: 'Exchange rates',
+ *     handles: (raw) => /\b(usd|dollar|exchange rate)\b/i.test(raw),   // cheap, synchronous test
+ *     first: true,                                                       // true: try before Wikipedia (live data); false: only if Wikipedia has nothing
+ *     lookup: async (raw, pq, signal) => ({ title: 'USD to UGX', extract: '1 USD = 3,650 UGX', url: 'https://...', confidence: 0.9, volatile: true }),
+ *   });
+ *
+ * Keep API keys on the server: have `lookup` call a route of this site (e.g. /api/lookup/rates) that holds the key.
+ * A source that throws, times out or returns null is simply skipped, so a failing API can never break the assistant.
+ */
+export interface LookupSource {
+  id: string;
+  label: string;
+  handles: (rawQuery: string, pq: ParsedQuestion) => boolean;
+  lookup: (rawQuery: string, pq: ParsedQuestion, signal?: AbortSignal) => Promise<WebResult | null>;
+  first?: boolean;
+  /** Give up after this many ms (default 4000). */
+  timeoutMs?: number;
+}
+const SOURCES: LookupSource[] = [];
+export function registerLookupSource(src: LookupSource): void {
+  const i = SOURCES.findIndex((x) => x.id === src.id);
+  if (i >= 0) SOURCES[i] = src; else SOURCES.push(src);
+}
+export function unregisterLookupSource(id: string): void {
+  const i = SOURCES.findIndex((x) => x.id === id);
+  if (i >= 0) SOURCES.splice(i, 1);
+}
+export const listLookupSources = (): string[] => SOURCES.map((x) => x.id);
+/** True when a registered source wants this question (the engine then skips its "I cannot check live info" refusal). */
+export function sourceHandles(rawQuery: string): boolean {
+  if (!SOURCES.length) return false;
+  const pq = parseQuestion(rawQuery);
+  return SOURCES.some((x) => { try { return x.handles(rawQuery, pq); } catch { return false; } });
+}
+async function trySources(rawQuery: string, pq: ParsedQuestion, first: boolean, signal?: AbortSignal): Promise<WebResult | null> {
+  for (const src of SOURCES.filter((x) => !!x.first === first)) {
+    try {
+      if (!src.handles(rawQuery, pq)) continue;
+      const r = await Promise.race([src.lookup(rawQuery, pq, signal), new Promise<null>((res) => setTimeout(() => res(null), src.timeoutMs ?? 4000))]);
+      if (r && r.title && (r.extract || r.blockedReply)) return { ...r, sourceLabel: r.sourceLabel || src.label };
+    } catch { /* a failing source is skipped */ }
+  }
+  return null;
+}
+
 const WIKI = 'https://en.wikipedia.org/w/api.php';
 
 /** One request returns several candidate pages with their openings, ranks, links and thumbnails. */
@@ -118,7 +175,9 @@ export async function searchWeb(
     return { title: cached.title, extract: cached.extract, imageUrl: cached.imageUrl, fromCache: true, confidence: 0.8 };
   }
   const pq = parseQuestion(rawQuery);
-  if (pq.must.length === 0 || pq.topic.length < 2) return null;
+  const live = await trySources(rawQuery, pq, true, signal);
+  if (live) return live;
+  if (pq.must.length === 0 || pq.topic.length < 2) return trySources(rawQuery, pq, false, signal);
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
 
   // "X vs Y": look both up and show them side by side.
@@ -135,22 +194,96 @@ export async function searchWeb(
     // fall through: treat as a single-topic lookup on the first side
   }
 
-  const queries = [pq.topic];
-  const m = /^(.+?) of (?:the )?(.+)$/.exec(pq.topic);
-  if (m && pq.kind === 'attribute') queries.push(m[2]);
+  // Several ways to put the same question to the encyclopedia: the literal topic, without a trailing "work(s)", and (for
+  // "capital of kenya") just the place. Most failed lookups were a good page that the first wording simply did not surface.
+  const queries = searchVariants(pq);
   const seen = new Set<string>();
   const cands: Candidate[] = [];
+  const add = (list: Candidate[]) => { for (const c of list) if (!seen.has(c.title)) { seen.add(c.title); cands.push(c); } };
+  let ans: WebAnswer | null = null;
   for (const q of queries) {
-    for (const c of await candidatesFor(q, signal)) if (!seen.has(c.title)) { seen.add(c.title); cands.push(c); }
-    const early = answerFromCandidates(pq, cands);
-    if (early && early.confidence >= 0.8) break; // an exact page was found: no need for more requests
+    add(await candidatesFor(q, signal));
+    ans = answerFromCandidates(pq, cands);
+    if (ans && ans.confidence >= 0.8) break; // an exact page was found: no need for more requests
   }
-  const ans = answerFromCandidates(pq, cands);
-  if (!ans) return null;
+
+  // Nothing accepted: ask for the page by its title directly (this resolves redirects such as "Mount Everest height" or "UK").
+  if (!ans) {
+    for (const t of titleGuesses(pq)) {
+      const direct = await directSummary(t, signal);
+      if (direct) { add([direct]); ans = answerFromCandidates(pq, cands); if (ans) break; }
+    }
+  }
+
+  // Still nothing: a typo? Wikipedia knows the usual corrections ("blockchian" -> "blockchain").
+  let correctedTo: string | undefined;
+  if (!ans) {
+    const fix = await suggestion(pq.topic, signal);
+    if (fix && fix.toLowerCase() !== pq.topic.toLowerCase()) {
+      const pq2: ParsedQuestion = { ...pq, topic: fix, must: Array.from(new Set(tokens(fix).filter((t) => !pq.asks.includes(t)))) };
+      const list = await candidatesFor(fix, signal);
+      add(list);
+      ans = answerFromCandidates(pq2, list);
+      if (ans) correctedTo = fix;
+    }
+  }
+
+  // Last resort: the best-ranked page if it plainly overlaps the topic. Shown as "closest match", never as a confident fact.
+  let approx = false;
+  if (!ans) {
+    const top = rankCandidates(pq, cands)[0];
+    if (top && top.titleCover >= 0.5 && top.openCover >= 0.75 && top.score >= 3) {
+      const text = splitSentences(top.extract).slice(0, 2).join(' ');
+      if (text.length >= 40) { ans = { title: top.title, text, url: top.url, image: top.image, confidence: 0.4, volatile: pq.volatile, kind: pq.kind }; approx = true; }
+    }
+  }
+  if (!ans) return trySources(rawQuery, pq, false, signal);
   const res = toResult(ans, mode, rawQuery);
   if (res.blockedReply) return res;
-  if (res.confidence !== undefined && res.confidence >= 0.55) cacheAnswer(rawQuery, res.title, res.extract, res.imageUrl);
+  if (approx) res.approx = true;
+  if (correctedTo) res.correctedTo = correctedTo;
+  if (!approx && res.confidence !== undefined && res.confidence >= 0.55) cacheAnswer(rawQuery, res.title, res.extract, res.imageUrl);
   return res;
+}
+
+/** Ordered, de-duplicated search phrasings for a parsed question. */
+export function searchVariants(pq: ParsedQuestion): string[] {
+  const out: string[] = [];
+  const push = (v: string) => { const t = v.replace(/\s+/g, ' ').trim(); if (t.length >= 2 && !out.some((o) => o.toLowerCase() === t.toLowerCase())) out.push(t); };
+  push(pq.topic);
+  const noWork = pq.topic.replace(/\s+(?:work|works|working|mean|means)$/i, '');
+  push(noWork);
+  const m = /^(.+?) of (?:the )?(.+)$/.exec(pq.topic);
+  if (m && pq.kind === 'attribute') push(m[2]);
+  // singular of the last word ("solar panels" -> "solar panel"): page titles are singular
+  const sing = noWork.replace(/ies$/i, 'y').replace(/(?<=[^s])s$/i, '');
+  if (sing !== noWork) push(sing);
+  // an attribute question searched with its attribute word helps find e.g. "Population of Kenya" style pages
+  if (pq.asks.length && pq.kind === 'attribute' && !/ of /i.test(pq.topic)) push(`${pq.topic} ${pq.asks[0]}`);
+  return out.slice(0, 4);
+}
+
+/** Page titles worth fetching directly for short topics ("Mount Everest", "Idi Amin", "Random-access memory"). */
+export function titleGuesses(pq: ParsedQuestion): string[] {
+  const small = new Set(['of', 'the', 'and', 'in', 'on', 'for', 'to', 'a', 'an', 'de', 'la', 'von', 'van']);
+  const t = pq.topic.replace(/\s+(?:work|works)$/i, '').trim();
+  if (!t || t.split(/\s+/).length > 5) return [];
+  const titled = t.split(/\s+/).map((w, i) => (i > 0 && small.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  const upper = t.length <= 5 ? [t.toUpperCase()] : []; // acronyms: "ssd" -> "SSD"
+  return Array.from(new Set([titled, ...upper]));
+}
+
+async function directSummary(title: string, signal?: AbortSignal): Promise<Candidate | null> {
+  const sum = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}?redirect=true`, signal, 3500);
+  if (!sum?.extract || sum.type === 'disambiguation') return null;
+  return { title: String(sum.title || title), extract: String(sum.extract), index: 0, url: sum.content_urls?.desktop?.page, image: sum.thumbnail?.source };
+}
+
+/** Wikipedia's own "did you mean" for a search phrase. */
+async function suggestion(query: string, signal?: AbortSignal): Promise<string | null> {
+  const data = await fetchJson(`${WIKI}?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=1&srinfo=suggestion&srprop=&format=json&origin=*`, signal, 3500);
+  const s = data?.query?.searchinfo?.suggestion;
+  return typeof s === 'string' && s.trim() ? s.trim() : null;
 }
 
 export { STALE_NOTE };

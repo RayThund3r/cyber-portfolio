@@ -918,8 +918,6 @@ html {
 
 /* Admin panel: page is exactly the screen width (no sideways wobble, no rubber-band bounce) and phones do not zoom into fields. */
 html:has(.admin-lock), html:has(.admin-lock) body {
-  width: 100%;
-  max-width: 100%;
   overflow-x: clip;
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
@@ -937,7 +935,3 @@ html:has(.admin-lock) body { touch-action: pan-x pan-y; }
 html:has(.admin-lock) { overflow-x: hidden; position: relative; height: auto; }
 html:has(.admin-lock) body { overflow-x: hidden; position: relative; min-height: 100dvh; }
 .admin-lock .min-h-screen { min-height: 100dvh; }
-.admin-lock main, .admin-lock section, .admin-lock form { min-width: 0; max-width: 100%; }
-.admin-lock img, .admin-lock video, .admin-lock canvas, .admin-lock table, .admin-lock pre, .admin-lock iframe { max-width: 100%; }
-.admin-lock pre, .admin-lock code { overflow-wrap: anywhere; }
-.admin-lock pre { overflow-x: auto; }

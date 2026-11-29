@@ -36,7 +36,7 @@ export interface ParsedQuestion {
 
 /** Words that frame a question but are not the topic. Stemmed with the same stemmer as tokens(). */
 const FRAME = new Set(
-  ['best', 'top', 'good', 'great', 'work', 'make', 'use', 'used', 'using', 'example', 'type', 'kind', 'way', 'thing', 'mean', 'meaning', 'define', 'definition', 'explain', 'describe', 'tell', 'know', 'find', 'show', 'give', 'long', 'much', 'many', 'first', 'last', 'old', 'new', 'big', 'small', 'famous', 'popular', 'common', 'main', 'major', 'different', 'difference', 'between', 'versus', 'compare', 'comparison', 'simple', 'simply', 'basic', 'basics', 'quick', 'fast', 'easy', 'someone', 'something', 'anyone', 'everyone', 'people', 'person', 'actually', 'exactly', 'really', 'step', 'steps', 'guide', 'tutorial', 'tip', 'tips', 'idea', 'ideas', 'reason', 'reasons', 'cause', 'causes', 'happen', 'happens', 'does', 'learn', 'start', 'started'].map(stem)
+  ['best', 'top', 'good', 'great', 'work', 'make', 'use', 'used', 'using', 'example', 'type', 'kind', 'way', 'thing', 'mean', 'meaning', 'define', 'definition', 'explain', 'describe', 'tell', 'know', 'find', 'show', 'give', 'long', 'much', 'many', 'first', 'last', 'old', 'new', 'big', 'small', 'famous', 'popular', 'common', 'main', 'major', 'different', 'difference', 'between', 'versus', 'compare', 'comparison', 'simple', 'simply', 'basic', 'basics', 'quick', 'fast', 'easy', 'someone', 'something', 'anyone', 'everyone', 'people', 'person', 'actually', 'exactly', 'really', 'step', 'steps', 'guide', 'tutorial', 'tip', 'tips', 'idea', 'ideas', 'reason', 'reasons', 'cause', 'causes', 'happen', 'happens', 'does', 'learn', 'start', 'started', 'they', 'them', 'people', 'gain', 'gained', 'get', 'got', 'become', 'became', 'becomes', 'live', 'lives', 'wat', 'who', 'won'].map(stem)
 );
 
 const VOLATILE = /\b(won|who won|current|currently|now|today|latest|newest|recent|president|prime minister|ceo|chairman|leader|champion|champions|winner|richest|biggest company|population|price|worth|net worth|record holder|captain|manager|coach|governor|mayor|minister|speaker|chief justice|king|queen)\b/i;
@@ -51,9 +51,18 @@ const ATTRS: Array<[RegExp, string[]]> = [
   [/\b(located|location|where is|found in|situated)\b/, ['located']], [/\b(cost|price|worth)\b/, ['price']],
 ];
 
+/** Chat shorthand and common slips in the question words ("wat is", "hw do", "wht", "abt"). Only whole words, only the framing. */
+const SLANG: Array<[RegExp, string]> = [
+  [/^(?:wat|wht|waht|whts)\b/, 'what'], [/\bwhats\b/g, 'what is'], [/\bwats\b/g, 'what is'],
+  [/^hw\b/, 'how'], [/^hu\b/, 'who'], [/^wen\b/, 'when'], [/^wer\b/, 'where'], [/^wy\b/, 'why'],
+  [/\babt\b/g, 'about'], [/\bu\b/g, 'you'], [/\bur\b/g, 'your'], [/\bpls\b|\bplz\b/g, 'please'], [/\bn\b/g, 'and'],
+  [/\bwat\b/g, 'what'], [/\bwht\b/g, 'what'], [/\bdiffrence\b|\bdifference\b/g, 'difference'], [/\bbetwen\b|\bbetween\b/g, 'between'],
+];
+const unslang = (t: string) => SLANG.reduce((a, [re, to]) => a.replace(re, to), t);
+
 export function parseQuestion(rawIn: string): ParsedQuestion {
   const raw = rawIn.trim();
-  let q = normalize(raw).replace(/\?+$/, '').trim();
+  let q = unslang(normalize(raw).replace(/\?+$/, '').trim());
   const lowered = q;
   let kind = 'other' as QKind;
   let pair: [string, string] | undefined;
@@ -64,8 +73,19 @@ export function parseQuestion(rawIn: string): ParsedQuestion {
     pair = [vs[1].replace(/^(?:the |a |an )/, ''), vs[2].replace(/^(?:the |a |an )/, '')];
   }
 
+  { const ml = /^(?:what(?:'s| is) )?(?:the )?meaning of (life|love|god|death|time|happiness|dreams?|existence|friendship|freedom|success)$/.exec(q);
+    if (ml) return { raw, kind: 'define', topic: `meaning of ${ml[1]}`, must: ['mean', stem(ml[1])], asks: [], volatile: false, pair }; }
   const strip = (re: RegExp, k: QKind) => { const m = re.exec(q); if (m) { q = q.slice(m[0].length).trim(); if (kind === 'other') kind = k; return true; } return false; };
   strip(/^(?:please |pls |can you |could you |hey |ok |so )+/, 'other');
+  // "who won the world cup 2022", "who is the winner of the ballon d'or": the event is the topic, the winner is what is asked
+  { const w = /^who (?:won|wins|is winning|has won|was the winner of|is the winner of|were the winners of|are the champions of|won the)\s+(.+)$/.exec(q);
+    if (w) { const tt = w[1].replace(/^(?:the|a|an)\s+/, '').trim(); return { raw, kind: 'attribute', topic: tt, must: Array.from(new Set(tokens(tt).filter((t) => !FRAME.has(t)))), asks: [stem('winner')], volatile: true, pair }; } }
+  // "what causes malaria", "what is the cause of inflation": the condition is the topic
+  { const c = /^what (?:causes|cause|caused|is the cause of|are the causes of|are the symptoms of|are the effects of)\s+(.+)$/.exec(q);
+    if (c) { const tt = c[1].replace(/^(?:the|a|an)\s+/, '').trim(); return { raw, kind: 'why', topic: tt, must: Array.from(new Set(tokens(tt).filter((t) => !FRAME.has(t)))), asks: [stem(/symptom/.test(q) ? 'symptoms' : /effect/.test(q) ? 'effects' : 'cause')], volatile: false, pair }; } }
+  // "what language do they speak in brazil", "which currency is used in kenya"
+  { const l = /^(?:what|which) (language|languages|currency|currencies|religion|religions|timezone|time zone|flag|anthem)\s+(?:do |does |is |are )?(?:they |people |we |you )?(?:speak |spoken |used |use |have |has )?(?:in |of |for |by )\s*(.+)$/.exec(q);
+    if (l) { const tt = l[2].replace(/^(?:the|a|an)\s+/, '').trim(); const key = l[1].startsWith('language') ? 'language' : l[1].startsWith('currenc') ? 'currency' : l[1]; return { raw, kind: 'attribute', topic: tt, must: Array.from(new Set(tokens(tt).filter((t) => !FRAME.has(t)))), asks: [stem(key)], volatile: false, pair }; } }
   // "who invented the telephone", "who wrote hamlet", "who owns tesla": the attribute is the verb
   if (/^(?:who|what|which (?:company|person|country)) (?:invented|created|founded|discovered|wrote|built|designed|developed|directed|painted|composed|started|established|owns|runs|leads|makes|made|discovered)\s+/.test(q)) {
     const m2 = /^(?:who|what|which (?:company|person|country)) (invented|created|founded|discovered|wrote|built|designed|developed|directed|painted|composed|started|established|owns|runs|leads|makes|made)\s+(.+)$/.exec(q)!;
@@ -109,7 +129,7 @@ export function parseQuestion(rawIn: string): ParsedQuestion {
 /* ---------------------------------------------------------------- candidates */
 
 export interface Candidate { title: string; extract: string; index?: number; url?: string; image?: string; description?: string }
-export interface Ranked extends Candidate { score: number; titleCover: number; openCover: number; exact: boolean }
+export interface Ranked extends Candidate { score: number; titleCover: number; openCover: number; exact: boolean; /** every word of the page title is a word of the question (the page IS the entity asked about) */ titleInMust?: boolean }
 
 const BAD_TITLE = /^(?:list of|lists of|index of|outline of|timeline of|glossary of|category:|template:|wikipedia:|portal:|help:|file:)/i;
 
@@ -151,7 +171,8 @@ export function rankCandidates(pq: ParsedQuestion, cands: Candidate[]): Ranked[]
     score -= extra * 1.6;
     score += 1.2 / (1 + (c.index ?? 5));
     if (/\b(film|album|song|band|novel|tv series|episode|video game|character)\b/i.test(c.title) && !/\b(film|movie|album|song|band|novel|series|game|character)\b/i.test(pq.raw)) score -= 1.5;
-    out.push({ ...c, score, titleCover, openCover, exact });
+    const titleInMust = tTok.length > 0 && tTok.every((t) => pq.must.some((m) => same(m, t)) || pq.asks.includes(t));
+    out.push({ ...c, score, titleCover, openCover, exact, titleInMust });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -165,7 +186,11 @@ export function acceptBest(pq: ParsedQuestion, ranked: Ranked[]): { page: Ranked
       r.exact ||
       (r.titleCover >= 0.999 && r.openCover >= 0.999) ||
       (!single && r.titleCover >= 0.6 && r.openCover >= 0.99) ||
-      (!single && pq.kind === 'attribute' && r.openCover >= 0.99 && r.titleCover >= 0.5);
+      (!single && pq.kind === 'attribute' && r.openCover >= 0.99 && r.titleCover >= 0.5) ||
+      // "when did uganda gain independence": the page is the entity itself (every title word is in the question) and its opening covers the rest
+      (!single && r.titleInMust && r.openCover >= 0.99) ||
+      // "capital of kenya": the answer page may be about the answer ("Nairobi: capital and largest city of Kenya"), not the country
+      (!single && pq.kind === 'attribute' && r.openCover >= 0.99 && (r.index ?? 9) <= 6);
     if (!ok) continue;
     const confidence = Math.max(0.3, Math.min(1, 0.45 + (r.exact ? 0.35 : 0) + r.titleCover * 0.15 + r.openCover * 0.1 - (single && !r.exact ? 0.2 : 0)));
     return { page: r, confidence };
@@ -191,7 +216,7 @@ export function splitSentences(text: string): string[] {
 export function pickSentences(pq: ParsedQuestion, extract: string, max = 3, maxChars = 520): string {
   const sents = splitSentences(extract);
   if (sents.length <= 1) return sents[0] || '';
-  const want = new Set([...pq.asks, ...tokens(pq.raw).filter((t) => !FRAME.has(t))]);
+  const want = new Set([...pq.asks, ...pq.asks.flatMap((a) => ASK_SYNONYMS[a] || []), ...tokens(pq.raw).filter((t) => !FRAME.has(t))]);
   const numeric = pq.kind === 'when' || pq.kind === 'howmany';
   const scored = sents.map((s, i) => {
     const w = tokens(s);
@@ -212,6 +237,15 @@ export function pickSentences(pq: ParsedQuestion, extract: string, max = 3, maxC
   return chosen.sort((a, b) => a.i - b.i).map((x) => x.s).join(' ');
 }
 
+/** Other words a page uses for the thing being asked ("winner" is usually written "won" or "champions"). Stemmed keys and values. */
+const ASK_SYNONYMS: Record<string, string[]> = Object.fromEntries(Object.entries({
+  winner: ['won', 'win', 'champion', 'defeat', 'victor', 'beat', 'title'], caus: ['due', 'result', 'lead', 'infect', 'transmit', 'spread', 'develop'],
+  found: ['invent', 'creat', 'establish', 'develop', 'design', 'wrote', 'written', 'author', 'built', 'discover', 'launch', 'start'],
+  ceo: ['chief', 'led', 'head', 'chairman', 'own', 'run'], president: ['head', 'leader', 'serv', 'elect', 'minister'], born: ['birth', 'bear', 'date'],
+  languag: ['speak', 'spoken', 'official', 'tongue'], currenc: ['money', 'shilling', 'dollar', 'euro', 'pound', 'franc', 'rand', 'unit'], height: ['metre', 'meter', 'feet', 'tall', 'elevation', 'high'],
+  symptom: ['sign', 'fever', 'pain', 'cough'], effect: ['impact', 'consequence', 'result', 'caus'],
+}).map(([k, v]) => [stem(k), v.map(stem)]));
+
 export const STALE_NOTE = 'ℹ️ This can change over time, so check the source for the latest.';
 
 export interface WebAnswer { title: string; text: string; url?: string; image?: string; confidence: number; volatile: boolean; kind: QKind }
@@ -226,7 +260,8 @@ export function answerFromCandidates(pq: ParsedQuestion, cands: Candidate[]): We
   // Attribute questions ("capital of X", "who founded Y") must actually contain the asked-for word in what we quote.
   if (pq.kind === 'attribute' && pq.asks.length) {
     const w = tokens(text);
-    if (!pq.asks.some((a) => w.some((x) => same(a, x) || x.startsWith(a)))) {
+    const wanted = pq.asks.flatMap((a) => [a, ...(ASK_SYNONYMS[a] || [])]);
+    if (!wanted.some((a) => w.some((x) => same(a, x) || x.startsWith(a)))) {
       if (acc.page.exact === false) return null;
     }
   }

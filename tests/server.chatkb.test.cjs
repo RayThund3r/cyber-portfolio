@@ -23,9 +23,15 @@ const CASES = [
   ['can i send photos of my broken phone', /3 photos/], ['can you fix my pc remotely', /remotely/i], ['do you have before and after photos of repairs', /Recent work/],
   ['do you have packages', /packages/i], ['what can i do on this site', /Portfolio/], ['why is the page showing old content', /updates itself/],
   ['can i print my quote', /Print or save the estimate/], ['why do mtn and airtel show different names', /own number and registered name/i],
+  // round 53: questions that used to miss or land on the wrong topic
+  ['whats new', /Recently added/], ['do you sell phones', /stock list/], ['do you buy old phones', /buy-back|stock list/], ['what time do you open', /opening hours/], ['are you open today', /opening hours/],
+  ['frp lock', /anti-theft lock/], ['icloud locked', /anti-theft lock/], ['pop ups on my phone', /one bad app/], ['touch not responding', /Wipe the screen/], ['sim not detected', /Airplane mode/],
+  ['software update failed', /Free storage/], ['whatsapp got banned', /Only \*\*WhatsApp itself/], ['i need a cv', /not on my list/], ['tv repair', /not on my list/],
+  ['i paid for my website how do i get it', /project link/], ['can i edit my site myself', /same \*\*link and key\*\*|reopen the editor/],
 ];
 (async () => {
   for (const [q, re] of CASES) { const r = await E.processChatQuery(q, 'FRIENDLY', mem(), {}); ok(`"${q}"`, re.test(r.reply), `[${r.source}]`); }
+  for (const q of ['history of the internet', 'how does wifi work']) { const x = await E.processChatQuery(q, 'FRIENDLY', mem(), {}); ok(`explainer "${q}" is not answered with a repair checklist`, !/acting up|Quick checks/.test(x.reply)); }
   const r = await E.processChatQuery('how much is the moon made of cheese zzqx', 'FRIENDLY', mem(), {});
   ok('unknown question does not invent a business fact', !/Ndejje|MTN|\+256/.test(r.reply));
 })().catch((e) => { console.error('CRASH', e); process.exit(1); });

@@ -10,7 +10,7 @@
 // question made only of vague words ("ask", "use", "something") is never confident.
 
 import { KnowledgeEntry, KnowledgeHit } from './types';
-import { getActiveKnowledgeBase } from './knowledgeBase';
+import { getActiveKnowledgeBase, knowledgeVersion } from './knowledgeBase';
 import { tokens, tokenMatch, normalize } from './text';
 import { getLearnedAliases } from './learningEngine';
 
@@ -43,6 +43,7 @@ interface IndexedDoc {
 }
 
 let index: IndexedDoc[] | null = null;
+let indexVersion = '';
 let df = new Map<string, number>();
 let avgLen = 1;
 
@@ -101,7 +102,9 @@ function inField(doc: IndexedDoc, q: string, matched: string): boolean {
 }
 
 export function searchKnowledge(query: string, limit = 3): KnowledgeHit[] {
-  if (!index) index = build();
+  // Rebuilt when the owner changes settings or content while the page is open, so answers never lag behind the site.
+  const ver = knowledgeVersion();
+  if (!index || ver !== indexVersion) { getActiveKnowledgeBase(); index = build(); indexVersion = knowledgeVersion(); }
   // Words that only frame a question ("what's the DIFFERENCE BETWEEN x and y", "which is BETTER", "EXPLAIN ... SIMPLY")
   // are rare in the index, so they used to outweigh the real topic and pull in the wrong entry.
   const raw = tokens(query);
@@ -145,7 +148,10 @@ export function searchKnowledge(query: string, limit = 3): KnowledgeHit[] {
 
     // Small bonus when the whole normalised query appears as a keyword phrase.
     const nq = normalize(query);
-    if (doc.entry.keywords.some((k) => normalize(k) === nq)) score *= 1.3;
+    // The whole question IS one of the entry's keywords ("whats new", "location"): certain, even if every word is a common one.
+    const nqFlat = nq.replace(/'/g, '');
+    const exactKeyword = doc.entry.keywords.some((k) => { const nk = normalize(k); return nk === nq || nk.replace(/'/g, '') === nqFlat; });
+    if (exactKeyword) score *= 1.3;
 
     let confidence = matchedWeight / totalWeight;
 
@@ -154,7 +160,8 @@ export function searchKnowledge(query: string, limit = 3): KnowledgeHit[] {
       score *= 1.25;
       confidence = Math.max(confidence, 0.85);
     }
-    if (onlyGeneric) confidence = Math.min(confidence, 0.3);
+    if (onlyGeneric && !exactKeyword) confidence = Math.min(confidence, 0.3);
+    if (exactKeyword) { score += 8; confidence = Math.max(confidence, 0.92); }
 
     // Answers the owner taught by hand outrank built-in ones when they match: an exact phrasing wins outright.
     if (doc.entry.id.startsWith('taught:')) {

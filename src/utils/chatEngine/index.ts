@@ -38,7 +38,7 @@ import { matchTaught } from './brain';
 import { tryGameKnowledge } from './gameKnowledge';
 import { tryEgg, tryWorldTalk } from './worldTalk';
 import { eventsNow, DEFAULT_EVENTS_CFG } from '../../lib/events/config';
-import { searchWeb, looksLikeLookup, needsLiveData, STALE_NOTE } from './webSearch';
+import { searchWeb, looksLikeLookup, needsLiveData, sourceHandles, STALE_NOTE } from './webSearch';
 import { tryCalculate, formatNumber } from './calc';
 import { tryMathPlus } from './mathPlus';
 import { tryUtilities } from './utilities';
@@ -57,6 +57,8 @@ import { generateLocal, isLocalLLMReady, labelForModel, getLLMState } from './lo
 import { browserDeps as siteBuildDeps, trySiteBuild } from './siteBuild';
 import { cloudLabel, generateCloud, generateRemote, isCloudReady, isRemoteLLMConfigured, markCloudDown } from './remoteLLM';
 import { FALLBACK_SUGGESTIONS } from './siteConfig';
+import { rewriteQuery, isExplainer } from './queryRewrite';
+import { trySelfQuestion } from './selfAware';
 import { normalize, tokens, truncate } from './text';
 import { buildFileReply, dataAnswer, fileQuestion, handoffIntent, handoffReply } from './fileInsights';
 import {
@@ -280,6 +282,10 @@ async function route(
   // 2. Site commands: the chat can drive the whole site ("show branding projects", "open
   //    services", "book a repair", "go amber"). Deterministic and decided ONLY from what the
   //    visitor typed — language-model output can never trigger one. -------------------------
+  // 3c-1. Questions about this website itself: exact facts, decided before general advice or an AI model can guess.
+  const selfQ = trySelfQuestion(raw, { pathname: options.pathname, memory });
+  if (selfQ) return finish(memory, raw, mode === 'EXPERT' ? selfQ.expert : selfQ.human, 'knowledge', { topic: 'PORTFOLIO', matchedEntryId: selfQ.id, suggestions: selfQ.suggestions });
+
   // 2a. Two requests in one message ("show branding projects and then book a repair"): only when BOTH
   //     halves are clear site commands, so ordinary sentences containing "and" are never split.
   const multi = detectMultiCommand(raw, options.pathname, options.projects);
@@ -511,7 +517,9 @@ async function route(
   }
 
   // Retrieval is used by both the LLM path (as grounding) and the rules path.
-  const hits: KnowledgeHit[] = searchKnowledge(expandQuery(raw, memory.lastTopic as string), 3);
+  let hits: KnowledgeHit[] = searchKnowledge(rewriteQuery(expandQuery(raw, memory.lastTopic as string)), 3);
+  // "history of the internet" / "how does wifi work" want an explanation, not the repair checklist that shares a word with them.
+  if (isExplainer(raw)) hits = hits.filter((h) => h.entry.id.startsWith('taught:') || h.entry.keywords.some((k) => k.toLowerCase() === raw.toLowerCase().replace(/[?!.]+$/, '').trim()));
   const best = hits[0];
   const strong = !!best && best.confidence >= 0.5;
 
@@ -598,19 +606,20 @@ async function route(
 
   // 8b. Web lookup ---------------------------------------------------------
   let lookupFailed = false;
-  if (looksLikeLookup(raw)) {
+  if (looksLikeLookup(raw) || sourceHandles(raw)) {
     const web = await searchWeb(raw, mode, options.signal);
     if (web?.blockedReply) {
       return finish(memory, raw, web.blockedReply, 'safety');
     }
     if (web) {
       const body = trimToSentences(web.extract);
-      const src = web.url ? `[Wikipedia](${web.url})` : 'Wikipedia';
+      const label = web.sourceLabel || 'Wikipedia';
+      const src = web.url ? `[${label}](${web.url})` : label;
       const stale = web.volatile ? `\n\n${STALE_NOTE}` : '';
       const reply =
         mode === 'EXPERT'
           ? `SYS_INTEL_FETCH // "${truncate(raw, 60)}" -> ${web.title}\n\n${body}`
-          : `**${web.title}**\n${body}${stale}\n\nSource: ${src}${web.fromCache ? ' (saved)' : ''}`;
+          : `${web.correctedTo ? `Showing results for **${web.correctedTo}**.\n\n` : ''}${web.approx ? `Closest match I found:\n\n` : ''}**${web.title}**\n${body}${stale}\n\n${web.approx ? `This may not be exactly what you asked, so say if it is not the right one. ` : ''}Source: ${src}${web.fromCache ? ' (saved)' : ''}`;
       return finish(memory, raw, reply, 'web', { topic: 'GENERAL_QA', imageUrl: web.imageUrl });
     }
     lookupFailed = true;
@@ -676,8 +685,12 @@ async function route(
       : streak === 1
       ? `Still not sure what you mean — sorry! Could you say it another way, or tell me the **device** or **project** it's about? If it's easier, I can pass your question straight to the owner.`
       : `I'm not getting this one right, and I'd rather not keep guessing. Want me to send your question to the owner so a real person answers it?`;
-  return finish(memory, raw, reply, 'rules', {
-    suggestions: streak >= 1 ? ['Send my question to the owner', ...FALLBACK_SUGGESTIONS.slice(0, 2)] : FALLBACK_SUGGESTIONS,
+  // Never a dead end: the nearest topics we do know (even weak matches) become buttons, so the visitor can steer.
+  const near = hits.filter((h) => h.confidence >= 0.15 && h.score > 0).slice(0, 3).map((h) => h.entry.title);
+  const base = streak >= 1 ? ['Send my question to the owner', ...FALLBACK_SUGGESTIONS.slice(0, 2)] : FALLBACK_SUGGESTIONS;
+  const dym = near.length && mode !== 'EXPERT' && !needsModel ? `\n\nDid you mean one of these? **${near.join('**, **')}**` : '';
+  return finish(memory, raw, reply + dym, 'rules', {
+    suggestions: [...near, ...base].filter((x, i, a) => a.indexOf(x) === i).slice(0, 5),
     learn: { missStreak: streak + 1, ...(canHint ? { aiHintShown: true } : {}) },
   });
 }
