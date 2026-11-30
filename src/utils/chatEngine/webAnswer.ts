@@ -274,8 +274,6 @@ export function acceptBest(pq: ParsedQuestion, ranked: Ranked[]): { page: Ranked
       return all.length ? { page: all[0], confidence: 0.7 } : null;
     }
     const ok =
-      // "largest lake in africa", "highest mountain": no named page; the page whose opening says it and covers every other word
-      (pq.kind === 'superlative' && r.openCover >= 0.99 && superlativeNear(pq, r) && (r.index ?? 9) <= 20) ||
       // "who invented the telephone", "who wrote hamlet": the page that credits someone with it, even if its title is the person's
       (pq.kind === 'attribute' && r.openCover >= 0.99 && sayIt && (r.index ?? 9) <= 4) ||
       r.exact ||
