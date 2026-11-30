@@ -2,10 +2,11 @@
 import { NextResponse } from 'next/server';
 import { autoReplyFor } from '@/server/automation';
 import { esc, oneLine, clean, EMAIL_RE, PHONE_RE, clientIp, mailBudget, rateLimit, sameOrigin } from '@/server/util';
-import { resend, FROM, TO, BACKUP_TO, CAN_EMAIL_CUSTOMERS, trackLink, reportServerError } from '@/server/mail';
+import { resend, FROM, TO, BACKUP_TO, CAN_EMAIL_CUSTOMERS, trackLink, reportServerError, notifyOwner } from '@/server/mail';
 import { createTicket, newTicketId } from '@/server/store';
 import { validateSlot } from '@/server/booking';
-import { judgeMessage, BLOCK_MESSAGE } from '@/lib/spamFilter';
+import { judgeMessage, detectThreat, BLOCK_MESSAGE } from '@/lib/spamFilter';
+import { isBlocked, logThreat } from '@/server/safety';
 import { getSpamCfg, logSpam } from '@/server/spam';
 import { validPhotos, saveTicketPhotos } from '@/server/ticketPhotos';
 import { ATTACH, extOf, kindOfName, matchesSignature, sanitizeFilename } from '@/lib/attachmentRules';
@@ -41,7 +42,7 @@ function parseAttachments(raw: unknown): { files: ParsedFile[] } | { error: stri
   }
   return { files };
 }
-const TELEMETRY_KEYS = ['timestamp', 'platform', 'cores', 'approxMemoryGB', 'screenResolution', 'viewport', 'gpu', 'connectionType'] as const;
+const TELEMETRY_KEYS = ['timestamp', 'os', 'platform', 'cores', 'approxMemoryGB', 'screenResolution', 'viewport', 'gpu', 'connectionType'] as const;
 
 const failure = (status: number, error: string, extra: Record<string, unknown> = {}) =>
   NextResponse.json({ error, whatsapp: WHATSAPP || undefined, ...extra }, { status });
@@ -110,6 +111,14 @@ export async function POST(request: Request) {
   if (email && !EMAIL_RE.test(email)) return failure(400, 'That email address does not look valid.');
   if (phone && !PHONE_RE.test(phone)) return failure(400, 'That phone number does not look valid.');
   if (!(await turnstileOk(clean(body?.turnstile, 3000), ip))) return failure(400, 'Verification failed. Please refresh and try again.');
+  // Blocked senders (Admin > Security > Block list) get a normal-looking success and nothing is saved or emailed, so they learn nothing.
+  if (await isBlocked({ email, phone, ip })) return NextResponse.json({ success: true, ...(isChat ? {} : { ticket: newTicketId() }) });
+  // Threats / doxxing language: keep everything as evidence, tell the owner, never auto-reply to the sender.
+  const threat = detectThreat(`${name} ${details}`);
+  if (threat) {
+    await logThreat({ ip, ua: clean(request.headers.get('user-agent') || '', 200), name, email, phone, text: details, form: isChat ? 'chat' : kind, why: threat });
+    void notifyOwner('[SECURITY] Threatening message received', `<p><strong>${esc(threat)}</strong></p><p>From: ${esc(name)} ${esc(email)} ${esc(phone)}<br/>IP: ${esc(ip)}<br/>Browser: ${esc(clean(request.headers.get('user-agent') || '', 200))}</p><pre style="white-space:pre-wrap">${esc(details.slice(0, 1500))}</pre><p>It is saved in Admin &gt; Security &gt; Threat log with the evidence. Do not reply. You can block this sender there, and report it to the police (Uganda: cybercrime unit) or to the platform it came from.</p>`).catch(() => {});
+  }
   // Spam / nonsense filter (Admin → Security → Spam filter). Clear bots get a quiet "ok"; people get a clear message; doubtful ones are saved but not emailed.
   const verdict = judgeMessage({ name, email, phone, details, elapsedMs: typeof body?.elapsedMs === 'number' ? body.elapsedMs : undefined }, await getSpamCfg());
   if (verdict.level === 'block') {
@@ -117,7 +126,7 @@ export async function POST(request: Request) {
     if (verdict.bot) return NextResponse.json({ success: true, ...(isChat ? {} : { ticket: newTicketId() }) });
     return failure(422, BLOCK_MESSAGE, { spam: true });
   }
-  const held = verdict.level === 'hold';
+  const held = verdict.level === 'hold' || !!threat;
   if (held) await logSpam(verdict, ip, details, isChat ? 'chat' : kind);
   const parsedFiles = parseAttachments(body?.attachments);
   if ('error' in parsedFiles) return failure(400, parsedFiles.error);
@@ -140,7 +149,7 @@ export async function POST(request: Request) {
   let stored = true;
   try {
     const photoCount = photos.length ? await saveTicketPhotos(ticketId, photos).catch(() => 0) : 0;
-    await createTicket({ id: ticketId, kind, name, email, phone, ...(photoCount ? { photos: photoCount } : {}), details: `${held ? '[Possible spam] ' : ''}${isChat ? '[Chat hand-off] ' : ''}${details}`, slot });
+    await createTicket({ id: ticketId, kind, name, email, phone, ...(photoCount ? { photos: photoCount } : {}), details: `${threat ? '[THREAT - do not reply] ' : held ? '[Possible spam] ' : ''}${isChat ? '[Chat hand-off] ' : ''}${details}`, slot });
   } catch (e) {
     stored = false;
     await reportServerError('contact:createTicket', e);

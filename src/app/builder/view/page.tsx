@@ -43,14 +43,14 @@ export default function ViewPage() {
   }, [tplId, ref, router]);
 
   if (ref === 'bad' && tplId === null) return <RecoverScreen id={new URLSearchParams(window.location.search).get('id')?.toUpperCase() || ''} target="view" />;
-  if (err) return <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center gap-3 px-6 text-center"><p role="alert" className="text-sm text-red-300 max-w-sm">{err}</p><Link href="/builder" className="text-cyan-400 underline text-sm">← Browse designs</Link></div>;
+  if (err) return <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center gap-3 px-6 text-center"><p role="alert" className="text-sm text-red-300 max-w-sm">{err}</p><Link href="/builder" className="text-accent underline text-sm">← Browse designs</Link></div>;
   if (!data) return <div className="min-h-screen bg-zinc-950 text-zinc-400 flex flex-col items-center justify-center gap-3 text-sm font-mono"><div className="load-bar" role="progressbar" aria-label="Loading" />Loading site…</div>;
 
   return (
     <SiteViewer
       config={data.config} assets={data.assets} title={data.title} subtitle={data.subtitle}
       onClose={() => router.push('/builder')}
-      actions={<button disabled={busy} onClick={data.edit} className="px-4 py-2 rounded bg-cyan-500 text-black text-xs font-mono font-semibold hover:bg-cyan-400 disabled:opacity-50 cursor-pointer">{busy ? 'Starting…' : 'Edit →'}</button>}
+      actions={<button disabled={busy} onClick={data.edit} className="px-4 py-2 rounded bg-accent-strong text-black text-xs font-mono font-semibold hover:brightness-110 disabled:opacity-50 cursor-pointer">{busy ? 'Starting…' : 'Edit →'}</button>}
     />
   );
 }

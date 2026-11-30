@@ -33,9 +33,9 @@ export default function ProContent({ api, goSection }: { api: EditorApi; goSecti
       {PRO_GROUPS.filter((g) => relevant(g.id)).map((g) => {
         const isOpen = open === g.id;
         return (
-          <section key={g.id} className={`rounded-lg border ${isOpen ? 'border-cyan-500/50' : 'border-zinc-800'} bg-zinc-900/40`}>
+          <section key={g.id} className={`rounded-lg border ${isOpen ? 'border-accent/50' : 'border-zinc-800'} bg-zinc-900/40`}>
             <button className="w-full flex items-center gap-2 px-3 py-2.5 text-left cursor-pointer" aria-expanded={isOpen} onClick={() => toggle(g.id)}>
-              <span className="text-cyan-400">{(() => { const I = GROUP_ICON[g.id] || IconSparkle; return <I size={18} />; })()}</span><span className="flex-1 text-sm font-semibold">{g.title}</span><span className="text-zinc-500 text-xs">{isOpen ? <IconCaretDown /> : <IconCaretRight />}</span>
+              <span className="text-accent">{(() => { const I = GROUP_ICON[g.id] || IconSparkle; return <I size={18} />; })()}</span><span className="flex-1 text-sm font-semibold">{g.title}</span><span className="text-zinc-500 text-xs">{isOpen ? <IconCaretDown /> : <IconCaretRight />}</span>
             </button>
             {isOpen && (
               <div className="px-3 pb-3 pt-1 border-t border-zinc-800 space-y-3">

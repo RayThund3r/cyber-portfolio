@@ -18,6 +18,8 @@ const EXT_MIME: Record<string, string> = {
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 };
 const IDEAS = [
+  'Audit my site and fix the biggest problems',
+  'Write a better title and description so people find me on Google',
   'Write all the text for my business. It is a bakery in Ndejje that sells bread and cakes.',
   'Make the whole site look more premium and modern',
   'Translate the whole site into Kiswahili',
@@ -71,7 +73,7 @@ export default function AIPanel({ api }: { api: EditorApi }) {
     const text = (raw ?? input).trim();
     if ((!text && !files.length) || busy) return;
     const mine = files;
-    const history = msgs.filter((m) => m.id !== 0).slice(-6).map((m) => ({ role: m.role, text: m.text }));
+    const history = msgs.filter((m) => m.id !== 0).slice(-10).map((m) => ({ role: m.role, text: m.text }));
     push({ role: 'user', text: text || '(see attached files)', chips: mine.map((f) => f.name) });
     setInput(''); setFiles([]); setBusy('Thinking…');
     const ctl = new AbortController(); ac.current = ctl;
@@ -103,7 +105,7 @@ export default function AIPanel({ api }: { api: EditorApi }) {
       <div className="flex-1 min-h-0 overflow-y-auto sb-slim space-y-3 pr-1" role="log" aria-live="polite">
         {msgs.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[92%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-cyan-500 text-black' : 'bg-zinc-800 text-zinc-100'}`}>
+            <div className={`max-w-[92%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-accent-strong text-black' : 'bg-zinc-800 text-zinc-100'}`}>
               {m.text}
               {m.chips && m.chips.length > 0 && <div className="flex flex-wrap gap-1 mt-1.5">{m.chips.map((c) => <span key={c} className="px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono inline-flex items-center gap-1"><IconPaperclip size={11} /> {c}</span>)}</div>}
               {m.applied && m.applied.length > 0 && <ul className="mt-2 text-[11px] text-emerald-300 list-disc pl-4">{m.applied.map((a) => <li key={a}>{a}</li>)}</ul>}
@@ -113,12 +115,12 @@ export default function AIPanel({ api }: { api: EditorApi }) {
             </div>
           </div>
         ))}
-        {busy && <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono"><span className="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />{busy}{ac.current && <button className="underline cursor-pointer" onClick={() => ac.current?.abort()}>stop</button>}</div>}
-        {msgs.length === 1 && !busy && <div className="space-y-1.5 pt-1">{IDEAS.map((i) => <button key={i} disabled={disabled} onClick={() => send(i)} className="block w-full text-left px-3 py-2 rounded-lg border border-zinc-800 hover:border-cyan-500/50 text-xs text-zinc-300 cursor-pointer disabled:opacity-40 inline-flex items-center gap-1"><IconSparkle size={12} /> {i}</button>)}</div>}
+        {busy && <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono"><span className="inline-block w-2 h-2 rounded-full bg-accent animate-pulse" />{busy}{ac.current && <button className="underline cursor-pointer" onClick={() => ac.current?.abort()}>stop</button>}</div>}
+        {msgs.length === 1 && !busy && <div className="space-y-1.5 pt-1">{IDEAS.map((i) => <button key={i} disabled={disabled} onClick={() => send(i)} className="block w-full text-left px-3 py-2 rounded-lg border border-zinc-800 hover:border-accent/50 text-xs text-zinc-300 cursor-pointer disabled:opacity-40 inline-flex items-center gap-1"><IconSparkle size={12} /> {i}</button>)}</div>}
         <div ref={end} />
       </div>
 
-      {drag && <div className="absolute inset-2 z-20 rounded-xl border-2 border-dashed border-cyan-400 bg-cyan-500/10 flex items-center justify-center text-sm text-cyan-200 pointer-events-none">Drop files for the AI to read</div>}
+      {drag && <div className="absolute inset-2 z-20 rounded-xl border-2 border-dashed border-accent bg-accent/10 flex items-center justify-center text-sm text-accent pointer-events-none">Drop files for the AI to read</div>}
 
       <div className="pt-2 space-y-2 border-t border-zinc-800 mt-2">
         {files.length > 0 && <div className="flex flex-wrap gap-1.5">{files.map((f, i) => <span key={i} className="inline-flex items-center gap-1 pl-1.5 pr-1 py-0.5 rounded bg-zinc-800 text-[11px]">{f.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={f.thumb} alt="" className="w-4 h-4 rounded object-cover" /> : <IconFolder size={13} />}{f.name.slice(0, 22)}<button aria-label={`Remove ${f.name}`} className="px-1 text-zinc-400 hover:text-white cursor-pointer" onClick={() => setFiles((x) => x.filter((_, k) => k !== i))}><IconClose size={12} /></button></span>)}</div>}
@@ -131,8 +133,8 @@ export default function AIPanel({ api }: { api: EditorApi }) {
             onChange={(e) => setInput(e.target.value)}
             onPaste={(e) => { const fs = Array.from(e.clipboardData.files); if (fs.length) { e.preventDefault(); addFiles(fs); } }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-            className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-cyan-500 disabled:opacity-50" />
-          <button disabled={disabled || !!busy || (!input.trim() && !files.length)} onClick={() => send()} className="shrink-0 h-10 px-3 rounded-lg bg-cyan-500 text-black font-semibold text-sm hover:bg-cyan-400 disabled:opacity-40 cursor-pointer" aria-label="Send">↑</button>
+            className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-accent disabled:opacity-50" />
+          <button disabled={disabled || !!busy || (!input.trim() && !files.length)} onClick={() => send()} className="shrink-0 h-10 px-3 rounded-lg bg-accent-strong text-black font-semibold text-sm hover:brightness-110 disabled:opacity-40 cursor-pointer" aria-label="Send">↑</button>
         </div>
         {left !== null && <div className="text-[10px] font-mono text-zinc-500 text-right">{left} AI request{left === 1 ? '' : 's'} left today</div>}
       </div>

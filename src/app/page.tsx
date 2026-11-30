@@ -69,7 +69,7 @@ export default function HomePage() {
       os: detectOS(navigator.userAgent),
       resolution: `${window.innerWidth}x${window.innerHeight}px`,
       cores: navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} Cores` : 'RESTRICTED',
-      memory: (navigator as any).deviceMemory ? `${(navigator as any).deviceMemory} GB+ RAM` : 'STANDARD',
+      memory: (navigator as any).deviceMemory ? ((navigator as any).deviceMemory >= 8 ? '8 GB+ RAM' : `~${(navigator as any).deviceMemory} GB RAM`) : 'NOT REPORTED',
       platform: navigator.platform || 'WEB_CLIENT',
     });
     const pending = timers.current;

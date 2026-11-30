@@ -37,6 +37,21 @@ const junkWord = (w: string) => {
   return false;
 };
 
+/** Threats and doxxing language. Never filtered out silently: these are kept as evidence and the owner is told. */
+const THREATS: Array<[RegExp, string]> = [
+  [/\bdox+(?:x|ed|ing|es)?\b|\bdoxx?\b/i, 'doxxing'],
+  [/\b(leak|expose|leaked|exposed)\b[^.\n]{0,40}\b(your|ur)\b[^.\n]{0,30}\b(address|location|home|phone|number|nudes?|photos?|pictures?|info|identity|id|family|data)\b/i, 'threat to leak personal details'],
+  [/\b(we|i)\b[^.\n]{0,15}\b(know|found|have)\b[^.\n]{0,25}\b(where you (live|stay|work)|your (address|home|house|location|family))\b/i, 'claims to know where you live'],
+  [/\b(i|we)('ll| will| am going to|'m going to| gonna)\b[^.\n]{0,20}\b(find|hunt|come for|kill|hurt|beat|burn|destroy|ruin)\b[^.\n]{0,20}\b(you|your)\b/i, 'threat of harm'],
+  [/\b(kill|murder|shoot|stab)\b[^.\n]{0,15}\b(you|ur)\b|\bswat(ting)?\b/i, 'violent threat'],
+  [/\bblackmail|pay (me|us)[^.\n]{0,40}(or|otherwise|else)\b[^.\n]{0,40}(leak|expose|post|tell|report)/i, 'blackmail'],
+];
+export function detectThreat(text: string): string | null {
+  const t = String(text || '');
+  for (const [re, why] of THREATS) if (re.test(t)) return why;
+  return null;
+}
+
 export function judgeMessage(inp: SpamInput, cfg: SpamCfg = DEFAULT_SPAM_CFG): SpamVerdict {
   const reasons: string[] = []; let score = 0, bot = false;
   const add = (pts: number, why: string) => { score += pts; reasons.push(why); };

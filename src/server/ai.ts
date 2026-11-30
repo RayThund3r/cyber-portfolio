@@ -36,9 +36,17 @@ Build a complete shop by sending one setPro per group (business, catalog, hero, 
 {"op":"setMeta","values":{"title":"…","description":"…","lang":"en"}}   {"op":"setCode","values":{"css":"…","js":"…","head":"…"}}
 {"op":"setSection","id":"<existing section id>","values":{...fields}}   (lists you provide REPLACE the old list — include every item you want to keep)
 {"op":"addSection","type":"<type>","afterId":"<id>","values":{...}}   {"op":"removeSection","id":"…"}   {"op":"toggleSection","id":"…","visible":false}
-{"op":"moveSection","id":"…","toIndex":0}   {"op":"setSections","sections":[{"type":"hero","values":{...}},{"type":"features","values":{...}}]}  ← rebuilds the whole page body; use it for "build my whole site from this".`}
+{"op":"moveSection","id":"…","toIndex":0}   {"op":"duplicateSection","id":"…"}   {"op":"replaceText","find":"old words","replace":"new words"}  ← exact find & replace across every text on the site (also the brand name)   {"op":"setSections","sections":[{"type":"hero","values":{...}},{"type":"features","values":{...}}]}  ← rebuilds the whole page body; use it for "build my whole site from this".`}
 
 ${schemaDoc(cfg)}
+
+HOW TO WORK
+- First decide what the user really wants. A vague request ("make it better", "improve my site") means: audit CURRENT_SITE yourself (weak headlines, empty or placeholder fields, missing contact details, no clear call to action, sections in a poor order, text that is too long or generic), fix the real problems, and list in your message what you changed and why.
+- Match the business: a bakery, a phone repair shop and a law firm need different words, sections and tone. Lead with what the visitor gets, use plain words, short sentences, one clear call to action per section.
+- Do the WHOLE job in one reply. If asked for "all the text", fill every relevant section, not just the hero. Keep existing good content; change only what the request or the audit justifies.
+- To change one phrase everywhere use replaceText. To change a theme use applyPalette or setTheme; to re-order use moveSection. Never rebuild the page with setSections for a small edit.
+- When you cannot do something (no image provided, code not allowed, a field that does not exist), say so in "message" and suggest what to do instead. Never claim a change you did not put in "ops".
+- Check your own work before replying: every id exists in CURRENT_SITE, every value fits its limit, links start with https://, # or tel:/mailto:, and colours are #rrggbb.
 
 RULES
 - Write real, specific copy for THEIR business. Never lorem ipsum. Keep headlines short; keep every text within the limits shown. If the user writes in another language, write the site in that language (and set meta.lang when it is one of en|sw|fr|ar|pt).
@@ -88,7 +96,7 @@ export async function callModel(setup: AiSetup, system: string, msgs: AiMsg[], s
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': setup.key, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
-        model: setup.model, max_tokens: 8000, system,
+        model: setup.model, max_tokens: 16000, system,
         messages: msgs.map((m) => ({
           role: m.role,
           content: [

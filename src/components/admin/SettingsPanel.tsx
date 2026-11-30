@@ -19,7 +19,7 @@ const Card = ({ title, icon, children, hint }: { title: string; icon: string; ch
   </section>
 );
 const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="block"><span className="mb-1 block text-xs font-medium text-zinc-400">{label}</span>{children}</label>;
-const Switch = ({ on, set, label, hint, danger }: { on: boolean; set: (v: boolean) => void; label: string; hint?: string; danger?: boolean }) => (
+const Switch = ({ on, set, label, hint, danger }: { on: boolean; set: (v: boolean) => void | Promise<void>; label: string; hint?: string; danger?: boolean }) => (
   <button type="button" role="switch" aria-checked={on} onClick={() => set(!on)} className={`flex w-full min-h-12 cursor-pointer items-center justify-between gap-4 rounded-xl border px-3.5 py-2.5 text-left transition ${on ? (danger ? 'border-amber-500/40 bg-amber-500/[0.07]' : 'border-accent/35 bg-accent/[0.06]') : 'border-zinc-800 bg-zinc-950/50 hover:border-zinc-700'}`}>
     <span className="min-w-0"><span className="block text-sm font-medium text-zinc-100">{label}</span>{hint && <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">{hint}</span>}</span>
     <span className={`relative h-6 w-11 flex-none rounded-full transition-colors ${on ? (danger ? 'bg-amber-500' : 'bg-accent-strong') : 'bg-zinc-700'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} /></span>
@@ -36,7 +36,6 @@ export default function SettingsPanel() {
   const dirty = JSON.stringify(s) !== saved;
   const up = <K extends keyof SiteSettings>(k: K, patch: Partial<SiteSettings[K]>) => setS({ ...s, [k]: { ...s[k], ...patch } });
   const save = async () => {
-    if (s.maintenance.enabled && !await ask('Maintenance mode hides the whole public site from visitors (you can still use /admin). Turn it on?', { danger: true })) return;
     setBusy(true); setMsg(null);
     try { const d = await api<{ settings: SiteSettings }>('settings.save', { settings: s }); setS(d.settings); setSaved(JSON.stringify(d.settings)); setMsg({ ok: true, text: 'Saved. The public site now shows these settings.' }); } catch (e: any) { setMsg({ ok: false, text: e.message }); } finally { setBusy(false); }
   };
@@ -52,12 +51,12 @@ export default function SettingsPanel() {
             <Field label="WhatsApp (digits, with country code)"><input className={box} value={s.business.whatsapp} onChange={(e) => up('business', { whatsapp: e.target.value })} inputMode="numeric" placeholder="256700000000" /></Field>
           </div>
           <Field label="Email"><input className={box} value={s.business.email} onChange={(e) => up('business', { email: e.target.value })} inputMode="email" /></Field>
-          <Field label="Address / location"><input className={box} value={s.business.address} onChange={(e) => up('business', { address: e.target.value })} maxLength={160} /></Field>
+          <Field label="Address / location (shown in the footer, ticker, map and booking invites)"><input className={box} value={s.business.address} onChange={(e) => up('business', { address: e.target.value })} maxLength={160} /></Field>
           <Field label="Opening hours"><input className={box} value={s.business.hours} onChange={(e) => up('business', { hours: e.target.value })} placeholder="Mon–Sat, 8am–7pm" maxLength={120} /></Field>
         </Card>
         <div className="space-y-5">
           <Card title="Maintenance mode" icon="wrench" hint="Hides the public site behind a friendly message. /admin keeps working so you can switch it off.">
-            <Switch danger on={s.maintenance.enabled} set={(v) => up('maintenance', { enabled: v })} label={s.maintenance.enabled ? 'Maintenance mode is ON' : 'Maintenance mode is off'} hint="Visitors see the message below instead of the site." />
+            <Switch danger on={s.maintenance.enabled} set={async (v) => { if (v && !await ask('Maintenance mode hides the whole public site from visitors (you can still use /admin). Turn it on? Remember to press Save settings afterwards.', { danger: true, confirmLabel: 'Turn on' })) return; up('maintenance', { enabled: v }); }} label={s.maintenance.enabled ? 'Maintenance mode is ON' : 'Maintenance mode is off'} hint="Visitors see the message below instead of the site." />
             <Field label="Message visitors see"><textarea className={`${box} min-h-[70px]`} value={s.maintenance.message} onChange={(e) => up('maintenance', { message: e.target.value })} maxLength={400} /></Field>
           </Card>
         </div>
@@ -74,6 +73,10 @@ export default function SettingsPanel() {
         </Card>
         <Card title="Optional features" icon="sparkles" hint="Off until you need them. Nothing changes for visitors while a switch is off.">
           <Switch on={s.features.smartPricing} set={(v) => up('features', { smartPricing: v })} label="Smart pricing for the website builder" hint="On: a customer's price follows what is in their website (sections, pictures, extras) with a live price and breakdown; the template price becomes the minimum. Off: the template's own price, as today. Set your rates below once it is on and saved." />
+          <Field label="Location shown to the public (pin anything you like)"><input className={box} value={s.business.publicLocation} onChange={(e) => up('business', { publicLocation: e.target.value })} maxLength={120} placeholder="Ndejje, Kampala   or   0.3476, 32.5825   or   Our workshop | 0.3476, 32.5825" /></Field>
+          <p className="-mt-1 text-xs leading-relaxed text-zinc-500">Whatever you type here replaces your real address everywhere on the public site: the map pin, footer, Google data, the chat assistant and calendar invites. Use a place name or coordinates (in Google Maps, right-click a spot and copy the numbers). Leave empty to show only the area of your address above.</p>
+          <Switch on={s.features.exactAddress} set={(v) => up('features', { exactAddress: v })} label="Publish my exact address" hint="Off (recommended): the public site, map, Google data and the chat assistant show only the area (street, road and plot parts are removed). On: visitors see exactly what you typed in Address." />
+          <Switch on={s.features.visitorLocation} set={(v) => up('features', { visitorLocation: v })} label="Show each visitor's detected place" hint="On: the footer and ticker show where the visitor appears to be (from their browser's time zone), with your address underneath. Off: they always show your own address, set above." />
           <Switch on={s.features.dragDrop} set={(v) => up('features', { dragDrop: v })} label="Drag and drop reordering in the builder" hint="On: repeating items (cards, services, FAQs…) get a drag handle (mouse, finger or ↑/↓ keys) and a picture can be dropped onto a picture field. The existing arrow buttons keep working." />
         </Card>
       </div>

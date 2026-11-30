@@ -188,12 +188,12 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
       <div ref={panel} tabIndex={-1} className="bld-sheet relative w-full sm:max-w-lg max-h-[92dvh] flex flex-col bg-zinc-950 border border-zinc-700/80 rounded-t-2xl sm:rounded-2xl shadow-2xl outline-none overflow-hidden">
         {/* header */}
-        <div className="flex items-start gap-3 px-4 pt-4 pb-3 border-b border-zinc-800 bg-[linear-gradient(180deg,rgba(34,211,238,.06),transparent)]">
+        <div className="flex items-start gap-3 px-4 pt-4 pb-3 border-b border-zinc-800 bg-[linear-gradient(180deg,rgb(var(--accent-rgb)/.06),transparent)]">
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-[11px] text-cyan-400 tracking-wide">// BUY_THIS_DESIGN</div>
+            <div className="font-mono text-[11px] text-accent tracking-wide">// BUY_THIS_DESIGN</div>
             <h2 className="text-lg font-bold leading-tight truncate">{templateName}</h2>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <span className="font-mono text-base text-cyan-300">{shown}</span>
+              <span className="font-mono text-base text-accent">{shown}</span>
               {price !== null && price > 0 && cur !== 'UGX' && <span className="text-[11px] font-mono text-zinc-400">you pay {inUGX} by mobile money</span>}
               {price !== null && price > 0 && cur === 'UGX' && <span className="text-[11px] font-mono text-zinc-400">one-time, no monthly fees</span>}
             </div>
@@ -208,7 +208,7 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
             const cur2 = i === stepIdx && !done;
             return (
               <li key={s.k} className="flex items-center gap-2 min-w-0" aria-current={cur2 ? 'step' : undefined}>
-                <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono font-bold border transition-colors ${done ? 'bg-emerald-500 border-emerald-500 text-black' : cur2 ? 'border-cyan-400 text-cyan-300 bld-ring' : 'border-zinc-700 text-zinc-500'}`}>{done ? <IconCheck size={14} /> : i + 1}</span>
+                <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono font-bold border transition-colors ${done ? 'bg-emerald-500 border-emerald-500 text-black' : cur2 ? 'border-accent text-accent bld-ring' : 'border-zinc-700 text-zinc-500'}`}>{done ? <IconCheck size={14} /> : i + 1}</span>
                 <span className={`text-xs font-mono truncate ${done ? 'text-emerald-300' : cur2 ? 'text-zinc-100' : 'text-zinc-500'}`}>{s.label}</span>
               </li>
             );
@@ -228,7 +228,7 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
               </div>
             ) : (
               <form onSubmit={placeOrder} className="space-y-3">
-                <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-xs text-zinc-300 leading-relaxed flex gap-2"><IconShield size={18} className="text-cyan-400 mt-0.5" /><span>You get the full website as a .zip. Pay once by mobile money, then your download unlocks here. {price === 0 ? 'This design is free.' : ''}</span></div>
+                <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-xs text-zinc-300 leading-relaxed flex gap-2"><IconShield size={18} className="text-accent mt-0.5" /><span>You get the full website as a .zip. Pay once by mobile money, then your download unlocks here. {price === 0 ? 'This design is free.' : ''}</span></div>
                 <label className="block"><span className="block text-[11px] font-mono text-zinc-400 mb-1">YOUR NAME</span>
                   <input className={field} value={form.name} onFocus={kbFocus} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" required aria-label="Your name" /></label>
                 <div className="grid sm:grid-cols-2 gap-3">
@@ -238,7 +238,7 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
                     <input className={field} type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onFocus={kbFocus} onChange={(e) => setForm({ ...form, phone: e.target.value })} aria-label="Phone" /></label>
                 </div>
                 <p className="text-[11px] text-zinc-500 -mt-1">Email <em>or</em> phone — you need it to track this order.</p>
-                <label className="flex items-start gap-3 text-xs text-zinc-300 cursor-pointer min-h-11 py-1"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 w-5 h-5 accent-cyan-500 shrink-0" /><span>I want this design exactly as previewed. I understand it is locked once I confirm (I can unlock it until I pay) and I can download the .zip after my payment is confirmed.</span></label>
+                <label className="flex items-start gap-3 text-xs text-zinc-300 cursor-pointer min-h-11 py-1"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 w-5 h-5 accent-accent shrink-0" /><span>I want this design exactly as previewed. I understand it is locked once I confirm (I can unlock it until I pay) and I can download the .zip after my payment is confirmed.</span></label>
                 {err && <p role="alert" className="text-xs text-red-400 flex gap-1.5"><IconWarn size={14} className="mt-0.5" />{err}</p>}
                 <button disabled={!canOrder} className={`${btnPrimary} w-full`}>{busy === 'order' ? 'Placing your order…' : price === 0 ? 'Confirm & get my download' : <>Confirm & continue to payment <IconWallet size={16} /></>}</button>
                 {onEdit && templateId && <button type="button" onClick={editFirst} disabled={!!busy} className={`${btnGhost} w-full`}><IconPencil size={16} /> {busy === 'edit' ? 'Starting…' : 'Customise it first, then buy'}</button>}
@@ -279,7 +279,7 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
               )}
 
               <div className="flex items-center gap-2 rounded-lg bg-zinc-900/60 border border-zinc-800 p-3 text-xs text-zinc-300" role="status" aria-live="polite">
-                <IconClock size={16} className="text-cyan-400 shrink-0" />
+                <IconClock size={16} className="text-accent shrink-0" />
                 <span className="flex-1">{submitted ? 'Waiting for the owner to confirm your payment. Your download appears here automatically.' : 'Your download unlocks as soon as the payment is confirmed.'}</span>
                 <button onClick={() => refresh(false)} disabled={busy === 'check' || !online} className="shrink-0 min-h-11 px-3 rounded-lg border border-zinc-700 hover:border-zinc-400 font-mono text-[11px] cursor-pointer disabled:opacity-40"><IconRefresh size={14} className={`inline mr-1 ${busy === 'check' ? 'animate-spin motion-reduce:animate-none' : ''}`} />Check</button>
               </div>

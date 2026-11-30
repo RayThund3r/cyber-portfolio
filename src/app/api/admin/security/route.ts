@@ -6,6 +6,9 @@ import { db, getStore } from '@/lib/admin/store';
 import { newTotpSecret, otpauthUri, verifyTotp } from '@/lib/admin/totp';
 import { logoutEverywhere, readAudit, checkPassword, verifyTotp as verifyLoginCode, checkTotpCode, savePassword, saveTotp, regenRecoveryCodes, credentialState, createSession, loginFailed, loginBlocked } from '@/server/auth';
 import { notify } from '@/lib/admin/auth';
+import { addBlock, removeBlock, getBlocklist, getThreats, clearThreats, privacyFindings, type BlockKind } from '@/server/safety';
+import { getSiteSettings } from '@/server/store';
+import { SITE } from '@/utils/chatEngine/siteConfig';
 import { getSpamCfg, saveSpamCfg, getSpamLog, clearSpamLog } from '@/server/spam';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +20,7 @@ export const GET = admin(async ({ session }) => {
   return {
     creds: cs,
     spam: { cfg: await getSpamCfg(), log: await getSpamLog() },
+    safety: { blocks: await getBlocklist(), threats: await getThreats(), findings: privacyFindings(await getSiteSettings(), { email: SITE.email, hasContactEnv: !!(process.env.NEXT_PUBLIC_CONTACT_EMAIL && process.env.CONTACT_TO) }) },
     expiresAt: session.exp * 1000,
     audit: log.slice(0, 100).map((a) => ({ t: Date.parse(a.at) || 0, kind: a.event, ok: a.ok, who: a.ip, ua: a.ua })),
     totpEnabled: cs.totpEnabled, passwordLength: adminEnv().password.length, separateSecret: adminEnv().secret.length >= 16,
@@ -37,6 +41,19 @@ export const POST = admin(async ({ body, req }) => {
   const WRONG = 'Your current password or code is wrong.';
   switch (body.action) {
     case 'spam-save': { const cfg = await saveSpamCfg(body.cfg); await myAudit({ kind: 'spam-settings', ok: true, who: who.ipHash }); return { ok: true, cfg }; }
+    case 'block-add': {
+      const kind = (['email', 'phone', 'ip'] as const).includes(body.kind as BlockKind) ? (body.kind as BlockKind) : 'email';
+      if (!(await addBlock(kind, String(body.value || ''), String(body.note || '')))) return fail(400, 'That does not look like a valid ' + kind + '.');
+      await myAudit({ kind: 'block-add', ok: true, who: who.ipHash }); return { ok: true };
+    }
+    case 'block-remove': await removeBlock(body.kind as BlockKind, String(body.value || '')); return { ok: true };
+    case 'threat-block': {
+      const t = (await getThreats())[Number(body.index)];
+      if (!t) return fail(404, 'That entry is gone.');
+      if (t.email) await addBlock('email', t.email, 'threat'); if (t.phone) await addBlock('phone', t.phone, 'threat'); if (t.ip) await addBlock('ip', t.ip, 'threat');
+      await myAudit({ kind: 'block-threat', ok: true, who: who.ipHash }); return { ok: true };
+    }
+    case 'threat-clear': await clearThreats(); return { ok: true };
     case 'spam-clear': { await clearSpamLog(); return { ok: true }; }
     case 'password-change': {
       const next = String(body.next || '');

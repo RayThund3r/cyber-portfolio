@@ -10,8 +10,47 @@ import { qrPath } from '@/lib/qr';
 import { ask } from '@/lib/dialog';
 interface SpamEntry { at: string; action: 'blocked' | 'held' | 'bot'; score: number; reasons: string[]; who: string; snippet: string; form: string }
 interface SpamCfgT { enabled: boolean; level: 'relaxed' | 'normal' | 'strict'; blockWords: string[]; topicWords: string[] }
-interface Sec { spam?: { cfg: SpamCfgT; log: SpamEntry[] }; expiresAt: number; allowList: boolean; audit: Array<{ t: number; kind: string; ok: boolean; who: string; country?: string; city?: string; ua?: string; note?: string }>; totpEnabled: boolean; passwordLength: number; separateSecret: boolean; creds?: { passwordSaved: boolean; totpEnabled: boolean; totpSaved: boolean; recoveryLeft?: number; persistent: boolean } }
+interface Finding { level: 'high' | 'medium' | 'info'; title: string; fix: string }
+interface Threat { at: string; ip: string; ua: string; name: string; email: string; phone: string; text: string; form: string; why: string }
+interface Blk { kind: 'email' | 'phone' | 'ip'; value: string; note: string; at: string }
+interface Sec { safety?: { blocks: Blk[]; threats: Threat[]; findings: Finding[] }; spam?: { cfg: SpamCfgT; log: SpamEntry[] }; expiresAt: number; allowList: boolean; audit: Array<{ t: number; kind: string; ok: boolean; who: string; country?: string; city?: string; ua?: string; note?: string }>; totpEnabled: boolean; passwordLength: number; separateSecret: boolean; creds?: { passwordSaved: boolean; totpEnabled: boolean; totpSaved: boolean; recoveryLeft?: number; persistent: boolean } }
 const device = (ua: string) => `${/Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser'} on ${/Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'unknown OS'}`;
+
+function SafetyCard({ safety, act }: { safety: { blocks: Blk[]; threats: Threat[]; findings: Finding[] }; act: (b: Record<string, unknown>, ok: string) => Promise<Record<string, unknown> | undefined | null | void> }) {
+  const [kind, setKind] = useState<'email' | 'phone'>('email');
+  const [val, setVal] = useState('');
+  const tone = (l: Finding['level']) => (l === 'high' ? 'bad' : l === 'medium' ? 'warn' : 'ok');
+  return (
+    <Card title="Harassment and privacy protection" icon="shield" right={<Badge tone={safety.threats.length ? 'bad' : 'ok'}>{safety.threats.length ? `${safety.threats.length} threat${safety.threats.length === 1 ? '' : 's'}` : 'no threats'}</Badge>}>
+      <h3 className="text-sm font-semibold text-zinc-200">What your public site reveals about you</h3>
+      <ul className="mt-2 space-y-2">
+        {safety.findings.length === 0 && <li className="text-xs text-zinc-500">Nothing risky found.</li>}
+        {safety.findings.map((f) => <li key={f.title} className="rounded-lg border border-zinc-800 bg-zinc-950/50 p-3 text-xs"><div className="flex items-center gap-2"><Badge tone={tone(f.level)}>{f.level}</Badge><b className="text-zinc-200">{f.title}</b></div><p className="mt-1 leading-relaxed text-zinc-400">{f.fix}</p></li>)}
+      </ul>
+
+      <div className="mt-5 flex items-center justify-between"><h3 className="text-sm font-semibold text-zinc-200">Threat log ({safety.threats.length})</h3>{safety.threats.length > 0 && <AButton small danger onClick={() => act({ action: 'threat-clear' }, 'Cleared.')}>Clear</AButton>}</div>
+      <p className="mt-1 text-xs text-zinc-500">Messages containing threats or doxxing language are saved here with the sender's details as evidence, and you get an email. They are never auto-replied to. Screenshot them before reporting.</p>
+      {safety.threats.slice(0, 20).map((t, i) => (
+        <div key={t.at + i} className="mt-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2"><Badge tone="bad">{t.why}</Badge><span className="text-zinc-500">{new Date(t.at).toLocaleString()}</span><AButton small onClick={() => act({ action: 'threat-block', index: i }, 'Sender blocked.')}>Block this sender</AButton></div>
+          <p className="mt-2 whitespace-pre-wrap break-words text-zinc-300">{t.text}</p>
+          <p className="mt-1 break-all font-mono text-[10px] text-zinc-500">{[t.name, t.email, t.phone, t.ip, t.ua].filter(Boolean).join(' | ')}</p>
+        </div>
+      ))}
+
+      <h3 className="mt-5 text-sm font-semibold text-zinc-200">Block list ({safety.blocks.length})</h3>
+      <p className="mt-1 text-xs text-zinc-500">Blocked senders can still fill in forms, but nothing is saved or sent to you, and they are not told.</p>
+      <div className="mt-2 flex flex-wrap items-end gap-2">
+        <select value={kind} onChange={(e) => setKind(e.target.value as 'email' | 'phone')} aria-label="Type" className="min-h-11 rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-sm text-zinc-200"><option value="email">Email</option><option value="phone">Phone / WhatsApp</option></select>
+        <input value={val} onChange={(e) => setVal(e.target.value)} placeholder={kind === 'email' ? 'name@example.com' : '0700123456'} aria-label="Value to block" className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-base text-zinc-100 sm:text-sm" />
+        <AButton variant="solid" onClick={async () => { await act({ action: 'block-add', kind, value: val }, 'Blocked.'); setVal(''); }} disabled={!val.trim()}>Block</AButton>
+      </div>
+      <ul className="mt-2 divide-y divide-zinc-800/70 text-xs">
+        {safety.blocks.map((b) => <li key={b.kind + b.value} className="flex items-center gap-2 py-2"><Badge tone="warn">{b.kind}</Badge><span className="min-w-0 flex-1 truncate font-mono text-zinc-400">{b.kind === 'ip' ? 'address (hidden)' : b.value}</span>{b.note && <span className="text-zinc-600">{b.note}</span>}<AButton small onClick={() => act({ action: 'block-remove', kind: b.kind, value: b.value }, 'Unblocked.')}>Unblock</AButton></li>)}
+      </ul>
+    </Card>
+  );
+}
 
 function SpamCard({ spam, act }: { spam: { cfg: SpamCfgT; log: SpamEntry[] }; act: (b: Record<string, unknown>, ok: string) => Promise<Record<string, unknown> | undefined | null | void> }) {
   const [cfg, setCfg] = useState<SpamCfgT>(spam.cfg);
@@ -143,6 +182,7 @@ export default function SecurityPage() {
               </ol>
             )}
           </Card>
+          {data.safety && <SafetyCard safety={data.safety} act={act} />}
           {data.spam && <SpamCard spam={data.spam} act={act} />}
           <Card title="Sign-in history" icon="clock" right={<AButton small danger onClick={() => act({ action: 'clear-audit' }, 'History cleared')}>Clear</AButton>} pad={false}>
             {data.audit.length === 0 ? <p className="p-6 text-center text-sm text-zinc-500">No sign-ins recorded yet.</p> : <ul className="max-h-80 divide-y divide-zinc-800/70 overflow-y-auto">{data.audit.map((a, i) => <li key={a.t + ':' + i} className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs"><Badge tone={a.ok ? 'ok' : 'bad'}>{a.kind}{a.ok ? '' : ' failed'}</Badge><span className="text-zinc-400">{[a.city, a.country].filter(Boolean).join(', ') || 'unknown place'}</span>{a.ua && <span className="min-w-0 flex-1 truncate text-zinc-600"><Priv>{device(a.ua)}</Priv></span>}{a.note && <span className="text-amber-300">{a.note}</span>}<span className="ml-auto font-mono text-[10px] text-zinc-600">{relTime(a.t)}</span></li>)}</ul>}

@@ -17,7 +17,7 @@ export function BuyModal({ priceUGX, quoteLines, templateName, warnings, project
   const [err, setErr] = useState('');
   const [rates, setRates] = useState<Rates>(FALLBACK_RATES);
   useEffect(() => { fetch('/api/rates').then((r) => r.json()).then((r) => r?.rates?.UGX && setRates(r)).catch(() => {}); }, []);
-  const inp = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm focus:outline-none focus:border-cyan-500';
+  const inp = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm focus:outline-none focus:border-accent';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('');
@@ -31,7 +31,7 @@ export function BuyModal({ priceUGX, quoteLines, templateName, warnings, project
         <div className="flex justify-between items-start"><h2 className="text-lg font-bold">Is your website ready?</h2><button type="button" onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-white cursor-pointer text-lg"><IconClose size={18} /></button></div>
         <div className="rounded-lg bg-zinc-900 border border-zinc-800 p-3 text-sm">
           <div className="text-zinc-400 text-xs font-mono">{templateName}</div>
-          <div className="text-xl font-bold text-cyan-300">{formatMoney(priceUGX, 'UGX', rates)}</div>
+          <div className="text-xl font-bold text-accent">{formatMoney(priceUGX, 'UGX', rates)}</div>
           {quoteLines && quoteLines.length > 0 && <ul className="mt-2 space-y-0.5 text-[11px] text-zinc-400">{quoteLines.map((l) => <li key={l.key} className="flex justify-between gap-3"><span>{l.label}</span><span className="font-mono">{formatMoney(l.amount, 'UGX', rates)}</span></li>)}</ul>}
           {priceUGX ? <div className="text-[11px] text-zinc-500 font-mono">≈ {formatMoney(priceUGX, 'USD', rates)} · live rate · one-time payment, no monthly fees</div> : null}
         </div>
@@ -43,7 +43,7 @@ export function BuyModal({ priceUGX, quoteLines, templateName, warnings, project
             <input className={inp} type="tel" placeholder="Phone / WhatsApp" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} aria-label="Phone" />
             <label className="flex items-start gap-2 text-xs text-zinc-300 cursor-pointer"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5" /><span>My website is ready. I understand the design is locked once I confirm (I can unlock it until I pay), and I can download the .zip after my payment is confirmed.</span></label>
             {err && <p role="alert" className="text-xs text-red-400">{err}</p>}
-            <button disabled={!ok || busy || !(f.name && (f.email || f.phone))} className="w-full py-3 rounded bg-cyan-500 text-black font-mono text-sm font-semibold hover:bg-cyan-400 disabled:opacity-40 cursor-pointer">{busy ? '…' : priceUGX === 0 ? 'Confirm & get my download' : 'Confirm & continue to payment →'}</button>
+            <button disabled={!ok || busy || !(f.name && (f.email || f.phone))} className="w-full py-3 rounded bg-accent-strong text-black font-mono text-sm font-semibold hover:brightness-110 disabled:opacity-40 cursor-pointer">{busy ? '…' : priceUGX === 0 ? 'Confirm & get my download' : 'Confirm & continue to payment →'}</button>
           </>
         )}
       </form>
@@ -65,16 +65,16 @@ export function NewProjectModal({ onClose, onPick, busy }: { onClose: () => void
       <div className="w-full max-w-3xl max-h-[92vh] flex flex-col bg-zinc-950 border border-zinc-700 rounded-t-2xl sm:rounded-xl">
         <div className="flex items-center justify-between p-4 border-b border-zinc-800"><h2 className="font-bold">Start a new project</h2><button onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-white cursor-pointer text-lg"><IconClose size={18} /></button></div>
         <div className="flex gap-2 overflow-x-auto sb-slim p-3 border-b border-zinc-800">
-          {[{ id: 'all', label: 'All' }, ...CATEGORIES].map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={`shrink-0 px-3 py-1 rounded-full border text-xs font-mono cursor-pointer ${cat === c.id ? 'bg-cyan-500 border-cyan-500 text-black' : 'border-zinc-700 text-zinc-300'}`}>{c.id === 'all' ? null : <CategoryIcon id={c.id} size={13} className="mr-1 inline" />}{c.label}</button>)}
+          {[{ id: 'all', label: 'All' }, ...CATEGORIES].map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={`shrink-0 px-3 py-1 rounded-full border text-xs font-mono cursor-pointer ${cat === c.id ? 'bg-accent-strong border-accent text-black' : 'border-zinc-700 text-zinc-300'}`}>{c.id === 'all' ? null : <CategoryIcon id={c.id} size={13} className="mr-1 inline" />}{c.label}</button>)}
         </div>
         <div className="flex-1 overflow-y-auto sb-slim p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
           {list === null && <p className="col-span-full text-sm text-zinc-500">Loading…</p>}
           {shown.map((t) => (
-            <button key={t.id} disabled={busy} onClick={() => onPick(t)} className="text-left rounded-lg border border-zinc-800 hover:border-cyan-500 bg-zinc-900/50 p-3 cursor-pointer disabled:opacity-50">
-              <CategoryIcon id={t.category} size={26} className="text-cyan-400" />
+            <button key={t.id} disabled={busy} onClick={() => onPick(t)} className="text-left rounded-lg border border-zinc-800 hover:border-accent bg-zinc-900/50 p-3 cursor-pointer disabled:opacity-50">
+              <CategoryIcon id={t.category} size={26} className="text-accent" />
               <div className="text-sm font-semibold mt-1">{t.name}</div>
               <div className="text-[11px] text-zinc-400 line-clamp-2">{t.description}</div>
-              <div className="text-[11px] font-mono text-cyan-300 mt-1">{formatMoney(effectiveUGX(t, rates.rates.UGX), 'UGX', rates)}</div>
+              <div className="text-[11px] font-mono text-accent mt-1">{formatMoney(effectiveUGX(t, rates.rates.UGX), 'UGX', rates)}</div>
             </button>
           ))}
         </div>

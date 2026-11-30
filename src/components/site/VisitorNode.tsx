@@ -1,10 +1,12 @@
 // src/components/site/VisitorNode.tsx — "NODE: <where you are>". Approximate from the browser's own time zone; precise only if the visitor taps GPS.
 'use client';
 
+import { publicPlace } from '@/lib/siteSettings';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import { approxPlace, formatCoords } from '@/lib/visitorPlace';
 import { SITE } from '@/utils/chatEngine/siteConfig';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 
 export function useVisitorPlace() {
   const [approx, setApprox] = useState('');
@@ -41,26 +43,35 @@ export function useVisitorPlace() {
 /** Short label for the home ticker. */
 export function NodeInline() {
   const v = useVisitorPlace();
-  const where = v.coords || v.approx || SITE.location.split(',')[0];
+  const { business, features } = useSiteSettings();
+  const base = publicPlace(business.address, features.exactAddress) || SITE.location;
+  // the owner can switch the visitor's detected place off (Admin > Settings) so the ticker always shows the workshop
+  if (features.visitorLocation === false) return <span>BASE: {base.split(',')[0].toUpperCase()}{v.time ? ` · ${v.time}` : ''}</span>;
+  const where = v.coords || v.approx || base.split(',')[0];
   return <span title="Your approximate location, taken from your browser's time zone. It is not sent anywhere.">NODE: {where.toUpperCase()}{v.time ? ` · ${v.time}` : ''}</span>;
 }
 
 /** Footer block. */
 export function NodeFooter() {
   const v = useVisitorPlace();
+  const { business, features } = useSiteSettings();
+  const base = publicPlace(business.address, features.exactAddress) || SITE.location;
+  if (features.visitorLocation === false) return (
+    <div className="mt-1 flex items-center justify-center gap-x-2 text-[10px] text-zinc-600 sm:justify-start"><Icon name="pin" size={11} className="text-accent/70" /><span>BASE: {base}</span></div>
+  );
   const where = v.coords || v.approx;
   return (
     <div>
       <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px] text-zinc-600 sm:justify-start">
         <Icon name="pin" size={11} className="text-accent/70" />
-        <span title="Taken from your browser's time zone. It is not sent anywhere.">NODE: {where || SITE.location}{v.time ? ` · ${v.time}` : ''}</span>
+        <span title="Taken from your browser's time zone. It is not sent anywhere.">NODE: {where || base}{v.time ? ` · ${v.time}` : ''}</span>
         {v.canGps && !v.coords && (
           <button type="button" onClick={v.askGps} disabled={v.gps === 'asking'} className="hit rounded border border-zinc-800 px-1.5 py-0.5 text-[9px] text-zinc-500 transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60">
             {v.gps === 'asking' ? 'LOCATING…' : v.gps === 'denied' ? 'GPS_BLOCKED' : v.gps === 'unavailable' ? 'GPS_UNAVAILABLE' : 'USE_GPS'}
           </button>
         )}
       </div>
-      {where && <div className="mt-0.5 text-[10px] text-zinc-700">WORKSHOP: {SITE.location}</div>}
+      {where && <div className="mt-0.5 text-[10px] text-zinc-700">WORKSHOP: {base}</div>}
     </div>
   );
 }

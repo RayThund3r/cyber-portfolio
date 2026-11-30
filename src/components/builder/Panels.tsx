@@ -7,7 +7,8 @@ import { FieldForm } from './FieldForm';
 import type { EditorApi } from './editorApi';
 
 import { SectionIcon, IconCart, IconCheck, IconCheckCircle, IconClose, IconCode, IconCopy, IconDesktop, IconEye, IconEyeOff, IconImage, IconLayers, IconLock, IconPalette, IconPaperclip, IconPencil, IconPhone, IconPlus, IconSettings, IconSparkle, IconTablet, IconTrash, IconWarn, IconBulb, IconFolder, IconArrowUp, IconArrowDown, IconExternal } from './icons';
-import { ask } from '@/lib/dialog';
+import { ask, notify } from '@/lib/dialog';
+import { translateSite, LANGUAGES } from './translateClient';
 const ib = 'w-8 h-8 rounded flex items-center justify-center text-sm text-zinc-300 hover:bg-zinc-700/70 disabled:opacity-30 cursor-pointer shrink-0';
 const secTitle = (s: SectionInstance) => (s.data.title ? String(s.data.title).slice(0, 30) : s.data.navLabel || '');
 
@@ -30,7 +31,7 @@ export function LayersPanel({ api, goAdd }: { api: EditorApi; goAdd: () => void 
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-mono text-zinc-400">PAGE LAYERS</h3>
-        <button disabled={api.locked} onClick={goAdd} className="px-2.5 py-1 rounded bg-cyan-500 text-black text-xs font-mono font-semibold hover:bg-cyan-400 disabled:opacity-40 cursor-pointer">＋ Add</button>
+        <button disabled={api.locked} onClick={goAdd} className="px-2.5 py-1 rounded bg-accent-strong text-black text-xs font-mono font-semibold hover:brightness-110 disabled:opacity-40 cursor-pointer">＋ Add</button>
       </div>
       <ul className="space-y-1" onDragLeave={() => setOver(null)}>
         {api.cfg.sections.map((s, i) => {
@@ -40,8 +41,8 @@ export function LayersPanel({ api, goAdd }: { api: EditorApi; goAdd: () => void 
             <li key={s.id}
               onDragOver={(e) => { if (api.locked) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); const before = e.clientY < r.top + r.height / 2; setOver(Math.min(Math.max(1, before ? i : i + 1), n - 1)); }}
               onDrop={(e) => drop(e, Math.min(Math.max(1, over ?? i), n - 1))}
-              className={`relative ${over === i ? 'before:absolute before:-top-[3px] before:left-0 before:right-0 before:h-[3px] before:rounded before:bg-cyan-400' : ''}`}>
-              <div className={`flex items-center gap-1 rounded-lg border pl-1 pr-1 py-1 ${selected ? 'border-cyan-500 bg-cyan-500/10' : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-600'} ${s.visible ? '' : 'opacity-50'}`}>
+              className={`relative ${over === i ? 'before:absolute before:-top-[3px] before:left-0 before:right-0 before:h-[3px] before:rounded before:bg-accent' : ''}`}>
+              <div className={`flex items-center gap-1 rounded-lg border pl-1 pr-1 py-1 ${selected ? 'border-accent bg-accent/10' : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-600'} ${s.visible ? '' : 'opacity-50'}`}>
                 {!def.fixed ? (
                   <span draggable={!api.locked} onDragStart={(e) => { e.dataTransfer.setData('text/x-move', s.id); e.dataTransfer.effectAllowed = 'move'; }} className="w-5 text-center text-zinc-500 cursor-grab active:cursor-grabbing select-none" title="Drag to reorder" aria-hidden="true">⠿</span>
                 ) : <span className="w-5 text-center text-zinc-700" aria-hidden="true">·</span>}
@@ -76,13 +77,13 @@ export function AddPanel({ api }: { api: EditorApi }) {
   const afterSel = (() => { const i = api.cfg.sections.findIndex((s) => s.id === api.sel); return i >= 0 && i < api.cfg.sections.length - 1 ? i + 1 : undefined; })();
   return (
     <div className="space-y-3">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search blocks…" aria-label="Search blocks" className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search blocks…" aria-label="Search blocks" className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent" />
       <div className="grid grid-cols-2 gap-2">
         {list.map((t) => (
           <button key={t} draggable={!api.locked} disabled={api.locked}
             onDragStart={(e) => { e.dataTransfer.setData('text/x-add', t); e.dataTransfer.effectAllowed = 'copy'; }}
             onClick={() => api.ops.add(t, afterSel)}
-            className="text-left rounded-lg border border-zinc-800 bg-zinc-900/50 hover:border-cyan-500 hover:bg-cyan-500/5 p-3 cursor-pointer disabled:opacity-40 transition-colors">
+            className="text-left rounded-lg border border-zinc-800 bg-zinc-900/50 hover:border-accent hover:bg-accent/5 p-3 cursor-pointer disabled:opacity-40 transition-colors">
             <SectionIcon type={t} size={24} className="mx-auto mb-1" />
             <div className="text-[13px] font-semibold">{SECTION_DEFS[t].label}</div>
             <div className="text-[10px] text-zinc-400 mt-0.5 leading-snug">{DESC[t]}</div>
@@ -114,7 +115,7 @@ export function MediaPanel({ api }: { api: EditorApi }) {
   return (
     <div className="space-y-3" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files.length && api.isProject && !api.locked) upload(e.dataTransfer.files); }}>
       {api.isProject ? (
-        <label className={`block rounded-xl border-2 border-dashed border-zinc-700 hover:border-cyan-500 p-5 text-center cursor-pointer ${api.locked || busy ? 'opacity-50 pointer-events-none' : ''}`}>
+        <label className={`block rounded-xl border-2 border-dashed border-zinc-700 hover:border-accent p-5 text-center cursor-pointer ${api.locked || busy ? 'opacity-50 pointer-events-none' : ''}`}>
           <IconImage size={28} className="mx-auto text-zinc-500" />
           <div className="text-sm font-semibold mt-1">{busy ? 'Uploading…' : 'Upload pictures'}</div>
           <div className="text-[11px] text-zinc-500">Drag & drop or tap to choose · JPG, PNG, WebP, GIF</div>
@@ -149,7 +150,7 @@ export function DesignPanel({ api }: { api: EditorApi }) {
         <h3 className="text-xs font-mono text-zinc-400 mb-2">COLOUR THEMES — ONE TAP</h3>
         <div className="grid grid-cols-4 gap-2">
           {PALETTES.map((p) => (
-            <button key={p.id} disabled={api.locked} aria-label={`${p.label} theme`} onClick={() => api.edit('', (c) => { c.theme = { ...c.theme, mode: p.mode, primary: p.primary, secondary: p.secondary, bg: p.bg, alt: p.alt, text: p.text }; })} className="rounded-lg border border-zinc-700 hover:border-cyan-500 p-1.5 cursor-pointer disabled:opacity-40">
+            <button key={p.id} disabled={api.locked} aria-label={`${p.label} theme`} onClick={() => api.edit('', (c) => { c.theme = { ...c.theme, mode: p.mode, primary: p.primary, secondary: p.secondary, bg: p.bg, alt: p.alt, text: p.text }; })} className="rounded-lg border border-zinc-700 hover:border-accent p-1.5 cursor-pointer disabled:opacity-40">
               <span className="block h-8 rounded" style={{ background: `linear-gradient(135deg, ${p.bg} 0 45%, ${p.primary} 45% 72%, ${p.secondary} 72%)` }} />
               <span className="block text-[10px] mt-1 text-zinc-300">{p.label}</span>
             </button>
@@ -164,11 +165,24 @@ export function DesignPanel({ api }: { api: EditorApi }) {
 /* ───────────────────────── Settings ───────────────────────── */
 export function SettingsPanel({ api, onNew, onDuplicate, onBackup, onFullPreview }: { api: EditorApi; onNew: () => void; onDuplicate: () => void; onBackup: () => void; onFullPreview: () => void }) {
   const btn = 'w-full text-left px-3 py-2 rounded-lg border border-zinc-800 hover:border-zinc-500 text-sm cursor-pointer disabled:opacity-40';
+  const [tr, setTr] = useState('');
+  async function offerTranslate(lang: string, forced = false) {
+    const name = LANGUAGES[lang] || lang;
+    const yes = await ask(forced ? `Translate all the text on your site into ${name}? You can undo it afterwards.` : `You changed the language to ${name}. Translate the text you already wrote into ${name} too? (You can undo it afterwards.)`, { confirmLabel: 'Translate' });
+    if (!yes) return;
+    try {
+      setTr('Translating...');
+      const r = await translateSite(api, lang, (d, t) => setTr(`Translating... ${d}/${t}`));
+      await notify(`Done. ${r.count} pieces of text are now in ${name}. Please read them over, and use Undo if you do not like the result.`);
+    } catch (e: any) {
+      await notify(e?.data?.code === 'no_ai' ? 'Translation needs the AI connection, which the owner has not set up yet. The language was still changed.' : (e?.message || 'Translation failed.'));
+    } finally { setTr(''); }
+  }
   return (
     <div className="space-y-6">
       {api.isProject && (
         <section className="space-y-2">
-          <h3 className="text-xs font-mono text-cyan-300">PROJECT</h3>
+          <h3 className="text-xs font-mono text-accent">PROJECT</h3>
           <button className={btn} onClick={onNew}>＋ New project…</button>
           <button className={btn} onClick={onDuplicate}>Duplicate this project</button>
           <button className={btn} onClick={onFullPreview}><IconExternal size={14} /> Open full preview in a new tab</button>
@@ -176,8 +190,15 @@ export function SettingsPanel({ api, onNew, onDuplicate, onBackup, onFullPreview
         </section>
       )}
       {api.cfg.kind !== 'pro' && <>
-      <section><h3 className="text-xs font-mono text-cyan-300 mb-2">{SITE_FIELDS[0].title}</h3><FieldForm fields={SITE_FIELDS[0].fields} value={api.cfg.brand} ctx={api.ctx} tag="brand" onChange={(nv, t) => api.edit(t, (c) => { c.brand = nv as SiteConfig['brand']; })} /></section>
-      <section><h3 className="text-xs font-mono text-cyan-300 mb-2">{SITE_FIELDS[2].title}</h3><FieldForm fields={SITE_FIELDS[2].fields} value={api.cfg.meta} ctx={api.ctx} tag="meta" onChange={(nv, t) => api.edit(t, (c) => { c.meta = nv as SiteConfig['meta']; })} /></section>
+      <section><h3 className="text-xs font-mono text-accent mb-2">{SITE_FIELDS[0].title}</h3><FieldForm fields={SITE_FIELDS[0].fields} value={api.cfg.brand} ctx={api.ctx} tag="brand" onChange={(nv, t) => api.edit(t, (c) => { c.brand = nv as SiteConfig['brand']; })} /></section>
+      <section><h3 className="text-xs font-mono text-accent mb-2">{SITE_FIELDS[2].title}</h3><FieldForm fields={SITE_FIELDS[2].fields} value={api.cfg.meta} ctx={api.ctx} tag="meta" onChange={(nv, t) => {
+        const next = (nv as SiteConfig['meta']).lang;
+        const changed = next !== api.cfg.meta.lang;
+        api.edit(t, (c) => { c.meta = nv as SiteConfig['meta']; });
+        if (changed && api.isProject && !api.locked) void offerTranslate(next);
+      }} />
+        {api.isProject && <button disabled={api.locked || !!tr} onClick={() => offerTranslate(api.cfg.meta.lang, true)} className={`${btn} mt-2`}>{tr || 'Translate all my text into the selected language'}</button>}
+      </section>
       </>}
     </div>
   );
@@ -205,7 +226,7 @@ export function Inspector({ api, onClose }: { api: EditorApi; onClose?: () => vo
       </div>
       {style.length > 0 && (
         <div className="flex border-b border-zinc-800" role="tablist">
-          {(['content', 'style'] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 py-2 text-xs font-mono cursor-pointer border-b-2 ${tab === k ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-zinc-400'}`}>{k === 'content' ? 'Content' : 'Style & menu'}</button>)}
+          {(['content', 'style'] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 py-2 text-xs font-mono cursor-pointer border-b-2 ${tab === k ? 'border-accent text-accent' : 'border-transparent text-zinc-400'}`}>{k === 'content' ? 'Content' : 'Style & menu'}</button>)}
         </div>
       )}
       <div className="flex-1 overflow-y-auto sb-slim p-3">

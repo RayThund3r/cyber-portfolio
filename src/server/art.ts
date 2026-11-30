@@ -1,5 +1,6 @@
 // src/server/art.ts — the Art gallery: artwork details in one small list, each picture (and its thumbnail) under its own key,
 // so the list stays tiny and a picture is only read when somebody looks at it.
+import { stripImageMeta } from './imageClean';
 import { readJson, removeJson, writeJson, update } from './store';
 
 export const ART_CATEGORIES = ['Logos', 'Branding', 'Posters', 'Social media', 'Illustration', 'Packaging', 'UI design', 'Other'] as const;
@@ -42,7 +43,7 @@ export const listArt = (): Promise<ArtItem[]> => readJson<ArtItem[]>(LIST, []).t
 export function parseImage(dataUrl: unknown, max: number): { type: string; b64: string } | null {
   if (typeof dataUrl !== 'string' || dataUrl.length > max) return null;
   const m = DATA_URL.exec(dataUrl);
-  return m ? { type: m[1], b64: m[2] } : null;
+  return m ? { type: m[1], b64: stripImageMeta(m[1], m[2]) } : null;
 }
 
 export async function getArtImage(id: string, thumb: boolean): Promise<{ type: string; bytes: Buffer } | null> {

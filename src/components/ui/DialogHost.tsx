@@ -39,7 +39,7 @@ export default function DialogHost() {
   const confirmKind = cur.kind === 'confirm';
   const title = cur.title || (confirmKind ? (cur.danger ? 'Are you sure?' : 'Please confirm') : 'Notice');
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-end justify-center p-4 sm:items-center" data-dialog>
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center p-4 sm:items-center" data-dialog>
       <div className="dlg-backdrop absolute inset-0 bg-black/35 backdrop-blur-[3px]" onClick={() => finish(false)} aria-hidden="true" />
       <div role={confirmKind ? 'alertdialog' : 'dialog'} aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-msg"
         className="dlg-panel relative w-full max-w-sm rounded-2xl border border-white/15 bg-zinc-900/65 p-5 text-zinc-100 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] backdrop-blur-xl backdrop-saturate-150">

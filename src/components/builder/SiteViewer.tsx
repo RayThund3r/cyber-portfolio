@@ -47,7 +47,7 @@ export default function SiteViewer({ config, assets = {}, title, subtitle, actio
         </div>
         <div className="hidden sm:flex gap-1" role="group" aria-label="Device size">
           {(['desktop', 'tablet', 'mobile'] as const).map((d) => (
-            <button key={d} className={`${btn} ${device === d ? 'border-cyan-500 text-cyan-300' : ''}`} aria-pressed={device === d} onClick={() => setDevice(d)}><span className="inline-flex items-center gap-1.5">{d === 'desktop' ? <IconDesktop size={15} /> : d === 'tablet' ? <IconTablet size={15} /> : <IconPhone size={15} />}{d === 'desktop' ? 'Desktop' : d === 'tablet' ? 'Tablet' : 'Phone'}</span></button>
+            <button key={d} className={`${btn} ${device === d ? 'border-accent text-accent' : ''}`} aria-pressed={device === d} onClick={() => setDevice(d)}><span className="inline-flex items-center gap-1.5">{d === 'desktop' ? <IconDesktop size={15} /> : d === 'tablet' ? <IconTablet size={15} /> : <IconPhone size={15} />}{d === 'desktop' ? 'Desktop' : d === 'tablet' ? 'Tablet' : 'Phone'}</span></button>
           ))}
         </div>
         {actions}

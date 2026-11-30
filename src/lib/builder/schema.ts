@@ -262,7 +262,7 @@ export const SITE_FIELDS: { title: string; key: 'meta' | 'brand' | 'theme'; fiel
     T('title', 'Page title (shown in browser tab & Google)', 'Your Business — what you do', { max: 70 }),
     TA('description', 'Short description for Google', 'One or two sentences about your business.', { max: 160 }),
     EMO('favicon', 'Browser tab icon', 'rocket'),
-    SEL('lang', 'Language', o(['en', 'English'], ['sw', 'Kiswahili'], ['fr', 'French'], ['ar', 'Arabic'], ['pt', 'Portuguese']), 'en'),
+    SEL('lang', 'Language', o(['en', 'English'], ['sw', 'Kiswahili'], ['fr', 'French'], ['ar', 'Arabic'], ['pt', 'Portuguese'], ['lg', 'Luganda'], ['rw', 'Kinyarwanda'], ['es', 'Spanish'], ['de', 'German']), 'en'),
   ] },
 ];
 

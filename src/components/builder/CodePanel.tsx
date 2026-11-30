@@ -60,7 +60,7 @@ function CodeBox({ value, onChange, lang, readOnly }: { value: string; onChange?
                 requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 2; });
               }
             }}
-            className="absolute inset-0 w-full bg-transparent text-transparent caret-white selection:bg-cyan-500/30 resize-none outline-none py-2 pl-1 whitespace-pre overflow-hidden m-0 border-0"
+            className="absolute inset-0 w-full bg-transparent text-transparent caret-white selection:bg-accent/30 resize-none outline-none py-2 pl-1 whitespace-pre overflow-hidden m-0 border-0"
             style={{ height: h, lineHeight: '20px' }}
           />
         </div>
@@ -107,7 +107,7 @@ export default function CodePanel({ api }: { api: EditorApi }) {
         Optional, for people who know a little code. It runs only on <strong>your</strong> website, and changes appear in the canvas live. Made a mistake? <kbd className="font-mono">Ctrl+Z</kbd> or empty the box.
       </div>
       <div className="flex gap-1 overflow-x-auto sb-slim" role="tablist">
-        {TABS.map((x) => <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)} className={`px-2.5 py-1.5 rounded text-xs font-mono cursor-pointer whitespace-nowrap ${tab === x.k ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40' : 'border border-zinc-800 text-zinc-400 hover:text-zinc-200'}`}>{x.label}</button>)}
+        {TABS.map((x) => <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)} className={`px-2.5 py-1.5 rounded text-xs font-mono cursor-pointer whitespace-nowrap ${tab === x.k ? 'bg-accent/15 text-accent border border-accent/40' : 'border border-zinc-800 text-zinc-400 hover:text-zinc-200'}`}>{x.label}</button>)}
       </div>
       {tab !== 'out' && (
         <div className="flex items-center gap-2">

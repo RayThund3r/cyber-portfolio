@@ -7,6 +7,7 @@
 import { CATEGORIES, FONT_PAIRS, PALETTES, SECTION_DEFS, SECTION_ORDER, newSection, type Field, type SectionInstance, type SectionType, type SiteConfig } from './schema';
 import { sanitizeConfig, type SanitizeCtx } from './sanitize';
 import { PRO_GROUPS, proSchemaDoc } from './pro';
+import { collectSlots } from './translate';
 
 export type Op = { op: string; [k: string]: any };
 export interface ApplyResult { config: SiteConfig; applied: string[]; skipped: string[] }
@@ -111,6 +112,27 @@ export function applyOps(input: SiteConfig, ops: unknown, ctx: ApplyCtx = {}): A
           b.splice(Math.min(Math.max(0, raw.toIndex), b.length), 0, s);
           cfg.sections = [cfg.sections[0], ...b, cfg.sections[cfg.sections.length - 1]];
           applied.push(`Moved “${label(s)}”`);
+          break;
+        }
+        case 'replaceText': {
+          // exact find & replace across every visible text on the site ("change Mama Pima to Mama Pima Bakery everywhere")
+          const find = typeof raw.find === 'string' ? raw.find.slice(0, 200) : '';
+          const rep = typeof raw.replace === 'string' ? raw.replace.slice(0, 400) : '';
+          if (find.length < 2) { skipped.push('replaceText: nothing to find'); break; }
+          const re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+          let n = 0;
+          for (const sl of collectSlots(cfg)) { const t = sl.text.replace(re, () => { n++; return rep; }); if (t !== sl.text) sl.set(t); }
+          if (cfg.brand.name) { const t = cfg.brand.name.replace(re, () => { n++; return rep; }); cfg.brand.name = t; }
+          if (n) applied.push(`Replaced “${find.slice(0, 30)}” in ${n} place${n === 1 ? '' : 's'}`); else skipped.push(`replaceText: “${find.slice(0, 30)}” was not found`);
+          break;
+        }
+        case 'duplicateSection': {
+          const s = findSection(cfg, raw);
+          if (!s || SECTION_DEFS[s.type].fixed) { skipped.push('duplicateSection: not allowed / not found'); break; }
+          if (s.type === 'html' && !ctx.allowCode) { skipped.push('custom HTML is off'); break; }
+          const copy = newSection(s.type, clone(s.data));
+          cfg.sections.splice(cfg.sections.indexOf(s) + 1, 0, copy);
+          applied.push(`Duplicated “${label(s)}”`);
           break;
         }
         case 'setSections': {
@@ -242,6 +264,8 @@ export function localAssistant(prompt: string, cfg: SiteConfig): { message: stri
   if (/\b(turn off|disable|no|remove|stop)\b.*\banimations?\b/.test(q)) { ops.push({ op: 'setTheme', values: { animations: false } }); say.push('turned animations off'); }
   else if (/\b(turn on|enable|add)\b.*\banimations?\b/.test(q)) { ops.push({ op: 'setTheme', values: { animations: true } }); say.push('turned animations on'); }
 
+  const rep = text.match(/\b(?:replace|change)\s+["“']?(.{2,60}?)["”']?\s+(?:with|to|by)\s+["“']?(.{1,80}?)["”']?\s*(?:everywhere|on (?:the|my) (?:site|page|website))?\s*$/i);
+  if (rep && !/\b(headline|title|colou?r|theme|font)\b/i.test(rep[1])) { ops.push({ op: 'replaceText', find: rep[1], replace: rep[2] }); say.push(`replaced “${rep[1]}” with “${rep[2]}” everywhere`); }
   const secType = (s: string) => NAME_TO_TYPE.find(([re]) => re.test(s))?.[1];
   const add = q.match(/\b(?:add|insert|create|include)\b\s+(?:a|an|the|some)?\s*([a-z /]+?)\s*(?:section|block|area)?\s*$/);
   if (add && secType(add[1])) { ops.push({ op: 'addSection', type: secType(add[1]) }); say.push(`added a ${secType(add[1])} section`); }

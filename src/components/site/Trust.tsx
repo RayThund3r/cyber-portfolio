@@ -2,6 +2,7 @@
 // All text comes from Admin → Content; every section hides itself when it has nothing to show.
 'use client';
 
+import { isCoords } from '@/lib/siteSettings';
 import { useRef } from 'react';
 import Link from 'next/link';
 import { useCountUp, useStaggerIn } from '@/lib/useGsapEffects';
@@ -120,11 +121,13 @@ export function MapCard() {
   const { local } = useSiteContent();
   const { business } = useSiteSettings();
   if (!local.showMap) return null;
-  const place = business.address || 'Ndejje, Makindye Ssabagabo, Uganda';
-  const open = local.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+  // Only the area is shown and searched unless the owner chose to publish the exact address; a pasted Google Maps link is ignored then too (it can pin the exact door).
+  const place = business.address || 'Ndejje, Makindye Ssabagabo, Uganda'; // already the public version (see publicSettings)
+  const q = business.mapQuery || place;
+  const open = local.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   return (
     <section data-reveal className="overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/40" aria-label="Where to find us">
-      <iframe title={`Map: ${place}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-56 w-full border-0 sm:h-64" src={`https://maps.google.com/maps?q=${encodeURIComponent(place)}&output=embed`} />
+      <iframe title={`Map: ${place}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-56 w-full border-0 sm:h-64" src={`https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${isCoords(q) ? 15 : 13}&output=embed`} />
       <div className="space-y-2 p-5 text-sm">
         <div className="flex items-start gap-2 text-zinc-200"><Icon name="pin" size={16} className="mt-0.5 flex-none text-accent" /><span>{place}</span></div>
         {business.hours && <div className="flex items-start gap-2 text-zinc-400"><Icon name="clock" size={16} className="mt-0.5 flex-none text-accent" /><span>{business.hours}</span></div>}

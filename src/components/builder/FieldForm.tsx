@@ -19,7 +19,7 @@ export interface FormCtx {
   siteKey?: string;
 }
 
-const inp = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-cyan-500 disabled:opacity-50';
+const inp = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-accent disabled:opacity-50';
 const small = 'px-2 py-1 rounded border border-zinc-700 text-[11px] font-mono hover:border-zinc-500 disabled:opacity-30 cursor-pointer';
 
 
@@ -65,7 +65,7 @@ function FieldRow({ f, v, set, setMany, ctx, tag }: { f: Field; v: any; set: (v:
     case 'toggle':
       return (
         <label className="flex items-center gap-2 text-sm text-zinc-200 cursor-pointer">
-          <input type="checkbox" disabled={dis} checked={!!v} onChange={(e) => set(e.target.checked, tag)} className="w-4 h-4 accent-cyan-500" />
+          <input type="checkbox" disabled={dis} checked={!!v} onChange={(e) => set(e.target.checked, tag)} className="w-4 h-4 accent-accent" />
           {f.label}
         </label>
       );
@@ -92,7 +92,7 @@ function FieldRow({ f, v, set, setMany, ctx, tag }: { f: Field; v: any; set: (v:
                 aria-pressed={cur === n}
                 title={n.replace(/-/g, ' ')}
                 onClick={() => set(n, tag)}
-                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${cur === n ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-300 hover:bg-zinc-800'}`}
+                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${cur === n ? 'bg-accent/20 text-accent' : 'text-zinc-300 hover:bg-zinc-800'}`}
                 dangerouslySetInnerHTML={{ __html: iconHtml(n, '18px') }}
               />
             ))}
@@ -134,7 +134,7 @@ function ImageField({ f, v, set, ctx }: { f: Field; v: string; set: (v: string) 
       onDragOver={dd ? (e) => { if (ctx.upload && !ctx.disabled && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } } : undefined}
       onDragLeave={dd ? () => setOver(false) : undefined}
       onDrop={dd ? (e) => { e.preventDefault(); setOver(false); if (!ctx.disabled) pick(e.dataTransfer.files?.[0]); } : undefined}
-      className={over ? 'rounded-lg bg-cyan-500/10 outline outline-2 outline-dashed outline-cyan-400 outline-offset-4' : undefined}
+      className={over ? 'rounded-lg bg-accent/10 outline outline-2 outline-dashed outline-accent outline-offset-4' : undefined}
     >
       <span className="block text-[11px] font-mono text-zinc-400 mb-1">{f.label}{dd && ctx.upload && !ctx.disabled && <span className="text-zinc-600"> · or drop a picture here</span>}</span>
       <div className="flex gap-3 items-start">
@@ -181,7 +181,7 @@ function ListField({ f, items, set, ctx, tag }: { f: Field; items: Record<string
         {items.map((it, i) => (
           <li key={i} {...(dd ? sort.itemProps(i) : {})} className="rounded border border-zinc-800 bg-zinc-950">
             <div className="flex items-center gap-1 px-2 py-1.5">
-              {dd && items.length > 1 && <button {...sort.handleProps(i)} aria-label="Drag to reorder" className="flex h-8 w-6 flex-none items-center justify-center rounded text-zinc-500 hover:text-cyan-300"><Icon name="grip" size={16} /></button>}
+              {dd && items.length > 1 && <button {...sort.handleProps(i)} aria-label="Drag to reorder" className="flex h-8 w-6 flex-none items-center justify-center rounded text-zinc-500 hover:text-accent"><Icon name="grip" size={16} /></button>}
               <button type="button" className="flex-1 text-left text-xs text-zinc-200 truncate cursor-pointer" onClick={() => setOpenIdx(openIdx === i ? null : i)} aria-expanded={openIdx === i}>
                 {openIdx === i ? '▾' : '▸'} {titleOf(it, i)}
               </button>

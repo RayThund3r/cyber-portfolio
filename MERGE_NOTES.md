@@ -183,12 +183,12 @@ New builder layout options (all optional; existing sites unchanged because defau
 Not done: a full-site visual redesign — I kept the existing look so nothing you already like breaks.
 
 ## Round 17 — dev identity
-- Owner name "Ray Thund3r", WhatsApp/phone +256 752 225 256 and raytbolt@gmail.com are now the built-in defaults in `siteConfig.ts` (the NEXT_PUBLIC_* env vars still override them). Used by the footer, contact page, chat assistant persona and the About-the-developer block.
+- The owner contact defaults live in `siteConfig.ts` (the NEXT_PUBLIC_* env vars override them). Keep the repository private.
 - About-the-developer block: lightning-bolt icon (replaces initials), WhatsApp / call / email buttons.
 - Favicon is now a cyan bolt on the dark rounded square.
 
 ## Round 18 — Launch Pad + small-AI fixes
-- WhatsApp/phone corrected to +256 752 225 156.
+- Contact number corrected in the defaults.
 - **Admin → Launch Pad** (`/admin/launch`, key `g x`): readiness score ring, status level, expandable step-by-step per mission (storage, login strength, 2FA, free cloud AI, email, mobile money, public URL, spam shield), links, and a copy-all block of the missing env variable names. Never shows values. Logic in `lib/admin/launch.ts`, API `api/admin/launch`, test `server.launch.test.cjs`.
 - **Assistant (no-LLM mode) bugs found by probing 28 visitor questions and fixed:**
   - "what is react" answered with the location (typo-match "react"≈"reach" outscored the exact match) → retriever now weights fuzzy matches at 0.6.
@@ -438,3 +438,29 @@ Verified: full suite ALL GREEN. Not verified: real `next build`; the new tabs/ma
 - Fixes in webAnswer.ts / webSearch.ts: superlatives (world vs regional), roman numerals, redirects/aka, "did you mean" retry, noise phrases, plug-in lookup sources.
 - Registered tests/chat.web2.test.cjs in run-all.
 - Not verified against the real Wikipedia (unreachable from build machine), not next build, not real devices.
+
+## Round 56 - admin prompt, telemetry, location, builder
+- DialogHost z-index 200 -> 2000: admin root is z-1000, so confirm dialogs opened UNDER it (dead Save button, "blink" on tab switch). Maintenance confirm now fires on the toggle.
+- Telemetry: browsers cap navigator.deviceMemory at 8, so 8 is shown as "8 GB or more (browser limit)". Added exact Windows version/arch (userAgentData), cleaned GPU name, physical screen resolution.
+- Location: Settings > "Show each visitor's detected place" switch (features.visitorLocation). Off = footer/ticker always show the owner's address (Business details).
+- Builder: all hard-coded cyan classes now use accent tokens (follows amber/emerald); catalogue page redesigned.
+- Builder AI: audit-first prompt, replaceText + duplicateSection ops, one self-repair pass for rejected ops, 10-message history, 16k output.
+- Translator: lib/builder/translate.ts + /api/builder/ai {mode:'translate'}; asked automatically when the language is changed, and via a button. One undo step. Needs an AI key.
+- Added Luganda, Kinyarwanda, Spanish, German (classic sites; built-in labels fall back to English).
+- Not next build verified; not tested on real devices or with a live AI key.
+
+## Round 57 - harassment / doxxing protection
+- server/safety.ts: block list (email, phone, IP hash), threat log (full evidence kept), privacy findings. Admin > Security > "Harassment and privacy protection".
+- Contact route: blocked senders get a normal-looking success and nothing is saved; threat/doxxing wording (lib/spamFilter detectThreat) is saved as "[THREAT - do not reply]", logged with IP + browser, and emailed to the owner. No auto-reply.
+- server/imageClean.ts: JPEG EXIF/XMP/comments and PNG text/EXIF chunks are removed from every stored picture (GPS location, phone model). Applied inside parseImage.
+- Checked only with sample messages/bytes; not next build verified.
+
+## Round 58 - exact location leak on the Contact page
+- Cause: MapCard embedded Google Maps for business.address (and linked local.mapsUrl), pinning the exact road. The same address also fed JSON-LD streetAddress, the chat assistant (SITE.location), the footer ticker, the calendar invite and the printed estimate.
+- lib/siteSettings.ts `publicPlace(address, exact)` drops street/road/plot/house parts; new setting features.exactAddress (default OFF, Admin > Settings "Publish my exact address"). All public surfaces use it. Pasted Maps link is ignored (page + JSON-LD hasMap) and chat no longer shares it unless exact is on.
+- Owner-typed "Directions" text is shown as typed: do not put the street there.
+
+## Round 59 - pin a public location + leak audit
+- NEW: Admin > Settings > "Location shown to the public": a place name, coordinates, or "Label | lat,lng". It replaces the real address on every public surface (map pin, footer, JSON-LD, chat, calendar invite, printed estimate).
+- LEAK FIXED: app/layout.tsx used to pass the raw settings (real address) and the pasted Maps link to client components, i.e. into every visitor's page data. It now passes publicSettings()/publicContent only (lib/siteSettings.ts). tests/privacy.test.cjs guards this.
+- Audit (greps over all of src, tests, scripts, docs): no API keys/secrets in code; no stack traces returned; no geo coordinates in metadata; all /api/admin routes are behind admin(); dangerouslySetInnerHTML only used with fixed icon/boot strings. Remaining exposure is configuration, not code: contact defaults in siteConfig.ts (make the repo private), the MoMo account name shown to ticket holders when a deposit is due (use a business/merchant number), the Owner-typed "Directions" text.

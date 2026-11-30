@@ -395,7 +395,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
     return () => clearTimeout(t);
   }, [isProject, !!cfg, locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loadErr) return <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center gap-4 px-6 text-center"><p role="alert" className="text-sm text-red-300 max-w-md">{loadErr}</p><ImportBackup /><Link href="/builder" className="text-cyan-400 text-sm underline">← Back to designs</Link></div>;
+  if (loadErr) return <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center gap-4 px-6 text-center"><p role="alert" className="text-sm text-red-300 max-w-md">{loadErr}</p><ImportBackup /><Link href="/builder" className="text-accent text-sm underline">← Back to designs</Link></div>;
   // only while Admin → SETTINGS → Smart pricing is on: the price follows the site's contents (the server recomputes it at checkout)
   const smartLive = cfg && meta?.smart && cfg.kind !== 'pro' ? smartQuote(cfg, meta.smart.card, meta.smart.floor) : null;
   if (!cfg || !meta) return <div className="min-h-screen bg-zinc-950 text-zinc-400 flex flex-col items-center justify-center gap-3 text-sm font-mono"><div className="load-bar" role="progressbar" aria-label="Loading" />Opening your project…</div>;
@@ -444,7 +444,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
       <header className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 border-b border-zinc-800/80 bg-zinc-950">
         <Link href={isProject ? '/builder' : '/admin'} className={tb} aria-label="Back to designs" title="Back"><IconBack size={18} /></Link>
         {isProject
-          ? <input data-tour="name" aria-label="Project name" disabled={locked} value={projName} maxLength={60} onChange={(e) => { setProjName(e.target.value); setNameV((x) => x + 1); }} className="bg-transparent rounded-md border border-transparent hover:border-zinc-700 focus:border-cyan-500 outline-none text-sm font-medium px-2 py-1 w-28 sm:w-56 truncate" />
+          ? <input data-tour="name" aria-label="Project name" disabled={locked} value={projName} maxLength={60} onChange={(e) => { setProjName(e.target.value); setNameV((x) => x + 1); }} className="bg-transparent rounded-md border border-transparent hover:border-zinc-700 focus:border-accent outline-none text-sm font-medium px-2 py-1 w-28 sm:w-56 truncate" />
           : <span className="text-xs sm:text-sm text-amber-300 font-medium truncate">Template: {meta.name}</span>}
         {isLg && !viewMode && (
           <span className={`hidden xl:flex items-center gap-1.5 text-[11px] ${save === 'error' || !online ? 'text-amber-300' : 'text-zinc-500'}`} aria-hidden="true">
@@ -453,8 +453,8 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
         )}
 
         <div data-tour="mode" className="mx-auto flex rounded-full bg-zinc-900 p-0.5 border border-zinc-800" role="group" aria-label="Mode">
-          <button onClick={() => setViewMode(false)} aria-pressed={!viewMode} aria-label="Design mode" className={`px-3 h-8 min-w-9 text-xs font-sans rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${!viewMode ? 'bg-cyan-500 text-black font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}><IconPencil size={14} /><span className="hidden sm:inline">Design</span></button>
-          <button onClick={() => { setViewMode(true); setInspOpen(false); }} aria-pressed={viewMode} aria-label="View mode" className={`px-3 h-8 min-w-9 text-xs font-sans rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${viewMode ? 'bg-cyan-500 text-black font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}><IconEye size={14} /><span className="hidden sm:inline">View</span></button>
+          <button onClick={() => setViewMode(false)} aria-pressed={!viewMode} aria-label="Design mode" className={`px-3 h-8 min-w-9 text-xs font-sans rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${!viewMode ? 'bg-accent-strong text-black font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}><IconPencil size={14} /><span className="hidden sm:inline">Design</span></button>
+          <button onClick={() => { setViewMode(true); setInspOpen(false); }} aria-pressed={viewMode} aria-label="View mode" className={`px-3 h-8 min-w-9 text-xs font-sans rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors ${viewMode ? 'bg-accent-strong text-black font-semibold' : 'text-zinc-400 hover:text-zinc-100'}`}><IconEye size={14} /><span className="hidden sm:inline">View</span></button>
         </div>
 
         <button data-tour="undo" className={tb} onClick={undo} disabled={locked || !hist!.past.length} aria-label="Undo" title="Undo (Ctrl+Z)"><IconUndo size={17} /></button>
@@ -469,14 +469,14 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
               <button className={tb} disabled={!!fixedW && fit} onClick={() => stepZoom(1)} aria-label="Zoom in"><IconPlus size={15} /></button>
             </div>
             <div className="flex rounded-lg bg-zinc-900 p-0.5 border border-zinc-800" role="group" aria-label="Device">
-              {(['desktop', 'tablet', 'mobile'] as const).map((d) => <button key={d} className={`h-8 w-9 rounded-md flex items-center justify-center cursor-pointer transition-colors ${device === d ? 'bg-zinc-700 text-cyan-300' : 'text-zinc-400 hover:text-zinc-100'}`} aria-pressed={device === d} aria-label={`${d} preview`} onClick={() => { setDevice(d); setFit(true); setZoom(1); }} title={d}>{d === 'desktop' ? <IconDesktop size={16} /> : d === 'tablet' ? <IconTablet size={16} /> : <IconPhone size={16} />}</button>)}
+              {(['desktop', 'tablet', 'mobile'] as const).map((d) => <button key={d} className={`h-8 w-9 rounded-md flex items-center justify-center cursor-pointer transition-colors ${device === d ? 'bg-zinc-700 text-accent' : 'text-zinc-400 hover:text-zinc-100'}`} aria-pressed={device === d} aria-label={`${d} preview`} onClick={() => { setDevice(d); setFit(true); setZoom(1); }} title={d}>{d === 'desktop' ? <IconDesktop size={16} /> : d === 'tablet' ? <IconTablet size={16} /> : <IconPhone size={16} />}</button>)}
             </div>
             <span className="mx-1 h-5 w-px bg-zinc-800" aria-hidden="true" />
             <button data-tour="fullpreview" className={tb} onClick={fullPreview} title="Open the site in a new tab"><IconExternal size={15} /> Preview</button>
           </>
         )}
         <button className={tb} onClick={() => setTour(true)} aria-label="Take the quick tour" title="Quick tour"><IconInfo size={17} /></button>
-        {isProject && !locked && <button data-tour="buy" className="h-9 px-3.5 rounded-lg bg-cyan-500 text-black text-xs font-sans font-semibold hover:bg-cyan-400 cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ml-1" onClick={() => setBuy(true)}><IconCheck size={15} /> <span className="hidden sm:inline">Confirm & buy</span><span className="sm:hidden">Buy</span></button>}
+        {isProject && !locked && <button data-tour="buy" className="h-9 px-3.5 rounded-lg bg-accent-strong text-black text-xs font-sans font-semibold hover:brightness-110 cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ml-1" onClick={() => setBuy(true)}><IconCheck size={15} /> <span className="hidden sm:inline">Confirm & buy</span><span className="sm:hidden">Buy</span></button>}
       </header>
 
       {/* ── status banners ── */}
@@ -487,7 +487,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
       {!online && <div className="px-3 py-1.5 text-xs bg-amber-500/10 text-amber-200 border-b border-amber-500/30">You’re offline. Keep editing — your work is stored on this device and will sync when you’re back online.</div>}
       {conflict && <div className="px-3 py-2 text-xs bg-red-500/10 text-red-200 border-b border-red-500/30 flex flex-wrap items-center gap-2">This project was changed in another tab or device. <button className="underline cursor-pointer" onClick={() => location.reload()}>Load the latest (your edits are kept as a recoverable draft)</button> <button className="underline cursor-pointer" onClick={() => flush(true)}>Keep mine and overwrite</button></div>}
       {notice && <div role="status" className="px-3 py-2 text-xs bg-emerald-500/10 text-emerald-100 border-b border-emerald-500/30 flex flex-wrap items-center gap-2">{notice} <button className="underline cursor-pointer" onClick={() => setNotice('')}>OK</button></div>}
-      {draft && !locked && <div className="px-3 py-2 text-xs bg-cyan-500/10 text-cyan-100 border-b border-cyan-500/30 flex flex-wrap items-center gap-2">We recovered unsaved edits from this device. <button className="underline font-semibold cursor-pointer" onClick={() => { edit('draft', (c) => { Object.assign(c, structuredClone(draft.cfg)); }); setProjName(draft.name); setNameV((x) => x + 1); setDraft(null); }}>Restore them</button> <button className="underline cursor-pointer" onClick={() => { lsDel(draftKey); setDraft(null); }}>Discard</button></div>}
+      {draft && !locked && <div className="px-3 py-2 text-xs bg-accent/10 text-accent border-b border-accent/30 flex flex-wrap items-center gap-2">We recovered unsaved edits from this device. <button className="underline font-semibold cursor-pointer" onClick={() => { edit('draft', (c) => { Object.assign(c, structuredClone(draft.cfg)); }); setProjName(draft.name); setNameV((x) => x + 1); setDraft(null); }}>Restore them</button> <button className="underline cursor-pointer" onClick={() => { lsDel(draftKey); setDraft(null); }}>Discard</button></div>}
       {locked && isProject && (
         <div className="px-3 py-2 text-xs bg-amber-500/10 border-b border-amber-500/30 text-amber-200 flex flex-wrap items-center gap-3">
           {meta.order!.paid
@@ -501,7 +501,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
         {isLg && !viewMode && (
           <nav data-tour="tools" className="w-[72px] shrink-0 border-r border-zinc-800 bg-zinc-950 flex flex-col items-center py-2 gap-1" aria-label="Tools">
             {tools.map((t) => (
-              <button key={t.k} onClick={() => setTool(t.k)} aria-pressed={tool === t.k} className={`w-16 py-2.5 rounded-xl flex flex-col items-center gap-1 cursor-pointer ${tool === t.k ? 'bg-cyan-500/15 text-cyan-300' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}>
+              <button key={t.k} onClick={() => setTool(t.k)} aria-pressed={tool === t.k} className={`w-16 py-2.5 rounded-xl flex flex-col items-center gap-1 cursor-pointer ${tool === t.k ? 'bg-accent/15 text-accent' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'}`}>
                 <span className="leading-none"><t.icon size={20} /></span><span className="text-[10.5px] font-sans">{t.label}</span>
               </button>
             ))}
@@ -551,11 +551,11 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
             {viewMode ? (
               <>
                 <button className="col-span-3 text-xs font-mono text-zinc-300 cursor-pointer" onClick={() => setViewMode(false)}><IconPencil size={14} /> Back to editing</button>
-                <div className="col-span-2 flex items-center justify-center gap-1">{(['desktop', 'tablet', 'mobile'] as const).map((d) => <button key={d} aria-pressed={device === d} onClick={() => { setDevice(d); setFit(true); }} className={`w-9 h-9 rounded cursor-pointer ${device === d ? 'bg-cyan-500/20 text-cyan-300' : 'text-zinc-400'}`}>{d === 'desktop' ? <IconDesktop size={16} /> : d === 'tablet' ? <IconTablet size={16} /> : <IconPhone size={16} />}</button>)}</div>
+                <div className="col-span-2 flex items-center justify-center gap-1">{(['desktop', 'tablet', 'mobile'] as const).map((d) => <button key={d} aria-pressed={device === d} onClick={() => { setDevice(d); setFit(true); }} className={`w-9 h-9 rounded cursor-pointer ${device === d ? 'bg-accent/20 text-accent' : 'text-zinc-400'}`}>{d === 'desktop' ? <IconDesktop size={16} /> : d === 'tablet' ? <IconTablet size={16} /> : <IconPhone size={16} />}</button>)}</div>
                 <button className="col-span-2 text-xs font-mono text-zinc-300 cursor-pointer" onClick={fullPreview}><IconExternal size={14} /> Preview</button>
               </>
             ) : tools.map((t) => (
-              <button key={t.k} onClick={() => { setInspOpen(false); setTool(tool === t.k ? null : t.k); }} aria-pressed={tool === t.k && !inspOpen} className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${tool === t.k && !(inspOpen && sel) ? 'text-cyan-300 bg-cyan-500/10' : 'text-zinc-400'}`}>
+              <button key={t.k} onClick={() => { setInspOpen(false); setTool(tool === t.k ? null : t.k); }} aria-pressed={tool === t.k && !inspOpen} className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${tool === t.k && !(inspOpen && sel) ? 'text-accent bg-accent/10' : 'text-zinc-400'}`}>
                 <span className="leading-none"><t.icon size={20} /></span><span className="text-[9.5px] font-sans">{t.label}</span>
               </button>
             ))}

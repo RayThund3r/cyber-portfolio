@@ -10,6 +10,8 @@ import { clean, clientIp, isLimited, rateLimit, readJsonLimited, sameOrigin } fr
 import { sanitizeConfig } from '@/lib/builder/sanitize';
 import { applyOps } from '@/lib/builder/ops';
 import { reportServerError } from '@/server/mail';
+import { LANGUAGES } from '@/lib/builder/translate';
+import { callModel, extractJson } from '@/server/ai';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
@@ -56,7 +58,8 @@ export async function POST(req: Request) {
   const setup = aiSetup();
   if (!setup) return bad('AI is not connected on this server yet.', 501, { code: 'no_ai' });
 
-  const prompt = clean(b?.prompt, 6000);
+  const translating = b?.mode === 'translate';
+  const prompt = translating ? 'translate' : clean(b?.prompt, 6000);
   if (!prompt) return bad('Tell the AI what you would like.');
 
   // ── attachments ──
@@ -100,10 +103,34 @@ export async function POST(req: Request) {
   });
   if (over) return bad(`You have used today's ${perProject()} AI requests for this project. It resets tomorrow.`, 429);
 
+  // ── translate: a list of texts in, the same list out in another language ──
+  if (translating) {
+    const lang = LANGUAGES[String(b?.lang)] ? String(b.lang) : '';
+    const texts: string[] = Array.isArray(b?.texts) ? b.texts.slice(0, 120).map((t: any) => clean(t, 3000, true)) : [];
+    if (!lang || !texts.length) return bad('Nothing to translate.');
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 100_000);
+    const sys = `You are a professional translator for small-business websites. Translate every item of the JSON array into ${LANGUAGES[lang]}. Rules: keep the meaning, tone and approximate length (never more than 1.4x the original); keep numbers, prices, currency codes, emojis, brand and place names, people's names and line breaks exactly; do not add or drop items; if an item is already in ${LANGUAGES[lang]} return it unchanged. Reply with ONLY JSON: {"texts":["...", ...]} with exactly ${texts.length} items in the same order.`;
+    try {
+      let out: string[] | null = null;
+      for (let attempt = 0; attempt < 2 && !out; attempt++) {
+        const raw = await callModel(setup, sys, [{ role: 'user', text: JSON.stringify(texts) }], ctl.signal);
+        const j = extractJson(raw);
+        if (j && Array.isArray(j.texts) && j.texts.length === texts.length && j.texts.every((x: any) => typeof x === 'string')) out = j.texts.map((x: string) => clean(x, 3000, true));
+      }
+      if (!out) throw new Error('The translation came back incomplete. Please try again.');
+      return NextResponse.json({ texts: out }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (e: any) {
+      await update<any>(`projects/${p.id}`, null, (d) => { if (d?.ai?.day === day && d.ai.n > 0) d.ai.n--; }).catch(() => {});
+      if (e?.name === 'AbortError') return bad('The translation timed out. Try again.', 504);
+      return bad(e?.message ? String(e.message).slice(0, 160) : 'Translation failed.', 502);
+    } finally { clearTimeout(timer); }
+  }
+
   // ── run ──
   let current;
   try { current = sanitizeConfig(b?.config ?? p.config, { assetIds: new Set(Object.keys(p.assets)) }); } catch { current = p.config; }
-  const history: AiMsg[] = (Array.isArray(b?.history) ? b.history.slice(-6) : [])
+  const history: AiMsg[] = (Array.isArray(b?.history) ? b.history.slice(-10) : [])
     .map((m: any) => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', text: clean(m?.text, 1500) } as AiMsg)).filter((m: AiMsg) => m.text);
   const firstIsUser = history.length === 0 || history[0].role === 'user';
   const msgs: AiMsg[] = [...(firstIsUser ? history : history.slice(1)), { role: 'user', text: prompt, files }];
@@ -115,8 +142,23 @@ export async function POST(req: Request) {
   const timer = setTimeout(() => ctl.abort(), 110_000);
   try {
     const out = await askForOps(setup, systemPrompt(current, Object.keys(p.assets), docs, b?.allowCode === true), merged, ctl.signal);
-    const r = applyOps(current, out.ops, { assetIds: new Set(Object.keys(p.assets)), allowCode: b?.allowCode === true });
-    return NextResponse.json({ message: out.message, config: r.config, applied: r.applied, skipped: r.skipped, notes, remaining: Math.max(0, perProject() - (p.ai?.day === day ? p.ai.n : 0) - 1) }, { headers: { 'Cache-Control': 'no-store' } });
+    const ctxOps = { assetIds: new Set(Object.keys(p.assets)), allowCode: b?.allowCode === true };
+    let r = applyOps(current, out.ops, ctxOps);
+    let message = out.message;
+    // self-repair: if some operations were rejected (wrong id, bad value), show the model why and let it fix just those, once
+    const fixable = r.skipped.filter((x) => !/custom (code|HTML) is off/i.test(x));
+    if (out.ops.length && fixable.length && !ctl.signal.aborted) {
+      try {
+        const retry = await askForOps(setup, systemPrompt(r.config, Object.keys(p.assets), docs, b?.allowCode === true), [
+          { role: 'user', text: `Earlier request: ${prompt}\n\nThe site already has the changes that worked. These operations were REJECTED:\n- ${fixable.slice(0, 12).join('\n- ')}\n\nReturn corrected operations for ONLY the rejected ones (ids and field names must exist in CURRENT_SITE). If they cannot be done, return an empty ops array and say why in one sentence.` },
+        ], ctl.signal);
+        if (retry.ops.length) {
+          const r2 = applyOps(r.config, retry.ops, ctxOps);
+          r = { config: r2.config, applied: [...new Set([...r.applied, ...r2.applied])], skipped: r2.skipped.concat(r.skipped.filter((x) => /custom (code|HTML) is off/i.test(x))) };
+        }
+      } catch { /* the first result is still good; keep it */ }
+    }
+    return NextResponse.json({ message, config: r.config, applied: r.applied, skipped: r.skipped, notes, remaining: Math.max(0, perProject() - (p.ai?.day === day ? p.ai.n : 0) - 1) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e: any) {
     // the model never produced a usable answer — don't charge the customer's daily allowance
     await update<any>(`projects/${p.id}`, null, (d) => { if (d?.ai?.day === day && d.ai.n > 0) d.ai.n--; }).catch(() => {});

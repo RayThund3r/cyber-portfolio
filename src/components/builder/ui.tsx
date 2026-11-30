@@ -48,8 +48,8 @@ export const kbFocus = (e: React.FocusEvent<HTMLElement>) => {
 };
 
 /** ≥44px, 16px text (no iOS zoom-on-focus) form control look shared by the builder's dialogs. */
-export const field = 'w-full min-h-11 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-base sm:text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-cyan-500 focus-visible:ring-1 focus-visible:ring-cyan-500/60 disabled:opacity-50';
+export const field = 'w-full min-h-11 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-base sm:text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-accent focus-visible:ring-1 focus-visible:ring-accent/60 disabled:opacity-50';
 /** Common button looks. */
-export const btnPrimary = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg bg-cyan-500 text-black text-sm font-mono font-semibold hover:bg-cyan-400 active:scale-[.98] transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap';
+export const btnPrimary = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg bg-accent-strong text-black text-sm font-mono font-semibold hover:brightness-110 active:scale-[.98] transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap';
 export const btnGhost = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg border border-zinc-700 text-sm font-mono text-zinc-200 hover:border-zinc-400 active:scale-[.98] transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap';
 export const btnGreen = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg bg-emerald-500 text-black text-sm font-mono font-semibold hover:bg-emerald-400 active:scale-[.98] transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap';

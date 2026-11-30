@@ -160,8 +160,8 @@ function ContactInner() {
       
       // Automatically format and inject telemetry into the details field
       const telemetryString = `\n\n--- AUTO-COLLECTED SYSTEM TELEMETRY ---\n` +
-        `Platform: ${data.platform}\n` +
-        `CPU Cores: ${data.cores} | RAM: ${data.approxMemoryGB}\n` +
+        `Platform: ${data.os || data.platform}\n` +
+        `CPU: ${data.cores} | RAM: ${data.approxMemoryGB}\n` +
         `GPU: ${data.gpu}\n` +
         `Screen: ${data.screenResolution} | Connection: ${data.connectionType}\n` +
         `---------------------------------------`;

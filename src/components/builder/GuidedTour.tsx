@@ -96,13 +96,13 @@ export default function GuidedTour({ steps, open, onClose, doneKey }: { steps: T
       <div className="absolute inset-0" onClick={finish} aria-hidden="true" />
       {rect && (
         <div
-          className="pointer-events-none absolute rounded-lg ring-2 ring-cyan-400 transition-all duration-300"
+          className="pointer-events-none absolute rounded-lg ring-2 ring-accent transition-all duration-300"
           style={{ top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: '0 0 0 9999px rgba(0,0,0,0.68)' }}
         />
       )}
       {!rect && <div className="pointer-events-none absolute inset-0 bg-black/68" style={{ background: 'rgba(0,0,0,0.68)' }} />}
-      <div className="absolute rounded-xl border border-cyan-500/40 bg-zinc-900 p-4 text-zinc-100 shadow-2xl" style={{ top, left, width: W }}>
-        <div className="mb-1 flex items-center justify-between font-mono text-[10px] text-cyan-300">
+      <div className="absolute rounded-xl border border-accent/40 bg-zinc-900 p-4 text-zinc-100 shadow-2xl" style={{ top, left, width: W }}>
+        <div className="mb-1 flex items-center justify-between font-mono text-[10px] text-accent">
           <span>STEP {i + 1} OF {steps.length}</span>
           <button type="button" onClick={finish} className="rounded px-1 text-zinc-400 hover:text-zinc-100">Skip</button>
         </div>
@@ -110,8 +110,8 @@ export default function GuidedTour({ steps, open, onClose, doneKey }: { steps: T
         <p className="mt-1 text-sm leading-relaxed text-zinc-300">{s.text}</p>
         <div className="mt-4 flex items-center justify-between gap-2">
           <button type="button" onClick={() => go(-1)} disabled={i === 0} className="min-h-10 rounded border border-zinc-700 px-3 font-mono text-xs disabled:opacity-30">Back</button>
-          <div className="flex gap-1" aria-hidden="true">{steps.map((_, n) => <span key={n} className={`h-1.5 w-1.5 rounded-full ${n === i ? 'bg-cyan-400' : 'bg-zinc-700'}`} />)}</div>
-          <button ref={nextRef} type="button" onClick={() => go(1)} className="min-h-10 rounded bg-cyan-500 px-4 font-mono text-xs font-semibold text-black">{i === steps.length - 1 ? 'Done' : 'Next'}</button>
+          <div className="flex gap-1" aria-hidden="true">{steps.map((_, n) => <span key={n} className={`h-1.5 w-1.5 rounded-full ${n === i ? 'bg-accent' : 'bg-zinc-700'}`} />)}</div>
+          <button ref={nextRef} type="button" onClick={() => go(1)} className="min-h-10 rounded bg-accent-strong px-4 font-mono text-xs font-semibold text-black">{i === steps.length - 1 ? 'Done' : 'Next'}</button>
         </div>
       </div>
     </div>

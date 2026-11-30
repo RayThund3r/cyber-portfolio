@@ -77,7 +77,7 @@ export function ownerEntries(c: SiteContent): KnowledgeEntry[] {
       id: 'taught:owner-areas', domain: 'CONTACT', title: 'Areas served and directions',
       keywords: ['areas', 'areas you serve', 'where do you serve', 'do you come to me', 'do you deliver', 'do you do home visits', 'home visit', 'directions', 'how do i get there', 'how do i find you', 'which areas', 'service area', 'do you come to', 'pickup', 'delivery'],
       content: `Areas served: ${c.local.areas}. Directions: ${c.local.directions}`,
-      reply: `${c.local.areas ? `**Areas I cover:** ${c.local.areas}.` : ''}${c.local.directions ? `\n\n**Finding me:** ${c.local.directions}` : ''}${c.local.mapsUrl ? `\n\nMap: ${c.local.mapsUrl}` : ''}`.trim(), expert: `AREAS // ${c.local.areas}`, suggestions: ['Open contact section', ...ASK.slice(1)],
+      reply: `${c.local.areas ? `**Areas I cover:** ${c.local.areas}.` : ''}${c.local.directions ? `\n\n**Finding me:** ${c.local.directions}` : ''}`.trim(), expert: `AREAS // ${c.local.areas}`, suggestions: ['Open contact section', ...ASK.slice(1)],
     });
   }
 

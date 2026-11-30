@@ -25,7 +25,7 @@ export default function ImportBackup({ label = 'Open a backup file (.json)' }: {
   return (
     <div className="flex flex-col items-center gap-2">
       <input ref={ref} type="file" accept="application/json,.json" className="sr-only" aria-label={label} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
-      <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="min-h-11 rounded border border-zinc-700 px-4 font-mono text-xs text-zinc-200 hover:border-cyan-400 disabled:opacity-50 cursor-pointer">{busy ? 'OPENING…' : label.toUpperCase()}</button>
+      <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="min-h-11 rounded border border-zinc-700 px-4 font-mono text-xs text-zinc-200 hover:border-accent disabled:opacity-50 cursor-pointer">{busy ? 'OPENING…' : label.toUpperCase()}</button>
       {err && <p role="alert" className="max-w-sm text-xs text-red-400">{err}</p>}
     </div>
   );
