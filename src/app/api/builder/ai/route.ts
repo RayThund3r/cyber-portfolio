@@ -11,6 +11,7 @@ import { sanitizeConfig } from '@/lib/builder/sanitize';
 import { applyOps } from '@/lib/builder/ops';
 import { reportServerError } from '@/server/mail';
 import { LANGUAGES } from '@/lib/builder/translate';
+import { clean as cleanText } from '@/lib/builder/sanitize';
 import { callModel, extractJson } from '@/server/ai';
 
 export const runtime = 'nodejs';
@@ -106,7 +107,7 @@ export async function POST(req: Request) {
   // ── translate: a list of texts in, the same list out in another language ──
   if (translating) {
     const lang = LANGUAGES[String(b?.lang)] ? String(b.lang) : '';
-    const texts: string[] = Array.isArray(b?.texts) ? b.texts.slice(0, 120).map((t: any) => clean(t, 3000, true)) : [];
+    const texts: string[] = Array.isArray(b?.texts) ? b.texts.slice(0, 120).map((t: any) => cleanText(t, 3000, true)) : [];
     if (!lang || !texts.length) return bad('Nothing to translate.');
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 100_000);
@@ -116,7 +117,7 @@ export async function POST(req: Request) {
       for (let attempt = 0; attempt < 2 && !out; attempt++) {
         const raw = await callModel(setup, sys, [{ role: 'user', text: JSON.stringify(texts) }], ctl.signal);
         const j = extractJson(raw);
-        if (j && Array.isArray(j.texts) && j.texts.length === texts.length && j.texts.every((x: any) => typeof x === 'string')) out = j.texts.map((x: string) => clean(x, 3000, true));
+        if (j && Array.isArray(j.texts) && j.texts.length === texts.length && j.texts.every((x: any) => typeof x === 'string')) out = j.texts.map((x: string) => cleanText(x, 3000, true));
       }
       if (!out) throw new Error('The translation came back incomplete. Please try again.');
       return NextResponse.json({ texts: out }, { headers: { 'Cache-Control': 'no-store' } });
