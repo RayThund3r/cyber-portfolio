@@ -136,9 +136,9 @@ async function trySources(rawQuery: string, pq: ParsedQuestion, first: boolean, 
 const WIKI = 'https://en.wikipedia.org/w/api.php';
 
 /** One request returns several candidate pages with their openings, ranks, links and thumbnails. */
-async function candidatesFor(query: string, signal?: AbortSignal): Promise<Candidate[]> {
+async function candidatesFor(query: string, signal?: AbortSignal, limit = 8): Promise<Candidate[]> {
   const url =
-    `${WIKI}?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=8&gsrnamespace=0` +
+    `${WIKI}?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=${limit}&gsrnamespace=0` +
     `&prop=extracts|pageimages|info&exintro=1&explaintext=1&exlimit=max&exsentences=6&piprop=thumbnail&pithumbsize=300&inprop=url&redirects=1&format=json&origin=*`;
   const data = await fetchJson(url, signal);
   const pages = data?.query?.pages;
@@ -199,10 +199,10 @@ export async function searchWeb(
   const queries = searchVariants(pq);
   const seen = new Set<string>();
   const cands: Candidate[] = [];
-  const add = (list: Candidate[]) => { for (const c of list) if (!seen.has(c.title)) { seen.add(c.title); cands.push(c); } };
+  const add = (list: Candidate[]) => { for (const c of list) { if (!seen.has(c.title)) { seen.add(c.title); cands.push(c); } else if (c.aka) { const have = cands.find((x) => x.title === c.title); if (have && !have.aka) have.aka = c.aka; } } };
   let ans: WebAnswer | null = null;
   for (const q of queries) {
-    add(await candidatesFor(q, signal));
+    add(await candidatesFor(q, signal, pq.kind === 'superlative' ? 20 : 8));
     ans = answerFromCandidates(pq, cands);
     if (ans && ans.confidence >= 0.8) break; // an exact page was found: no need for more requests
   }
@@ -213,6 +213,14 @@ export async function searchWeb(
       const direct = await directSummary(t, signal);
       if (direct) { add([direct]); ans = answerFromCandidates(pq, cands); if (ans) break; }
     }
+  }
+
+  // "meaning of love": there may be no page called that. Drop the "meaning of" framing and look for the thing itself.
+  if (!ans && /^meaning of /i.test(pq.topic)) {
+    const inner = pq.topic.replace(/^meaning of /i, '');
+    const pq3: ParsedQuestion = { ...pq, topic: inner, must: Array.from(new Set(tokens(inner))), kind: 'define' };
+    const list = await candidatesFor(inner, signal); add(list);
+    ans = answerFromCandidates(pq3, [...list, ...cands]);
   }
 
   // Still nothing: a typo? Wikipedia knows the usual corrections ("blockchian" -> "blockchain").
@@ -253,6 +261,11 @@ export function searchVariants(pq: ParsedQuestion): string[] {
   push(pq.topic);
   const noWork = pq.topic.replace(/\s+(?:work|works|working|mean|means)$/i, '');
   push(noWork);
+  if (pq.kind === 'superlative' && /\b(?:world|earth)\b/i.test(pq.raw)) push(`${pq.topic} in the world`);
+  // "world war 2" is "World War II" on Wikipedia, and the other way round
+  const rom = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const asRoman = noWork.replace(/\b(war|part|chapter|phase|volume|vol|king|queen|pope|henry|louis|george|charles|elizabeth|world cup|fifa world cup) (\d{1,2})\b/i, (_m, w, d) => (+d >= 1 && +d <= 10 ? `${w} ${rom[+d]}` : _m));
+  if (asRoman !== noWork) push(asRoman);
   const m = /^(.+?) of (?:the )?(.+)$/.exec(pq.topic);
   if (m && pq.kind === 'attribute') push(m[2]);
   // singular of the last word ("solar panels" -> "solar panel"): page titles are singular
@@ -276,7 +289,7 @@ export function titleGuesses(pq: ParsedQuestion): string[] {
 async function directSummary(title: string, signal?: AbortSignal): Promise<Candidate | null> {
   const sum = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}?redirect=true`, signal, 3500);
   if (!sum?.extract || sum.type === 'disambiguation') return null;
-  return { title: String(sum.title || title), extract: String(sum.extract), index: 0, url: sum.content_urls?.desktop?.page, image: sum.thumbnail?.source };
+  return { title: String(sum.title || title), aka: title, extract: String(sum.extract), index: 0, url: sum.content_urls?.desktop?.page, image: sum.thumbnail?.source };
 }
 
 /** Wikipedia's own "did you mean" for a search phrase. */

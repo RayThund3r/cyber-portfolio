@@ -70,8 +70,9 @@ const CASES = [
  ['what is love', /^Love$/, /attachment/],
  ['what is bitcoin', /^Bitcoin$/, /currency/],
  ['what is ubuntu', /^Ubuntu$/, /Linux/],
+ ['highest mountain in the world', /Everest/, /highest mountain/],
 ];
-const NULLS = ['highest mountain in the world', 'what is the best phone in uganda', 'how to fix a slow laptop', 'blorptastic frumble zork', 'why is the ocean salty and blue and green at night', 'what should i name my cat', 'is chelsea manning a football club', 'my work phone number is broken'];
+const NULLS = ['what is the best phone in uganda', 'how to fix a slow laptop', 'blorptastic frumble zork', 'why is the ocean salty and blue and green at night', 'what should i name my cat', 'is chelsea manning a football club', 'my work phone number is broken'];
 (async () => {
   for (const [q, titleRe, textRe, vol] of CASES) {
     const r = await W.searchWeb(q, 'HUMAN');

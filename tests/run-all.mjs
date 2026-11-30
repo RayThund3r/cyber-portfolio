@@ -39,6 +39,7 @@ const results = [
   run('shop features', ['tests/shop.test.cjs']),
   run('automation', ['tests/automation.test.cjs']),
   run('assistant: wikipedia accuracy', ['tests/chat.web.test.cjs']),
+  run('assistant: wikipedia stress (249 questions)', ['tests/chat.web2.test.cjs']),
   run('assistant: follows site changes', ['tests/chat.sync.test.cjs']),
   run('assistant: knows its own site', ['tests/chat.self.test.cjs']),
   run('assistant: stress and junk input', ['tests/chat.fuzz.test.cjs']),

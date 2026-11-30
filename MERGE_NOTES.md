@@ -432,3 +432,9 @@ Verified: full suite ALL GREEN. Not verified: real `next build`; the new tabs/ma
 - New `utils/chatEngine/selfAware.ts`, run before site commands, advice and any AI model: pages (exact count from `siteMap.ts`), the page you are on (uses the current path), follow-ups like "then this one?", owner, tech stack, team size, "is this real/legit", services list, last update (from `CHANGELOG`), free/account, language/currency. Own-site advice ("how many pages should MY website have") still works.
 - When you add a public page, add it to `SITE_PAGES` in `siteMap.ts` (a test compares it with `src/app`). When you ship something, add a line to `CHANGELOG` in `siteKnowledge.ts`.
 - Tests: `chat.self.test.cjs` (74 checks incl. the exact screenshot conversation and "must not hijack" cases), `chat.fuzz.test.cjs` (870 typo/junk/long/emoji inputs: no crash, no empty reply, under 1.5 s each).
+
+## Round 55 - Wikipedia stress round
+- 249 varied real-world questions (+7 that must return nothing) run against a fake Wikipedia corpus: 47 misses -> 0.
+- Fixes in webAnswer.ts / webSearch.ts: superlatives (world vs regional), roman numerals, redirects/aka, "did you mean" retry, noise phrases, plug-in lookup sources.
+- Registered tests/chat.web2.test.cjs in run-all.
+- Not verified against the real Wikipedia (unreachable from build machine), not next build, not real devices.
