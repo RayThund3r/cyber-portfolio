@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/ui/Icon';
+import StudioBand from '@/components/art/StudioBand';
 import CommissionBand from '@/components/art/CommissionBand';
 import Spotlight from '@/components/art/Spotlight';
 import Tiles from '@/components/art/Tiles';
@@ -129,6 +130,7 @@ export default function ArtPage() {
         )}
       </section>
 
+      <StudioBand />
       <CommissionBand />
 
       {open && vIndex >= 0 && <Viewer items={viewList} index={vIndex} onIndex={(i) => setOpen(viewList[i].id)} onClose={close} />}

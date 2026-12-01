@@ -19,8 +19,8 @@ export interface FormCtx {
   siteKey?: string;
 }
 
-const inp = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-accent disabled:opacity-50';
-const small = 'px-2 py-1 rounded border border-zinc-700 text-[11px] font-mono hover:border-zinc-500 disabled:opacity-30 cursor-pointer';
+const inp = 'w-full bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-accent disabled:opacity-50';
+const small = 'px-2.5 py-1.5 rounded-lg border border-white/10 text-[11px] text-zinc-300 hover:border-accent/50 hover:text-white disabled:opacity-30 cursor-pointer';
 
 
 export const resolveImg = (v: string, assets: Record<string, string>) => (v?.startsWith('asset:') ? assets[v.slice(6)] || '' : v || '');
@@ -40,7 +40,7 @@ export function FieldForm({ fields, value, onChange, ctx, tag }: {
 function Label({ f, children }: { f: Field; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-[11px] font-mono text-zinc-400 mb-1">{f.label}</span>
+      <span className="block text-xs font-medium text-zinc-300 mb-1.5">{f.label}</span>
       {children}
       {f.help && <span className="block text-[11px] text-zinc-500 mt-1">{f.help}</span>}
     </label>
@@ -136,7 +136,7 @@ function ImageField({ f, v, set, ctx }: { f: Field; v: string; set: (v: string) 
       onDrop={dd ? (e) => { e.preventDefault(); setOver(false); if (!ctx.disabled) pick(e.dataTransfer.files?.[0]); } : undefined}
       className={over ? 'rounded-lg bg-accent/10 outline outline-2 outline-dashed outline-accent outline-offset-4' : undefined}
     >
-      <span className="block text-[11px] font-mono text-zinc-400 mb-1">{f.label}{dd && ctx.upload && !ctx.disabled && <span className="text-zinc-600"> · or drop a picture here</span>}</span>
+      <span className="block text-xs font-medium text-zinc-300 mb-1.5">{f.label}{dd && ctx.upload && !ctx.disabled && <span className="text-zinc-600"> · or drop a picture here</span>}</span>
       <div className="flex gap-3 items-start">
         <div className="w-20 h-16 rounded border border-zinc-800 bg-zinc-900 overflow-hidden flex-none flex items-center justify-center text-zinc-600 text-xs">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -175,7 +175,7 @@ function ListField({ f, items, set, ctx, tag }: { f: Field; items: Record<string
 
   return (
     <div className="rounded-lg border border-zinc-800 p-3 bg-zinc-900/30">
-      <div className="text-[11px] font-mono text-zinc-400 mb-2">{f.label} <span className="text-zinc-600">({items.length}/{max})</span></div>
+      <div className="text-xs font-medium text-zinc-300 mb-2">{f.label} <span className="text-zinc-600">({items.length}/{max})</span></div>
       {dd && <span className="sr-only" role="status">{sort.status}</span>}
       <ul className="space-y-2">
         {items.map((it, i) => (
@@ -217,7 +217,7 @@ function PasscodeField({ f, v, setMany, ctx }: { f: Field; v: string; setMany: (
   const clear = () => setMany({ [f.key]: '', ...(f.companion ? { [f.companion]: '' } : {}) });
   return (
     <div>
-      <span className="block text-[11px] font-mono text-zinc-400 mb-1">{f.label}</span>
+      <span className="block text-xs font-medium text-zinc-300 mb-1.5">{f.label}</span>
       <p className={`text-xs mb-2 ${v ? 'text-emerald-300' : 'text-zinc-400'}`}>{v ? 'Your own passcode is set (stored scrambled — nobody can read it back).' : 'No passcode set yet — we will generate a strong one and put it in your download (ADMIN-PASSCODE.txt).'}</p>
       <div className="flex gap-2">
         <input type="password" autoComplete="new-password" className={inp} disabled={ctx.disabled} value={val} placeholder="Choose a passcode (8+ characters)" onChange={(e) => setVal(e.target.value)} />

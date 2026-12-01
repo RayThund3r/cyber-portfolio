@@ -10,7 +10,7 @@ import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { hasWhatsApp, whatsappLink } from '@/utils/chatEngine/siteConfig';
 
 const HIDE_ON = ['/contact', '/track'];
-const BAR_H = '4.5rem';
+const BAR_H = '3.5rem';
 
 export default function ActionBar() {
   const { business } = useSiteSettings();
@@ -37,15 +37,16 @@ export default function ActionBar() {
     return () => { root.style.removeProperty('--bar-h'); };
   }, [show]);
 
-  const item = 'flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium text-zinc-200 transition active:scale-95 active:bg-white/10';
+  const item = 'relative flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-zinc-400 transition-colors active:text-zinc-100';
   return (
     <>
-      {!hidden && <div aria-hidden="true" className="h-[4.5rem] sm:hidden" />}
-      <nav aria-label="Quick contact" className={`fixed inset-x-3 z-50 flex gap-1 rounded-2xl border border-white/10 bg-zinc-950/85 p-1.5 shadow-[0_18px_50px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl transition-[transform,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)] sm:hidden motion-reduce:transition-none ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0'}`}
-        style={{ bottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
-        {tel.length >= 6 && <a href={`tel:${tel}`} className={item}><Icon name="phone" size={18} className="text-accent" />Call</a>}
-        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={item}><Icon name="chat" size={18} className="text-emerald-400" />WhatsApp</a>}
-        <Link href="/contact?type=repair" className={`${item} !flex-[1.3] rounded-xl bg-accent-strong !text-black active:!bg-accent`}><Icon name="wrench" size={18} />Book a repair</Link>
+      {!hidden && <div aria-hidden="true" className="h-14 sm:hidden" />}
+      {/* docked, hairline-edged and flat: no floating card, no fills except the one action that matters */}
+      <nav aria-label="Quick contact" className={`fixed inset-x-0 bottom-0 z-50 flex items-center gap-1 border-t border-white/10 bg-zinc-950/92 px-3 pt-1.5 backdrop-blur-xl transition-[transform,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)] sm:hidden motion-reduce:transition-none ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'}`}
+        style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}>
+        {tel.length >= 6 && <a href={`tel:${tel}`} className={item}><Icon name="phone" size={19} className="text-zinc-300" />Call</a>}
+        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={item}><Icon name="chat" size={19} className="text-zinc-300" />WhatsApp</a>}
+        <Link href="/contact?type=repair" className="ml-1 flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-full bg-accent-strong px-4 text-sm font-semibold text-black transition active:scale-[0.97] active:brightness-95"><Icon name="wrench" size={16} />Book a repair</Link>
       </nav>
     </>
   );

@@ -70,15 +70,16 @@ const ChatLauncher = forwardRef<HTMLButtonElement, Props>(function ChatLauncher(
         type="button"
         onClick={open}
         aria-label={unread > 0 ? `Open chat assistant, ${unread} unread` : 'Open chat assistant'}
-        className={`group relative flex h-14 cursor-pointer items-center gap-2.5 rounded-full border border-accent/50 bg-zinc-950/90 pl-4 pr-5 font-mono text-accent shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:glow-accent active:scale-95 ${
+        className={`group relative flex h-14 cursor-pointer items-center gap-2.5 rounded-full border border-accent/50 bg-zinc-950/90 pl-4 pr-5 max-sm:h-12 max-sm:w-12 max-sm:justify-center max-sm:gap-0 max-sm:px-0 font-mono text-accent shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:glow-accent active:scale-95 ${
           seen ? '' : 'animate-ring'
         }`}
       >
-        <span className="relative flex h-2.5 w-2.5">
+        <span className="relative flex h-2.5 w-2.5 max-sm:hidden">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent" />
         </span>
-        <span className="text-xs font-bold tracking-wide">CHAT_ASSIST</span>
+        <svg className="hidden max-sm:block" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12Z" /></svg>
+        <span className="text-xs font-bold tracking-wide max-sm:hidden">CHAT_ASSIST</span>
         {unread > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-sans text-[11px] font-bold text-black shadow">
             {unread > 9 ? '9+' : unread}

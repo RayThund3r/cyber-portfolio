@@ -15,7 +15,7 @@ export function aiSetup(): AiSetup | null {
   const keys = { anthropic: process.env.ANTHROPIC_API_KEY, gemini: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY, openai: process.env.OPENAI_API_KEY } as const;
   const provider = (['anthropic', 'gemini', 'openai'] as const).find((p) => (forced ? p === forced : true) && keys[p]);
   if (!provider) return null;
-  const model = process.env.AI_MODEL || { anthropic: 'claude-sonnet-5-5', gemini: 'gemini-2.5-flash', openai: 'gpt-4o-mini' }[provider];
+  const model = process.env.AI_MODEL || { anthropic: 'claude-sonnet-5-5', gemini: 'gemini-flash-latest', openai: 'gpt-4o-mini' }[provider];
   return { provider, model, key: keys[provider]!, base: (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '') };
 }
 
@@ -90,6 +90,32 @@ async function http(url: string, init: RequestInit, signal: AbortSignal): Promis
   return body;
 }
 
+// ── Gemini: Google retires models often ("gemini-2.5-flash is no longer available to new users"). Instead of a hard-coded name that
+//    breaks, we try the configured one, and if Google says it is gone we ask Google which models this key can use and pick the newest
+//    Flash. The working choice is remembered while the server instance lives.
+let geminiPick = '';
+const modelId = (m: string) => m.replace(/^models\//, '');
+const gone = (e: any) => e?.status === 404 || e?.status === 400 || /no longer available|not found|not supported|deprecated|retired/i.test(String(e?.message || ''));
+async function geminiList(key: string, signal: AbortSignal): Promise<string[]> {
+  const j = await http('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } }, signal);
+  const ver = (n: string) => { const m = /gemini-(\d+(?:\.\d+)?)/.exec(n); return m ? parseFloat(m[1]) : 0; };
+  return (j.models || [])
+    .filter((m: any) => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini-[\d.]+-flash/.test(m.name) && !/lite|image|tts|live|audio|thinking|exp|preview|latest|robotics|computer/i.test(m.name))
+    .map((m: any) => modelId(m.name))
+    .sort((a: string, b: string) => ver(b) - ver(a) || a.length - b.length);
+}
+async function geminiGenerate(setup: AiSetup, body: string, signal: AbortSignal): Promise<any> {
+  const call = (model: string) => http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId(model))}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': setup.key }, body }, signal);
+  try { return await call(geminiPick || setup.model); } catch (e: any) {
+    if (!gone(e)) throw e;
+    geminiPick = '';
+    const found = (await geminiList(setup.key, signal).catch(() => [])).filter((m) => m !== modelId(setup.model));
+    let last: any = e;
+    for (const m of found.slice(0, 3)) { try { const r = await call(m); geminiPick = m; return r; } catch (e2: any) { last = e2; if (!gone(e2)) throw e2; } }
+    throw Object.assign(new Error('The AI model this server is set to is no longer offered by Google, and no replacement could be found for your key. In Vercel, set AI_MODEL to a current Gemini Flash name (see aistudio.google.com) or remove it.'), { status: last?.status || 502 });
+  }
+}
+
 export async function callModel(setup: AiSetup, system: string, msgs: AiMsg[], signal: AbortSignal): Promise<string> {
   if (setup.provider === 'anthropic') {
     const j = await http('https://api.anthropic.com/v1/messages', {
@@ -111,15 +137,12 @@ export async function callModel(setup: AiSetup, system: string, msgs: AiMsg[], s
     return (j.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
   }
   if (setup.provider === 'gemini') {
-    const j = await http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(setup.model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': setup.key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.files || []).map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } })), { text: m.text || '(no text)' }] })),
-        generationConfig: { maxOutputTokens: 8192, temperature: 0.7, responseMimeType: 'application/json' },
-      }),
-    }, signal);
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.files || []).map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } })), { text: m.text || '(no text)' }] })),
+      generationConfig: { maxOutputTokens: 8192, temperature: 0.7, responseMimeType: 'application/json' },
+    });
+    const j = await geminiGenerate(setup, body, signal);
     if (j.promptFeedback?.blockReason) throw new Error(`The AI declined this request (${j.promptFeedback.blockReason}).`);
     return (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || '').join('');
   }

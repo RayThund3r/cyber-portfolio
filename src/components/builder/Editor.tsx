@@ -233,12 +233,22 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
   }, [locked, flush]);
 
   /* ───────── canvas: iframe document + size ───────── */
-  const html = useMemo(() => (cfg ? buildSite(cfg, { mode: viewMode ? 'view' : 'preview', assetSrc: (a) => assets[a] || '' }).html : ''), [cfg, assets, viewMode]);
+  // Preview watchdog: a slow or blocked font/Bootstrap request must never leave a silent white canvas.
+  const [lite, setLite] = useState(false);
+  const [frameReady, setFrameReady] = useState(false);
+  const [stalled, setStalled] = useState(false);
+  const html = useMemo(() => (cfg ? buildSite(cfg, { mode: viewMode ? 'view' : 'preview', assetSrc: (a) => assets[a] || '', lite }).html : ''), [cfg, assets, viewMode, lite]);
   useEffect(() => {
     if (!html) return;
     const t = setTimeout(() => dispatchFr({ t: 'doc', doc: html.replace('/*Y*/0', `/*Y*/${Math.round(yRef.current)}`) }), docsRef.current[frontRef.current] ? 250 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [html]);
+  useEffect(() => {
+    if (!html) return;
+    setFrameReady(false);
+    const t = setTimeout(() => setStalled(true), 7000);
+    return () => clearTimeout(t);
   }, [html]);
   const onFrameLoad = (i: 0 | 1) => {
     const swaps = i !== frontRef.current && !!docsRef.current[i];   // an empty frame's load event is ignored by the reducer too
@@ -318,7 +328,8 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
       const m = e.data || {};
       const a = apiRef.current;
       if (m.t !== 'err' && !fromFront) return; // only the visible document may edit; a still-loading one may only report errors
-      if (m.t === 'y') yRef.current = m.y;
+      if (m.t === 'ready') { setFrameReady(true); setStalled(false); }
+      else if (m.t === 'y') yRef.current = m.y;
       else if (m.t === 'sel' && typeof m.id === 'string') { setSel(m.id); setInspOpen(true); }
       else if (m.t === 'edit' && typeof m.f === 'string') {
         const [sid, path] = m.f.split('|');
@@ -525,6 +536,16 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
               ))}
             </div>
           </div>
+          {stalled && !frameReady && !!html && (
+            <div role="status" className="absolute inset-x-4 top-1/2 z-10 mx-auto max-w-md -translate-y-1/2 rounded-2xl border border-zinc-700 bg-zinc-900/95 p-5 text-center shadow-2xl backdrop-blur">
+              <p className="text-sm font-semibold text-zinc-100">The preview is taking too long</p>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-400">Your work is safe. A slow or blocked connection (web fonts, Bootstrap) can leave the canvas blank.{errors.length ? ` Last error: ${errors[errors.length - 1].m}` : ''}</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <button onClick={() => { setLite(true); setStalled(false); }} className="min-h-10 cursor-pointer rounded-lg bg-accent-strong px-4 text-xs font-semibold text-black hover:brightness-110">Show without web fonts</button>
+                <button onClick={() => { setStalled(false); dispatchFr({ t: 'doc', doc: html.replace('/*Y*/0', `/*Y*/${Math.round(yRef.current)}`) + ' ' }); }} className="min-h-10 cursor-pointer rounded-lg border border-zinc-600 px-4 text-xs text-zinc-200 hover:border-zinc-400">Reload preview</button>
+              </div>
+            </div>
+          )}
           {hint && !viewMode && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-zinc-800/95 border border-zinc-600 text-xs shadow-lg max-w-[92%] text-center pointer-events-none">Tap a block to select it · <strong>double-tap text to type</strong> · use the ⠿ layers to reorder</div>}
         </main>
 

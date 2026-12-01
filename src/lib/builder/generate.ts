@@ -56,6 +56,8 @@ export interface BuildOptions {
   adminHash?: string;
   /** Pro sites: address of the cloud inbox (export; only when the server registered the site). */
   cloudUrl?: string;
+  /** Editor safe mode: no web fonts, so a slow or blocked network can never leave the preview blank. */
+  lite?: boolean;
 }
 export interface BuiltSite { html: string; css: string; js: string; customCss: string; customJs: string; /** export mode only: every file of the finished site (the zip adds pictures separately) */ files?: { name: string; text: string }[] }
 
@@ -441,7 +443,7 @@ export function buildSite(cfg: SiteConfig, opts: BuildOptions): BuiltSite {
 <meta property="og:type" content="website">
 <meta name="theme-color" content="${t.primary}">
 <link rel="icon" href="${fav}">
-${fp.google ? `<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fp.google}&display=swap">` : ''}
+${fp.google && !opts.lite ? `<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fp.google}&display=swap" media="print" onload="this.media='all'">\n<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fp.google}&display=swap"></noscript>` : ''}
 ${bsCss.length > 1 ? `<script>window.__bsU=${JSON.stringify({ css: bsCss, js: bsJs }).replace(/</g, '\\u003c')}</script>\n${BS_LOADER}\n` : ''}<link rel="stylesheet" href="${e(bsCss[0])}" onload="document.documentElement.classList.add('bs-ok')"${bsCss.length > 1 ? ` onerror="__bsCss(this,1)"` : ''}>
 ${inline ? `<style>${inCss(css)}</style>` : '<link rel="stylesheet" href="css/style.css">'}
 ${code.css ? (inline ? `<style id="custom-css">${inCss(code.css)}</style>` : '<link rel="stylesheet" href="css/custom.css">') : ''}

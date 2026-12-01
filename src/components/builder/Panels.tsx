@@ -30,8 +30,8 @@ export function LayersPanel({ api, goAdd }: { api: EditorApi; goAdd: () => void 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-mono text-zinc-400">PAGE LAYERS</h3>
-        <button disabled={api.locked} onClick={goAdd} className="px-2.5 py-1 rounded bg-accent-strong text-black text-xs font-mono font-semibold hover:brightness-110 disabled:opacity-40 cursor-pointer">＋ Add</button>
+        <h3 className="text-sm font-semibold text-zinc-200">Page layers</h3>
+        <button disabled={api.locked} onClick={goAdd} className="px-3 py-1.5 rounded-lg bg-accent-strong text-black text-xs font-semibold hover:brightness-110 disabled:opacity-40 cursor-pointer">Add block</button>
       </div>
       <ul className="space-y-1" onDragLeave={() => setOver(null)}>
         {api.cfg.sections.map((s, i) => {
@@ -147,7 +147,7 @@ export function DesignPanel({ api }: { api: EditorApi }) {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-xs font-mono text-zinc-400 mb-2">COLOUR THEMES — ONE TAP</h3>
+        <h3 className="text-sm font-semibold text-zinc-200 mb-2">Colour themes</h3>
         <div className="grid grid-cols-4 gap-2">
           {PALETTES.map((p) => (
             <button key={p.id} disabled={api.locked} aria-label={`${p.label} theme`} onClick={() => api.edit('', (c) => { c.theme = { ...c.theme, mode: p.mode, primary: p.primary, secondary: p.secondary, bg: p.bg, alt: p.alt, text: p.text }; })} className="rounded-lg border border-zinc-700 hover:border-accent p-1.5 cursor-pointer disabled:opacity-40">
@@ -182,7 +182,7 @@ export function SettingsPanel({ api, onNew, onDuplicate, onBackup, onFullPreview
     <div className="space-y-6">
       {api.isProject && (
         <section className="space-y-2">
-          <h3 className="text-xs font-mono text-accent">PROJECT</h3>
+          <h3 className="text-sm font-semibold text-zinc-200">Project</h3>
           <button className={btn} onClick={onNew}>＋ New project…</button>
           <button className={btn} onClick={onDuplicate}>Duplicate this project</button>
           <button className={btn} onClick={onFullPreview}><IconExternal size={14} /> Open full preview in a new tab</button>
@@ -190,8 +190,8 @@ export function SettingsPanel({ api, onNew, onDuplicate, onBackup, onFullPreview
         </section>
       )}
       {api.cfg.kind !== 'pro' && <>
-      <section><h3 className="text-xs font-mono text-accent mb-2">{SITE_FIELDS[0].title}</h3><FieldForm fields={SITE_FIELDS[0].fields} value={api.cfg.brand} ctx={api.ctx} tag="brand" onChange={(nv, t) => api.edit(t, (c) => { c.brand = nv as SiteConfig['brand']; })} /></section>
-      <section><h3 className="text-xs font-mono text-accent mb-2">{SITE_FIELDS[2].title}</h3><FieldForm fields={SITE_FIELDS[2].fields} value={api.cfg.meta} ctx={api.ctx} tag="meta" onChange={(nv, t) => {
+      <section><h3 className="text-sm font-semibold text-zinc-200 mb-2">{SITE_FIELDS[0].title}</h3><FieldForm fields={SITE_FIELDS[0].fields} value={api.cfg.brand} ctx={api.ctx} tag="brand" onChange={(nv, t) => api.edit(t, (c) => { c.brand = nv as SiteConfig['brand']; })} /></section>
+      <section><h3 className="text-sm font-semibold text-zinc-200 mb-2">{SITE_FIELDS[2].title}</h3><FieldForm fields={SITE_FIELDS[2].fields} value={api.cfg.meta} ctx={api.ctx} tag="meta" onChange={(nv, t) => {
         const next = (nv as SiteConfig['meta']).lang;
         const changed = next !== api.cfg.meta.lang;
         api.edit(t, (c) => { c.meta = nv as SiteConfig['meta']; });

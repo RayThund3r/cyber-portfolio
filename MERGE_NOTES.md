@@ -464,3 +464,15 @@ Verified: full suite ALL GREEN. Not verified: real `next build`; the new tabs/ma
 - NEW: Admin > Settings > "Location shown to the public": a place name, coordinates, or "Label | lat,lng". It replaces the real address on every public surface (map pin, footer, JSON-LD, chat, calendar invite, printed estimate).
 - LEAK FIXED: app/layout.tsx used to pass the raw settings (real address) and the pasted Maps link to client components, i.e. into every visitor's page data. It now passes publicSettings()/publicContent only (lib/siteSettings.ts). tests/privacy.test.cjs guards this.
 - Audit (greps over all of src, tests, scripts, docs): no API keys/secrets in code; no stack traces returned; no geo coordinates in metadata; all /api/admin routes are behind admin(); dangerouslySetInnerHTML only used with fixed icon/boot strings. Remaining exposure is configuration, not code: contact defaults in siteConfig.ts (make the repo private), the MoMo account name shown to ticket holders when a deposit is due (use a business/merchant number), the Owner-typed "Directions" text.
+
+## Round 60 (1 Dec): guides, design studio, builder panels, mobile bar
+
+New files
+- src/lib/builtinGuides.ts (10 built-in guides; owner guides with the same id replace them), src/lib/designStudio/model.ts, src/components/art/studio/{Studio.tsx,draw.ts}, src/app/art/studio/page.tsx, src/components/art/StudioBand.tsx, tests/studio.test.cjs.
+Changed
+- Guides pages and sitemap use allGuides(); /guides has topic filters, reading time and related guides.
+- Art page gets a StudioBand entry; /art/studio is the beginner design studio (sizes, 8 looks, 8 palettes, text/shape/photo editing, undo/redo, snapping, coach with one-tap fixes, PNG download/share). Runs entirely in the browser; photos never leave the device. Registered in the chat navigation and site maps.
+- Builder AI panel (quick-action cards, new bubbles and composer), Content panel and field forms restyled (sentence-case labels, rounded inputs).
+- Mobile bottom bar is a flat docked bar; chat launcher is an icon circle on phones.
+- Gemini default is now gemini-flash-latest with automatic discovery when a model is retired; builder preview has a watchdog with a "show without web fonts" fallback.
+Honest status: not run through next build; studio was bundled with esbuild and exercised in headless Chromium (desktop and phone widths); not tested on a real phone. Blank builder preview cause is unconfirmed.

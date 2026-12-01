@@ -13,6 +13,7 @@ export const SITE_PAGES: SitePage[] = [
   { path: '/portfolio', label: 'Portfolio', what: 'the project archive, with filters and search; each project has its own detail page' },
   { path: '/services', label: 'Services', what: 'what I offer, fixed-price packages, prices and before-and-after Recent work' },
   { path: '/art', label: 'Art', what: 'the design gallery: zoom, search, save favourites, ask for something similar' },
+  { path: '/art/studio', label: 'Design studio', what: 'a free beginner design tool: pick a size and a look, edit words, colours and photos, get plain-language coaching, download a PNG' },
   { path: '/contact', label: 'Contact', what: 'book a repair or send a design or website request, with optional photos' },
   { path: '/track', label: 'Track', what: 'follow a request with its reference, print the estimate and pay by mobile money' },
   { path: '/builder', label: 'Builder', what: 'pick a template, edit it, preview it, order it and download the finished website' },

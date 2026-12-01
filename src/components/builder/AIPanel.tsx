@@ -17,19 +17,19 @@ const EXT_MIME: Record<string, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 };
-const IDEAS = [
-  'Audit my site and fix the biggest problems',
-  'Write a better title and description so people find me on Google',
-  'Write all the text for my business. It is a bakery in Ndejje that sells bread and cakes.',
-  'Make the whole site look more premium and modern',
-  'Translate the whole site into Kiswahili',
-  'Add a pricing section with 3 plans in UGX',
-  'Rewrite my headlines to be shorter and punchier',
-  'Build the whole website from the document I attached',
+const IDEAS: { label: string; hint: string; prompt: string }[] = [
+  { label: 'Audit my site', hint: 'Find and fix the biggest problems', prompt: 'Audit my site and fix the biggest problems' },
+  { label: 'Write my text', hint: 'Headlines, about, services', prompt: 'Write all the text for my business. Ask me nothing, use what the site already says and make it sound professional.' },
+  { label: 'Get found on Google', hint: 'Better title and description', prompt: 'Write a better title and description so people find me on Google' },
+  { label: 'Make it premium', hint: 'Cleaner, more modern look', prompt: 'Make the whole site look more premium and modern' },
+  { label: 'Translate', hint: 'Whole site into Kiswahili', prompt: 'Translate the whole site into Kiswahili' },
+  { label: 'Add pricing', hint: '3 plans in UGX', prompt: 'Add a pricing section with 3 plans in UGX' },
+  { label: 'Punchier headlines', hint: 'Shorter and clearer', prompt: 'Rewrite my headlines to be shorter and punchier' },
+  { label: 'Build from a file', hint: 'Attach a menu, PDF or price list', prompt: 'Build the whole website from the document I attached' },
 ];
 
 export default function AIPanel({ api }: { api: EditorApi }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, role: 'assistant', text: 'Hi! I’m your website assistant. Tell me what you need in your own words — I can write all your text, redesign sections, translate, or build the whole site from a document, menu, price list or photos you upload (images, PDF, Word, PowerPoint, text).' }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, role: 'assistant', text: 'Hi, I’m your website assistant. Tell me what you need in plain words. I can write your text, restyle sections, translate, or build the site from a menu, price list or photos you attach.' }]);
   const [input, setInput] = useState('');
   const [files, setFiles] = useState<Pending[]>([]);
   const [busy, setBusy] = useState('');
@@ -105,36 +105,36 @@ export default function AIPanel({ api }: { api: EditorApi }) {
       <div className="flex-1 min-h-0 overflow-y-auto sb-slim space-y-3 pr-1" role="log" aria-live="polite">
         {msgs.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[92%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-accent-strong text-black' : 'bg-zinc-800 text-zinc-100'}`}>
+            <div className={`max-w-[92%] whitespace-pre-wrap px-3.5 py-2.5 text-[13px] leading-relaxed ${m.role === 'user' ? 'rounded-2xl rounded-br-md bg-accent-strong text-black' : 'rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.04] text-zinc-100'}`}>
               {m.text}
               {m.chips && m.chips.length > 0 && <div className="flex flex-wrap gap-1 mt-1.5">{m.chips.map((c) => <span key={c} className="px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono inline-flex items-center gap-1"><IconPaperclip size={11} /> {c}</span>)}</div>}
-              {m.applied && m.applied.length > 0 && <ul className="mt-2 text-[11px] text-emerald-300 list-disc pl-4">{m.applied.map((a) => <li key={a}>{a}</li>)}</ul>}
+              {m.applied && m.applied.length > 0 && <ul className="mt-2.5 space-y-1 rounded-xl bg-emerald-400/[0.07] p-2.5 text-[11px] text-emerald-300">{m.applied.map((a) => <li key={a} className="flex gap-1.5"><IconCheck size={12} className="mt-0.5 shrink-0" /><span>{a}</span></li>)}</ul>}
               {m.notes?.map((n) => <div key={n} className="mt-1 text-[11px] text-amber-300 flex items-center gap-1"><IconWarn size={12} /> {n}</div>)}
               {m.offline && <div className="mt-1 text-[10px] font-mono text-zinc-400">built-in assistant (AI not connected)</div>}
-              {m.undoable && <button onClick={() => undoMsg(m.id)} className="mt-2 px-2 py-1 rounded border border-zinc-600 text-[11px] font-mono hover:border-zinc-300 cursor-pointer">↶ Undo this</button>}
+              {m.undoable && <button onClick={() => undoMsg(m.id)} className="mt-2 rounded-lg border border-white/15 px-2.5 py-1.5 text-[11px] text-zinc-300 hover:border-accent/60 hover:text-white cursor-pointer">Undo this change</button>}
             </div>
           </div>
         ))}
-        {busy && <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono"><span className="inline-block w-2 h-2 rounded-full bg-accent animate-pulse" />{busy}{ac.current && <button className="underline cursor-pointer" onClick={() => ac.current?.abort()}>stop</button>}</div>}
-        {msgs.length === 1 && !busy && <div className="space-y-1.5 pt-1">{IDEAS.map((i) => <button key={i} disabled={disabled} onClick={() => send(i)} className="block w-full text-left px-3 py-2 rounded-lg border border-zinc-800 hover:border-accent/50 text-xs text-zinc-300 cursor-pointer disabled:opacity-40 inline-flex items-center gap-1"><IconSparkle size={12} /> {i}</button>)}</div>}
+        {busy && <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-zinc-400" role="status"><span className="flex gap-1" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" style={{ animationDelay: `${i * 160}ms` }} />)}</span><span className="flex-1">{busy}</span>{ac.current && <button className="cursor-pointer text-zinc-300 underline-offset-2 hover:underline" onClick={() => ac.current?.abort()}>Stop</button>}</div>}
+        {msgs.length === 1 && !busy && <div className="pt-1"><div className="mb-2 text-[11px] font-medium text-zinc-500">Try one of these</div><div className="grid grid-cols-2 gap-2">{IDEAS.map((i) => <button key={i.label} disabled={disabled} onClick={() => send(i.prompt)} className="group rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:border-accent/50 hover:bg-accent/[0.06] disabled:opacity-40 cursor-pointer"><span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-100"><IconSparkle size={12} className="text-accent" />{i.label}</span><span className="mt-1 block text-[11px] leading-snug text-zinc-500">{i.hint}</span></button>)}</div></div>}
         <div ref={end} />
       </div>
 
       {drag && <div className="absolute inset-2 z-20 rounded-xl border-2 border-dashed border-accent bg-accent/10 flex items-center justify-center text-sm text-accent pointer-events-none">Drop files for the AI to read</div>}
 
-      <div className="pt-2 space-y-2 border-t border-zinc-800 mt-2">
-        {files.length > 0 && <div className="flex flex-wrap gap-1.5">{files.map((f, i) => <span key={i} className="inline-flex items-center gap-1 pl-1.5 pr-1 py-0.5 rounded bg-zinc-800 text-[11px]">{f.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={f.thumb} alt="" className="w-4 h-4 rounded object-cover" /> : <IconFolder size={13} />}{f.name.slice(0, 22)}<button aria-label={`Remove ${f.name}`} className="px-1 text-zinc-400 hover:text-white cursor-pointer" onClick={() => setFiles((x) => x.filter((_, k) => k !== i))}><IconClose size={12} /></button></span>)}</div>}
-        <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer"><input type="checkbox" checked={allowCode} onChange={(e) => setAllowCode(e.target.checked)} /> Let the AI write custom code (CSS / JS / HTML) <span className="text-zinc-600">— off by default for safety</span></label>
-        <div className="flex gap-2 items-end">
-          <label className={`shrink-0 w-10 h-10 rounded-lg border border-zinc-700 flex items-center justify-center cursor-pointer hover:border-zinc-400 ${disabled ? 'opacity-40 pointer-events-none' : ''}`} title="Attach files">
-            <IconPaperclip size={16} /><input type="file" multiple className="hidden" accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
+      <div className="mt-2 space-y-2.5 border-t border-white/10 pt-3">
+        {files.length > 0 && <div className="flex flex-wrap gap-1.5">{files.map((f, i) => <span key={i} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] py-0.5 pl-2 pr-1 text-[11px]">{f.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={f.thumb} alt="" className="w-4 h-4 rounded object-cover" /> : <IconFolder size={13} />}{f.name.slice(0, 22)}<button aria-label={`Remove ${f.name}`} className="px-1 text-zinc-400 hover:text-white cursor-pointer" onClick={() => setFiles((x) => x.filter((_, k) => k !== i))}><IconClose size={12} /></button></span>)}</div>}
+        <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-snug text-zinc-400"><input type="checkbox" className="mt-0.5 accent-cyan-400" checked={allowCode} onChange={(e) => setAllowCode(e.target.checked)} /><span>Allow custom code (CSS, JS, HTML)<span className="block text-zinc-600">Off by default for safety</span></span></label>
+        <div className="flex items-end gap-1.5 rounded-2xl border border-white/10 bg-zinc-950 p-1.5 transition focus-within:border-accent/70">
+          <label className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06] hover:text-white ${disabled ? 'pointer-events-none opacity-40' : ''}`} title="Attach a picture, PDF, Word, PowerPoint or text file">
+            <IconPaperclip size={17} /><input type="file" multiple className="hidden" accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
           </label>
-          <textarea value={input} disabled={disabled} rows={2} placeholder="Ask for anything… (Enter to send)" aria-label="Message to the AI assistant"
+          <textarea value={input} disabled={disabled} rows={2} placeholder="Ask for anything. Enter to send." aria-label="Message to the AI assistant"
             onChange={(e) => setInput(e.target.value)}
             onPaste={(e) => { const fs = Array.from(e.clipboardData.files); if (fs.length) { e.preventDefault(); addFiles(fs); } }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-            className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-accent disabled:opacity-50" />
-          <button disabled={disabled || !!busy || (!input.trim() && !files.length)} onClick={() => send()} className="shrink-0 h-10 px-3 rounded-lg bg-accent-strong text-black font-semibold text-sm hover:brightness-110 disabled:opacity-40 cursor-pointer" aria-label="Send">↑</button>
+            className="min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none disabled:opacity-50" />
+          <button disabled={disabled || !!busy || (!input.trim() && !files.length)} onClick={() => send()} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-accent-strong text-black transition hover:brightness-110 disabled:opacity-30" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
         </div>
         {left !== null && <div className="text-[10px] font-mono text-zinc-500 text-right">{left} AI request{left === 1 ? '' : 's'} left today</div>}
       </div>
