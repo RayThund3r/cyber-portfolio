@@ -83,6 +83,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
   const [tool, setTool] = useState<Tool | null>(null);
   const [viewMode, setViewMode] = useState(false);
   const [tour, setTour] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState(true);
@@ -353,12 +354,14 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
       else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
       else if (mod && e.key.toLowerCase() === 'd' && sel) { e.preventDefault(); ops.duplicate(sel); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !viewMode) { const s = cfg?.sections.find((x) => x.id === sel); if (s && !SECTION_DEFS[s.type].fixed) { e.preventDefault(); ops.remove(sel); } }
-      else if (e.key === 'Escape') select(null);
+      else if (e.key === 'Escape') { if (keysOpen) setKeysOpen(false); else select(null); }
+      else if (e.key === '?') { e.preventDefault(); setKeysOpen((v) => !v); }
+      else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && sel && !viewMode) { e.preventDefault(); ops.move(sel, e.key === 'ArrowUp' ? -1 : 1); }
       else if (e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); setViewMode((v) => !v); }
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [undo, redo, sel, ops, viewMode, cfg, select]);
+  }, [undo, redo, sel, ops, viewMode, cfg, select, keysOpen]);
 
   /* ───────── project actions ───────── */
   const fullPreview = () => {
@@ -487,6 +490,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
           </>
         )}
         <button className={tb} onClick={() => setTour(true)} aria-label="Take the quick tour" title="Quick tour"><IconInfo size={17} /></button>
+        {isLg && <button className={tb} onClick={() => setKeysOpen(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><span className="font-mono text-sm">?</span></button>}
         {isProject && !locked && <button data-tour="buy" className="h-9 px-3.5 rounded-lg bg-accent-strong text-black text-xs font-sans font-semibold hover:brightness-110 cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ml-1" onClick={() => setBuy(true)}><IconCheck size={15} /> <span className="hidden sm:inline">Confirm & buy</span><span className="sm:hidden">Buy</span></button>}
       </header>
 
@@ -589,6 +593,11 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
         try { sessionStorage.setItem('sys_track_prefill', JSON.stringify({ id: ticket, contact })); } catch { /* ignore */ }
         window.location.assign(`/track?id=${ticket}`);
       }} />}
+      {keysOpen && <Portal><div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" onClick={() => setKeysOpen(false)}>
+        <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold text-zinc-100">Keyboard shortcuts</h2><button className="h-8 w-8 cursor-pointer rounded text-zinc-400 hover:bg-zinc-800" aria-label="Close" onClick={() => setKeysOpen(false)}><IconClose size={16} /></button></div>
+          <dl className="space-y-2 text-sm">{([['Undo', 'Ctrl+Z'], ['Redo', 'Ctrl+Y'], ['Duplicate the selected block', 'Ctrl+D'], ['Delete the selected block', 'Delete'], ['Move the block up or down', 'Alt+Up / Down'], ['Switch Design and View', 'Alt+V'], ['Deselect', 'Esc'], ['Show this list', '?']] as const).map(([a, k]) => <div key={a} className="flex items-center justify-between gap-3"><dt className="text-zinc-300">{a}</dt><dd className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-xs text-zinc-300">{k}</dd></div>)}</dl>
+        </div></div></Portal>}
       <GuidedTour steps={tourSteps} open={tour} onClose={() => setTour(false)} doneKey="sys_builder_tour_done" />
       {newProj && <NewProjectModal busy={busy} onClose={() => setNewProj(false)} onPick={newProject} />}
       </Portal>

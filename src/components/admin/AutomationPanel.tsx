@@ -19,6 +19,9 @@ export default function AutomationPanel() {
   const [saved, setSaved] = useState('');
   const [st, setSt] = useState<AutomationState | null>(null);
   const [busy, setBusy] = useState('');
+  const [inbox, setInbox] = useState<{ id: string; name: string; rating: number; text: string; status: string }[]>([]);
+  const decideRv = (id: string, approve: boolean) => api<{ reviews: typeof inbox }>('reviews.decide', { id, approve }).then((d) => setInbox(d.reviews)).catch(() => undefined);
+  useEffect(() => { api<{ reviews: typeof inbox }>('reviews.list').then((d) => setInbox(d.reviews)).catch(() => undefined); }, []);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -54,6 +57,14 @@ export default function AutomationPanel() {
         <label className="mt-3 block"><span className="mb-1 block text-xs text-zinc-400">Message</span>
           <textarea className={`${box} min-h-24`} maxLength={400} value={c.autoReply.message} onChange={(e) => setC({ ...c, autoReply: { ...c.autoReply, message: e.target.value } })} /></label>
         <Help>Use {'{name}'} for the customer's first name and {'{id}'} for the reference. It appears on their tracking page straight away, and in the confirmation email when they gave an email address.</Help>
+      </Card>
+
+      <Card title="Customer reviews" icon="star">
+        <Help>Customers can leave a star rating on their tracking page once a job is done. Approved reviews show on your website automatically.</Help>
+        <div className="mt-3"><Switch on={c.reviews.autoPublish} set={(v) => setC({ ...c, reviews: { autoPublish: v } })} label="Publish 4 and 5 star reviews without asking me" /></div>
+        {inbox.filter((r) => r.status === 'pending').length > 0 && <ul className="mt-3 space-y-2">{inbox.filter((r) => r.status === 'pending').map((r) => (
+          <li key={r.id} className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-3 text-sm"><div className="text-xs text-amber-400">{r.rating} of 5 stars <span className="text-zinc-400">from {r.name} ({r.id})</span></div><p className="mt-1 text-zinc-200">{r.text}</p>
+            <div className="mt-2 flex gap-2"><button type="button" className={primary} onClick={() => decideRv(r.id, true)}>Publish</button><button type="button" className={btn} onClick={() => decideRv(r.id, false)}>Hide</button></div></li>))}</ul>}
       </Card>
 
       <Card title="Follow up with customers" icon="mail">

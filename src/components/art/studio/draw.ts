@@ -97,6 +97,6 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
 
 /** Topmost layer under a point (document units), ignoring rotation for simplicity of use. */
 export function hitTest(doc: Doc, x: number, y: number): Layer | null {
-  for (let i = doc.layers.length - 1; i >= 0; i--) { const l = doc.layers[i]; const b = layerBox(l); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return l; }
+  for (let i = doc.layers.length - 1; i >= 0; i--) { const l = doc.layers[i]; if (l.hidden) continue; const b = layerBox(l); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return l; }
   return null;
 }

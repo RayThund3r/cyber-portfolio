@@ -11,7 +11,7 @@ import {
 } from '@/lib/designStudio/model';
 import { drawDoc, hitTest, layerBox, measure, type Imgs } from './draw';
 
-type Tab = 'looks' | 'add' | 'edit' | 'colours' | 'coach' | 'learn';
+type Tab = 'looks' | 'add' | 'edit' | 'layers' | 'colours' | 'coach' | 'learn';
 const KEY = 'studio_v1';
 const safe = <T,>(f: () => T, d: T): T => { try { return f(); } catch { return d; } };
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
@@ -53,6 +53,11 @@ export default function Studio() {
   const drag = useRef<{ mode: 'move' | 'size'; id: string; sx: number; sy: number; ox: number; oy: number; ow: number; oh: number; os: number } | null>(null);
   const guides = useRef({ x: false, y: false });
   const toast = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [fit, setFit] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [exp, setExp] = useState<{ type: 'png' | 'jpeg'; scale: 1 | 2 }>({ type: 'png', scale: 1 });
 
   const say = (m: string) => { setNote(m); if (toast.current) clearTimeout(toast.current); toast.current = setTimeout(() => setNote(''), 2600); };
 
@@ -73,6 +78,12 @@ export default function Studio() {
   }, []);
   useEffect(() => { if (!doc || stage !== 'edit') return; const t = setTimeout(() => safe(() => localStorage.setItem(KEY, JSON.stringify(doc)), undefined), 600); return () => clearTimeout(t); }, [doc, stage]);
 
+  // the picture is shown as large as the stage allows (fit), times the zoom the person chose
+  useEffect(() => {
+    const el = stageRef.current; if (!el || !doc) return;
+    const f = () => { const r = el.getBoundingClientRect(); const pad = r.width < 640 ? 24 : 56; setFit(Math.max(0.05, Math.min((r.width - pad) / doc.w, (r.height - pad - 60) / doc.h))); };
+    f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect();
+  }, [doc?.w, doc?.h, stage]); // eslint-disable-line react-hooks/exhaustive-deps
   const pal = doc ? paletteOf(doc.palette) : PALETTES[0];
   const layer = doc?.layers.find((l) => l.id === sel) ?? null;
   const report = useMemo(() => (doc && ready ? coach(doc, measure) : null), [doc, ready]);
@@ -94,7 +105,12 @@ export default function Studio() {
   const remove = () => { const d = docRef.current; if (!d || !sel) return; set({ ...d, layers: d.layers.filter((l) => l.id !== sel) }); setSel(null); };
   const duplicate = () => { const d = docRef.current; const l = layer; if (!d || !l) return; const n = { ...l, id: newId(), x: l.x + d.w * 0.03, y: l.y + d.w * 0.03 }; if (l.img && imgs.current.get(l.img)) { /* share the same picture */ } set({ ...d, layers: [...d.layers, n] }); setSel(n.id); };
   const order = (dir: 1 | -1) => { const d = docRef.current; if (!d || !sel) return; const i = d.layers.findIndex((l) => l.id === sel); const j = clamp(i + dir, 0, d.layers.length - 1); if (i < 0 || i === j) return; const a = [...d.layers]; [a[i], a[j]] = [a[j], a[i]]; set({ ...d, layers: a }); };
-  const centre = (axis: 'x' | 'y') => { if (!layer || !doc) return; const b = layerBox(layer); patch(layer.id, axis === 'x' ? { x: (doc.w - b.w) / 2 } : { y: (doc.h - b.h) / 2 }); };
+  const align = (how: 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom') => {
+    if (!layer || !doc) return; const b = layerBox(layer); const m = Math.min(doc.w, doc.h) * 0.06;
+    patch(layer.id, how === 'left' ? { x: m } : how === 'right' ? { x: doc.w - b.w - m } : how === 'centre' ? { x: (doc.w - b.w) / 2 } : how === 'top' ? { y: m } : how === 'bottom' ? { y: doc.h - b.h - m } : { y: (doc.h - b.h) / 2 });
+  };
+  const moveLayer = (id: string, dir: 1 | -1) => { const d = docRef.current; if (!d) return; const i = d.layers.findIndex((l) => l.id === id); const j = clamp(i + dir, 0, d.layers.length - 1); if (i < 0 || i === j) return; const a = [...d.layers]; [a[i], a[j]] = [a[j], a[i]]; set({ ...d, layers: a }); };
+  const layerName = (l: Layer) => (l.kind === 'text' ? (l.text || 'Text').slice(0, 28) : l.kind === 'image' ? 'Photo' : l.kind === 'icon' ? (ICONS[l.icon ?? '']?.name ?? 'Icon') : l.name || (l.kind === 'ellipse' ? 'Circle' : 'Shape'));
   const min = doc ? Math.min(doc.w, doc.h) : 1000;
 
   const addText = (kind: 'head' | 'sub' | 'small') => {
@@ -170,6 +186,12 @@ export default function Studio() {
       const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && sel) { e.preventDefault(); duplicate(); }
+      else if (e.key === 'Escape') setSel(null);
+      else if (e.key === ']' && sel) order(1);
+      else if (e.key === '[' && sel) order(-1);
+      else if ((e.key === '+' || e.key === '=') && !e.ctrlKey) setZoom((z) => clamp(+(z + 0.25).toFixed(2), 0.5, 3));
+      else if (e.key === '-' && !e.ctrlKey) setZoom((z) => clamp(+(z - 0.25).toFixed(2), 0.5, 3));
       else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); remove(); }
       else if (sel && e.key.startsWith('Arrow')) { e.preventDefault(); const l = docRef.current?.layers.find((x) => x.id === sel); if (!l) return; const s = e.shiftKey ? 20 : 4; patch(sel, { x: l.x + (e.key === 'ArrowRight' ? s : e.key === 'ArrowLeft' ? -s : 0), y: l.y + (e.key === 'ArrowDown' ? s : e.key === 'ArrowUp' ? -s : 0) }, 'nudge'); }
     };
@@ -188,9 +210,9 @@ export default function Studio() {
   };
   const begin = (blank = false) => { hist.current = { past: [], future: [], key: '', t: 0 }; imgs.current = new Map(); live(blank ? blankDoc(fmt) : startDoc(fmt, LOOKS[0].id)); setSel(null); setStage('edit'); setTab(blank ? 'add' : 'looks'); };
   const pickPalette = (id: string) => { const d = docRef.current; if (d) set({ ...d, palette: id }); };
-  const render = () => { const d = docRef.current; if (!d) return null; const c = document.createElement('canvas'); c.width = d.w; c.height = d.h; const x = c.getContext('2d'); if (!x) return null; drawDoc(x, d, imgs.current); return c; };
-  const fileName = () => `${(doc?.title || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'design'}.png`;
-  const download = () => { const c = render(); if (!c) return; c.toBlob((b) => { if (!b) { say('Could not create the picture.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('Saved to your device.'); }, 'image/png'); };
+  const render = (scale = 1) => { const d = docRef.current; if (!d) return null; const c = document.createElement('canvas'); c.width = Math.round(d.w * scale); c.height = Math.round(d.h * scale); const x = c.getContext('2d'); if (!x) return null; x.scale(scale, scale); drawDoc(x, d, imgs.current); return c; };
+  const fileName = (ext = 'png') => `${(doc?.title || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'design'}.${ext}`;
+  const download = () => { const c = render(exp.scale); if (!c) return; const mime = exp.type === 'jpeg' ? 'image/jpeg' : 'image/png'; c.toBlob((b) => { if (!b) { say('Could not create the picture.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(exp.type === 'jpeg' ? 'jpg' : 'png'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMenu(false); say('Saved to your device.'); }, mime, 0.92); };
   const share = () => { const c = render(); if (!c) return; c.toBlob(async (b) => { if (!b) return; const f = new File([b], fileName(), { type: 'image/png' }); try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: doc?.title }); else download(); } catch { /* cancelled */ } }, 'image/png'); };
   const fix = (t: Tip) => { const d = docRef.current; if (d) { set(applyFix(d, t, measure)); say('Fixed. Check the coach again.'); } };
 
@@ -234,8 +256,8 @@ export default function Studio() {
 
   // ================= step 3: editor =================
   if (!doc) return null;
-  const tabs: { id: Tab; label: string; icon: 'layout' | 'plus' | 'pencil' | 'palette' | 'trophy' | 'lightbulb' }[] = [
-    { id: 'looks', label: 'Looks', icon: 'layout' }, { id: 'add', label: 'Add', icon: 'plus' }, { id: 'edit', label: 'Edit', icon: 'pencil' },
+  const tabs: { id: Tab; label: string; icon: 'layout' | 'layers' | 'plus' | 'pencil' | 'palette' | 'trophy' | 'lightbulb' }[] = [
+    { id: 'looks', label: 'Looks', icon: 'layout' }, { id: 'add', label: 'Add', icon: 'plus' }, { id: 'edit', label: 'Edit', icon: 'pencil' }, { id: 'layers', label: 'Layers', icon: 'layers' },
     { id: 'colours', label: 'Colours', icon: 'palette' }, { id: 'coach', label: 'Coach', icon: 'trophy' }, { id: 'learn', label: 'Learn', icon: 'lightbulb' },
   ];
   const swatch = (p: Paint, label: string) => { const c = colorOf(p, pal); const on = !!layer && JSON.stringify(layer.fill) === JSON.stringify(p); return (
@@ -256,13 +278,37 @@ export default function Studio() {
           <input value={doc.title} onChange={(e) => set({ ...doc, title: e.target.value.slice(0, 50) }, 'title')} aria-label="Design name" className="h-10 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 text-sm font-semibold text-white hover:border-white/10 focus:border-accent focus:outline-none" />
           <button type="button" className={`${btn} !min-h-10 !px-3`} onClick={undo} disabled={!hist.current.past.length} aria-label="Undo"><Icon name="undo" size={16} /></button>
           <button type="button" className={`${btn} !min-h-10 !px-3`} onClick={redo} disabled={!hist.current.future.length} aria-label="Redo"><Icon name="undo" size={16} className="-scale-x-100" /></button>
-          <button type="button" className={`${primary} !min-h-10`} onClick={download}><Icon name="download" size={16} /> <span className="max-sm:sr-only">Download</span></button>
+          <div className="relative">
+            <button type="button" className={`${primary} !min-h-10`} onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-haspopup="dialog"><Icon name="download" size={16} /> <span className="max-sm:sr-only">Export</span></button>
+            {menu && <div role="dialog" aria-label="Export options" className="absolute right-0 top-12 z-30 w-64 space-y-3 rounded-2xl border border-white/10 bg-zinc-900 p-4 shadow-2xl shadow-black/60">
+              <div><div className="mb-1 text-xs text-zinc-400">File type</div><div className="flex gap-1.5">{([['png', 'PNG, sharp'], ['jpeg', 'JPG, small']] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={exp.type === k} onClick={() => setExp({ ...exp, type: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.type === k ? '!border-accent !text-accent' : ''}`}>{n}</button>)}</div></div>
+              <div><div className="mb-1 text-xs text-zinc-400">Size</div><div className="flex gap-1.5">{([[1, `${doc.w} x ${doc.h}`], [2, `Big ${doc.w * 2}`]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={exp.scale === k} onClick={() => setExp({ ...exp, scale: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.scale === k ? '!border-accent !text-accent' : ''}`}>{n}</button>)}</div></div>
+              <button type="button" className={`${primary} w-full`} onClick={download}><Icon name="download" size={16} /> Download</button>
+              <button type="button" className={`${btn} w-full`} onClick={() => { setMenu(false); share(); }}>Share to WhatsApp or other apps</button>
+            </div>}
+          </div>
         </div>
-        <div className="relative flex flex-1 items-center justify-center bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.04),transparent_70%)] p-3 sm:p-6">
-          <canvas ref={cv} width={doc.w} height={doc.h} role="img" aria-label={`${doc.title}. Tap a part of the design to edit it.`}
-            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={(e) => { const h = hitTest(doc, toDoc(e).x, toDoc(e).y); if (h?.kind === 'text') { setSel(h.id); setTab('edit'); setTimeout(() => textRef.current?.focus(), 50); } }}
-            className="block max-h-[44vh] max-w-full touch-none rounded-sm shadow-2xl shadow-black/60 ring-1 ring-white/10 lg:max-h-[calc(100dvh-9rem)]" style={{ width: 'auto', height: 'auto', aspectRatio: `${doc.w} / ${doc.h}` }} />
-          {note && <div role="status" className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded-full bg-zinc-900 px-4 py-2 text-xs text-zinc-100 ring-1 ring-white/15">{note}</div>}
+        <div ref={stageRef} className="relative flex min-h-[50dvh] flex-1 flex-col lg:min-h-0 bg-[#0a0d11] bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]" onPointerDown={(e) => { if (e.target === e.currentTarget) setSel(null); }}>
+          <div className="flex min-h-0 flex-1 overflow-auto p-3 sm:p-6" onClick={() => setMenu(false)}>
+            <canvas ref={cv} width={doc.w} height={doc.h} role="img" aria-label={`${doc.title}. Tap a part of the design to edit it.`}
+              onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={(e) => { const h = hitTest(doc, toDoc(e).x, toDoc(e).y); if (h?.kind === 'text') { setSel(h.id); setTab('edit'); setTimeout(() => textRef.current?.focus(), 50); } }}
+              className="m-auto block shrink-0 touch-none rounded-sm shadow-2xl shadow-black/70 ring-1 ring-white/10" style={fit ? { width: Math.round(doc.w * fit * zoom), height: Math.round(doc.h * fit * zoom) } : { width: 'auto', maxHeight: '44vh', aspectRatio: `${doc.w} / ${doc.h}` }} />
+          </div>
+          {/* floating controls: zoom, and quick actions for the selected item */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-wrap items-center justify-center gap-2 px-2">
+            {layer && <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/10 bg-zinc-900/90 p-1 shadow-xl backdrop-blur" role="toolbar" aria-label="Selected item">
+              <button type="button" aria-label="Duplicate" title="Duplicate (Ctrl+D)" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-zinc-200 hover:bg-white/10" onClick={duplicate}><Icon name="copy" size={16} /></button>
+              <button type="button" aria-label="Bring forward" title="Bring forward (])" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-zinc-200 hover:bg-white/10" onClick={() => order(1)}><Icon name="arrowUp" size={16} /></button>
+              <button type="button" aria-label="Send back" title="Send back ([)" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-zinc-200 hover:bg-white/10" onClick={() => order(-1)}><Icon name="arrowUp" size={16} className="rotate-180" /></button>
+              <button type="button" aria-label="Delete" title="Delete" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-rose-300 hover:bg-rose-500/15" onClick={remove}><Icon name="trash" size={16} /></button>
+            </div>}
+            <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/90 p-1 shadow-xl backdrop-blur" role="group" aria-label="Zoom">
+              <button type="button" aria-label="Zoom out" className="h-10 w-10 cursor-pointer rounded-full text-lg text-zinc-200 hover:bg-white/10 disabled:opacity-30" disabled={zoom <= 0.5} onClick={() => setZoom((z) => clamp(+(z - 0.25).toFixed(2), 0.5, 3))}>-</button>
+              <button type="button" aria-label="Fit to screen" className="h-10 min-w-12 cursor-pointer rounded-full px-2 text-xs tabular-nums text-zinc-300 hover:bg-white/10" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+              <button type="button" aria-label="Zoom in" className="h-10 w-10 cursor-pointer rounded-full text-lg text-zinc-200 hover:bg-white/10 disabled:opacity-30" disabled={zoom >= 3} onClick={() => setZoom((z) => clamp(+(z + 0.25).toFixed(2), 0.5, 3))}>+</button>
+            </div>
+          </div>
+          {note && <div role="status" className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit max-w-[90%] rounded-full bg-zinc-900 px-4 py-2 text-xs text-zinc-100 ring-1 ring-white/15">{note}</div>}
         </div>
         {hint && <p className="flex items-start gap-3 border-t border-white/10 px-4 py-2.5 text-xs text-zinc-400"><span className="flex-1">Tap anything to edit it. Drag to move. Drag the cyan dot to resize.</span><button type="button" className="min-h-8 shrink-0 cursor-pointer text-accent" onClick={() => { setHint(false); safe(() => localStorage.setItem('studio_hint', '1'), undefined); }}>Got it</button></p>}
       </section>
@@ -342,12 +388,27 @@ export default function Studio() {
               </div></div>}
             {range('Opacity', layer.opacity * 100, 5, 100, 1, (n) => patch(layer.id, { opacity: n / 100 }, 'op'), 'op', (n) => `${Math.round(n)}%`)}
             {range('Turn', layer.rot, -180, 180, 1, (n) => patch(layer.id, { rot: n }, 'rot'), 'rot', (n) => `${Math.round(n)} degrees`)}
+            <div><div className="mb-1 text-xs text-zinc-400">Line it up</div>
+              <div className="grid grid-cols-3 gap-1.5">{([['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']] as const).map(([k, n]) => <button key={k} type="button" className={`${btn} !min-h-10 !px-2 text-xs`} onClick={() => align(k)}>{n}</button>)}</div></div>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className={btn} onClick={() => centre('x')}>Centre across</button><button type="button" className={btn} onClick={() => centre('y')}>Centre down</button>
-              <button type="button" className={btn} onClick={() => dupLayer(layer.id)}>Duplicate</button><button type="button" className={btn} onClick={() => delLayer(layer.id)}>Delete</button>
+
               <button type="button" className={btn} onClick={() => order(1)}>Bring forward</button><button type="button" className={btn} onClick={() => order(-1)}>Send back</button>
               <button type="button" className={btn} onClick={duplicate}><Icon name="copy" size={15} /> Duplicate</button><button type="button" className={`${btn} !text-red-300`} onClick={remove}><Icon name="trash" size={15} /> Delete</button>
             </div>
+          </>}
+
+          {tab === 'layers' && <>
+            <p className="text-xs text-zinc-400">Everything on your design, top first. Tap one to edit it.</p>
+            {doc.layers.length === 0 && <div className="rounded-xl border border-dashed border-white/10 p-5 text-center text-sm text-zinc-400">Nothing here yet. <button type="button" className="cursor-pointer text-accent" onClick={() => setTab('add')}>Add something</button></div>}
+            <ul className="space-y-1.5">
+              {[...doc.layers].reverse().map((l) => (
+                <li key={l.id} className={`flex items-center gap-1 rounded-xl border p-1 ${sel === l.id ? 'border-accent bg-accent/10' : 'border-white/10'}`}>
+                  <button type="button" onClick={() => { setSel(l.id); setTab('edit'); }} className={`min-h-11 min-w-0 flex-1 cursor-pointer truncate rounded-lg px-2 text-left text-sm ${l.hidden ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}>{layerName(l)}<span className="ml-2 text-[10px] text-zinc-500">{l.kind}</span></button>
+                  <button type="button" aria-label={l.hidden ? 'Show' : 'Hide'} aria-pressed={!!l.hidden} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-zinc-300 hover:bg-white/10" onClick={() => patch(l.id, { hidden: !l.hidden })}><Icon name={l.hidden ? 'eyeOff' : 'eye'} size={16} /></button>
+                  <button type="button" aria-label="Move up" className="flex h-10 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-300 hover:bg-white/10" onClick={() => moveLayer(l.id, 1)}><Icon name="arrowUp" size={14} /></button>
+                  <button type="button" aria-label="Move down" className="flex h-10 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-300 hover:bg-white/10" onClick={() => moveLayer(l.id, -1)}><Icon name="arrowUp" size={14} className="rotate-180" /></button>
+                </li>))}
+            </ul>
           </>}
 
           {tab === 'colours' && <>

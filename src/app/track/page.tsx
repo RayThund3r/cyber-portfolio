@@ -12,6 +12,7 @@ import { hasWhatsApp, whatsappLink } from '@/utils/chatEngine/siteConfig';
 import { trackEvent } from '@/utils/analytics';
 import { buildIcs, downloadIcs } from '@/lib/calendar';
 import Icon from '@/components/ui/Icon';
+import ReviewForm from '@/components/track/ReviewForm';
 import { withGsap } from '@/lib/motion';
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString('en-UG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kampala' });
@@ -254,6 +255,8 @@ function TrackInner() {
                 </div>
               )}
             </div>
+
+            {ticket.status === 'COMPLETED' && contact.trim() && <ReviewForm id={ticket.id} contact={contact} />}
 
             {ticket.downloadReady && (
               <div className="adm-rise space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4 sm:p-5">

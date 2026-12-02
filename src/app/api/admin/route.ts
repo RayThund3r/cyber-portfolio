@@ -1,4 +1,5 @@
 // src/app/api/admin/route.ts — one authenticated endpoint, action-based (POST only).
+import { decideReview, listInbox } from '@/server/reviews';
 import { noteDevice } from '@/server/devices';
 import { update } from '@/server/store';
 import { getAutomation, saveAutomation, getAutomationState, runAutomation } from '@/server/automation';
@@ -252,6 +253,8 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
       case 'automation.get': return ok({ config: await getAutomation(), state: await getAutomationState() });
       case 'automation.save': { const config = await saveAutomation(body?.config); await audit(req, 'automation-saved', true); return ok({ config }); }
       case 'automation.queue.done': { const key = String(body?.key || '').slice(0, 60); await update<AutomationState>('automation-state', EMPTY_STATE, (d) => { d.queue = (d.queue || []).filter((q) => q.key !== key); }); return ok({ state: await getAutomationState() }); }
+      case 'reviews.list': return ok({ reviews: await listInbox() });
+      case 'reviews.decide': return ok({ reviews: await decideReview(String(body?.id || '').slice(0, 20), body?.approve === true) });
       case 'automation.run': { const result = await runAutomation({ force: true }); return ok({ result, state: await getAutomationState() }); }
       case 'pay.get': return ok({ pay: await getSavedPay() });
       case 'pay.save': { const pay = await savePay(body?.pay); await audit(req, 'pay-details-saved', true); return ok({ pay }); }

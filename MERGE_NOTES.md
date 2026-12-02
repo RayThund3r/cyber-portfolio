@@ -487,3 +487,13 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Studio: new looks (quote, promo, hiring), icons, text shadow/outline, background patterns, duplicate/delete, thumbnail and business-card sizes.
 - Tests: tests/market.test.cjs added; automation test no longer depends on a fixed date; settings key order fixed.
 - Not run through `next build`; admin, market and studio UI only syntax-checked, not tested on real phones.
+
+## Round 62 (2 Dec): customer reviews
+- The follow-up message promised a place to leave a review; there was none. Added: star rating form on /track for finished requests (`components/track/ReviewForm.tsx`, `/api/reviews`, `server/reviews.ts`). Only the request's owner (reference + phone/email) can review, once. Reviews wait for approval in Admin > Automation > Customer reviews, or auto-publish at 4-5 stars if switched on; approved ones go into the site's reviews list and refresh the pages.
+- Deliberately NOT added: star-rating markup for search engines (Google ignores self-collected reviews on a business's own site).
+- Test: tests/reviews.test.cjs. Not run through `next build`; form and admin card only syntax-checked.
+
+## Round 63 (2 Dec): studio and builder upgrade
+- Studio: Layers tab (show/hide, reorder), zoom (50-300%, +/- keys), floating quick bar for the selected item (duplicate, forward, back, delete), alignment buttons (left/centre/right/top/middle/bottom), Export menu (PNG or JPG, normal or double size, share), shortcuts (Ctrl+D, [ ], Esc), dotted canvas stage, taller canvas on phones.
+- Website builder: "?" shortcuts dialog (button and key), Alt+Up/Down moves the selected block. The builder already had layers, zoom, undo, AI, code and tour, so no larger redesign was made.
+- Browser-checked in a test harness (Playwright, no Tailwind preflight); not run through `next build`, not tried on real phones.

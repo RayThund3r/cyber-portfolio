@@ -6,6 +6,7 @@ export interface AutomationConfig {
   reminders: { enabled: boolean; afterHours: number };
   autoComplete: { enabled: boolean; readyDays: number };
   payments: { advance: boolean; trustUpToUGX: number; trustMarketUpToUGX: number };
+  reviews: { autoPublish: boolean };
   followUps: { reviews: { enabled: boolean; afterDays: number }; quotes: { enabled: boolean; afterDays: number }; checkup: { enabled: boolean; afterDays: number } };
   digest: { mode: 'off' | 'daily' | 'weekly' };
 }
@@ -15,6 +16,7 @@ export const DEFAULT_AUTOMATION: AutomationConfig = {
   reminders: { enabled: true, afterHours: 24 },
   autoComplete: { enabled: true, readyDays: 3 },
   payments: { advance: true, trustUpToUGX: 0, trustMarketUpToUGX: 0 },
+  reviews: { autoPublish: false },
   followUps: { reviews: { enabled: true, afterDays: 3 }, quotes: { enabled: true, afterDays: 2 }, checkup: { enabled: false, afterDays: 30 } },
   digest: { mode: 'weekly' },
 };
@@ -41,6 +43,7 @@ export function normalizeAutomation(raw: unknown): AutomationConfig {
     reminders: { enabled: on(r.reminders?.enabled, d.reminders.enabled), afterHours: clampN(r.reminders?.afterHours, 2, 240, d.reminders.afterHours) },
     autoComplete: { enabled: on(r.autoComplete?.enabled, d.autoComplete.enabled), readyDays: clampN(r.autoComplete?.readyDays, 1, 60, d.autoComplete.readyDays) },
     payments: { advance: on(r.payments?.advance, d.payments.advance), trustUpToUGX: clampN(r.payments?.trustUpToUGX, 0, 500_000, 0), trustMarketUpToUGX: clampN(r.payments?.trustMarketUpToUGX, 0, 500_000, 0) },
+    reviews: { autoPublish: on(r.reviews?.autoPublish, d.reviews.autoPublish) },
     followUps: {
       reviews: { enabled: on(r.followUps?.reviews?.enabled, d.followUps.reviews.enabled), afterDays: clampN(r.followUps?.reviews?.afterDays, 1, 60, d.followUps.reviews.afterDays) },
       quotes: { enabled: on(r.followUps?.quotes?.enabled, d.followUps.quotes.enabled), afterDays: clampN(r.followUps?.quotes?.afterDays, 1, 30, d.followUps.quotes.afterDays) },
