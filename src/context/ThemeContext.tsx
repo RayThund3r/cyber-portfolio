@@ -4,6 +4,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { safeLocal } from '@/lib/safeStorage';
+import { setFavicon } from '@/lib/favicon';
 
 export type Theme = 'cyan' | 'amber' | 'emerald';
 export const THEMES: Theme[] = ['cyan', 'amber', 'emerald'];
@@ -49,6 +50,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 function applyTheme(theme: Theme) {
   try {
     document.documentElement.dataset.theme = theme;
+    setFavicon(theme);
   } catch {
     /* ignore */
   }

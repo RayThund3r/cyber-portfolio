@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import {
-  FONTS, FORMATS, LOOKS, PALETTES, applyFix, blankDoc, coach, colorOf, formatOf, newId, paletteOf, startDoc,
+  BG_STYLES, FONTS, FORMATS, ICONS, LOOKS, PALETTES, applyFix, blankDoc, coach, colorOf, formatOf, newId, paletteOf, startDoc,
   type Doc, type FontKey, type Layer, type Paint, type Role, type Tip,
 } from '@/lib/designStudio/model';
 import { drawDoc, hitTest, layerBox, measure, type Imgs } from './draw';
@@ -108,6 +108,13 @@ export default function Studio() {
     const base = { id: newId(), rot: 0, opacity: 1, fill: { role: 'accent' } as Paint, x: (d.w - s) / 2, y: (d.h - s) / 2 };
     addLayer(kind === 'ellipse' ? { ...base, kind: 'ellipse', w: s, h: s } : kind === 'line' ? { ...base, kind: 'rect', w: s * 1.6, h: Math.max(6, min * 0.008), y: d.h / 2, x: (d.w - s * 1.6) / 2 } : kind === 'pill' ? { ...base, kind: 'rect', w: s * 1.2, h: s * 0.36, radius: 999, name: 'button' } : { ...base, kind: 'rect', w: s, h: s, radius: kind === 'round' ? s * 0.12 : 0 });
   };
+
+  const addIcon = (key: string) => {
+    const d = docRef.current; if (!d) return; const s = min * 0.2;
+    addLayer({ id: newId(), kind: 'icon', icon: key, x: (d.w - s) / 2, y: (d.h - s) / 2, w: s, h: s, rot: 0, opacity: 1, fill: { role: 'accent' }, name: ICONS[key]?.name });
+  };
+  const dupLayer = (id: string) => { const d = docRef.current; const l = d?.layers.find((x) => x.id === id); if (!d || !l) return; const c = { ...l, id: newId(), x: l.x + d.w * 0.03, y: l.y + d.h * 0.03 }; set({ ...d, layers: [...d.layers, c] }); setSel(c.id); };
+  const delLayer = (id: string) => { const d = docRef.current; if (!d) return; set({ ...d, layers: d.layers.filter((x) => x.id !== id) }); setSel(null); setTab('add'); };
 
   const loadPhoto = (file: File) => {
     if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)) { say('Use a PNG, JPG or WebP photo.'); return; }
@@ -289,6 +296,11 @@ export default function Studio() {
             <div className="grid grid-cols-3 gap-2">
               {([['rect', 'Square'], ['round', 'Rounded'], ['ellipse', 'Circle'], ['pill', 'Button'], ['line', 'Line']] as const).map(([k, n]) => <button key={k} type="button" className={`${btn} !px-2 text-xs`} onClick={() => addShape(k)}>{n}</button>)}
             </div>
+            <h3 className="text-xs font-semibold text-zinc-300">Icons</h3>
+            <div className="grid grid-cols-4 gap-2">
+              {Object.entries(ICONS).map(([k, ic]) => <button key={k} type="button" aria-label={`Add ${ic.name}`} title={ic.name} className={`${btn} !px-0`} onClick={() => addIcon(k)}>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden fill={ic.fill ? 'currentColor' : 'none'} stroke={ic.fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ic.d} /></svg></button>)}
+            </div>
             <h3 className="text-xs font-semibold text-zinc-300">Photo</h3>
             <button type="button" className={`${btn} w-full`} onClick={() => fileRef.current?.click()}><Icon name="plus" size={16} /> {layer?.kind === 'image' ? 'Replace the selected photo' : 'Add a photo from your device'}</button>
             <p className="text-xs text-zinc-500">Photos stay on your device. Use your own pictures or ones you have permission to use.</p>
@@ -307,6 +319,10 @@ export default function Studio() {
                 {(['left', 'center', 'right'] as const).map((a) => <button key={a} type="button" aria-pressed={layer.align === a} onClick={() => patch(layer.id, { align: a })} className={`${btn} flex-1 !px-2 text-xs capitalize ${layer.align === a ? '!border-accent !text-accent' : ''}`}>{a}</button>)}
                 <button type="button" aria-pressed={!!layer.caps} onClick={() => patch(layer.id, { caps: !layer.caps })} className={`${btn} !px-3 text-xs ${layer.caps ? '!border-accent !text-accent' : ''}`}>AA</button>
               </div>
+              <div className="flex gap-1.5">
+                <button type="button" aria-pressed={!!layer.shadow} onClick={() => patch(layer.id, { shadow: !layer.shadow })} className={`${btn} flex-1 !px-2 text-xs ${layer.shadow ? '!border-accent !text-accent' : ''}`}>Shadow</button>
+                <button type="button" aria-pressed={!!layer.outline} onClick={() => patch(layer.id, { outline: layer.outline ? 0 : 0.06 })} className={`${btn} flex-1 !px-2 text-xs ${layer.outline ? '!border-accent !text-accent' : ''}`}>Outline</button>
+              </div>
               {range('Space between letters', (layer.spacing ?? 0) * 100, -5, 30, 1, (n) => patch(layer.id, { spacing: n / 100 }, 'sp'), 'sp')}
               {range('Space between lines', (layer.lh ?? 1.15) * 100, 80, 200, 1, (n) => patch(layer.id, { lh: n / 100 }, 'lh'), 'lh')}
             </>}
@@ -316,6 +332,7 @@ export default function Studio() {
               {range('Height', layer.h, 4, doc.h * 1.5, 1, (n) => patch(layer.id, { h: n }, 'h'), 'h')}
               {layer.kind !== 'ellipse' && range('Rounded corners', layer.radius ?? 0, 0, Math.min(layer.w, layer.h) / 2, 1, (n) => patch(layer.id, { radius: n }, 'r'), 'r')}
             </>}
+            {layer.kind === 'icon' && <>{range('Size', layer.w, 20, doc.w, 1, (n) => patch(layer.id, { w: n, h: n }, 'w'), 'w')}</>}
             {layer.kind !== 'image' && <div><div className="mb-1 text-xs text-zinc-400">Colour</div>
               <div className="flex flex-wrap items-center gap-2">
                 {roles.map((r) => swatch({ role: r }, r === 'ink' ? 'Text colour' : r === 'accent' ? 'Accent colour' : r === 'soft' ? 'Soft colour' : 'Background colour'))}
@@ -327,6 +344,7 @@ export default function Studio() {
             {range('Turn', layer.rot, -180, 180, 1, (n) => patch(layer.id, { rot: n }, 'rot'), 'rot', (n) => `${Math.round(n)} degrees`)}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className={btn} onClick={() => centre('x')}>Centre across</button><button type="button" className={btn} onClick={() => centre('y')}>Centre down</button>
+              <button type="button" className={btn} onClick={() => dupLayer(layer.id)}>Duplicate</button><button type="button" className={btn} onClick={() => delLayer(layer.id)}>Delete</button>
               <button type="button" className={btn} onClick={() => order(1)}>Bring forward</button><button type="button" className={btn} onClick={() => order(-1)}>Send back</button>
               <button type="button" className={btn} onClick={duplicate}><Icon name="copy" size={15} /> Duplicate</button><button type="button" className={`${btn} !text-red-300`} onClick={remove}><Icon name="trash" size={15} /> Delete</button>
             </div>
@@ -334,6 +352,8 @@ export default function Studio() {
 
           {tab === 'colours' && <>
             <p className="text-xs text-zinc-400">Pick a palette. Everything on the design changes together, and the colours always go well with each other.</p>
+            <div className="text-xs text-zinc-400">Background</div>
+            <div className="flex flex-wrap gap-1.5">{BG_STYLES.map((b) => <button key={b.id} type="button" aria-pressed={(doc.bgStyle ?? 'solid') === b.id} onClick={() => { const d = docRef.current; if (d) set({ ...d, bgStyle: b.id }); }} className={`${btn} !min-h-9 !px-3 text-xs ${(doc.bgStyle ?? 'solid') === b.id ? '!border-accent !text-accent' : ''}`}>{b.name}</button>)}</div>
             <ul className="grid grid-cols-2 gap-3">
               {PALETTES.map((p) => <li key={p.id}><button type="button" aria-pressed={doc.palette === p.id} onClick={() => pickPalette(p.id)} className={`w-full cursor-pointer rounded-xl border p-2 text-left ${doc.palette === p.id ? 'border-accent' : 'border-white/10 hover:border-white/30'}`}>
                 <span className="flex h-10 overflow-hidden rounded-lg">{[p.bg, p.soft, p.accent, p.ink].map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}</span>

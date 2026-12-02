@@ -11,7 +11,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ROUTES, isActivePath } from '@/lib/siteMap';
+import { ROUTES as ALL_ROUTES, isActivePath } from '@/lib/siteMap';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { openChat } from '@/lib/chatBus';
 import { withGsap } from '@/lib/motion';
 import { lockScroll } from '@/lib/scrollLock';
@@ -21,6 +22,8 @@ import ModeToggle from './ModeToggle';
 
 export default function SiteNav() {
   const pathname = usePathname();
+  const { features } = useSiteSettings();
+  const ROUTES = ALL_ROUTES.filter((r) => r.path !== '/software' || features.marketplace);
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);

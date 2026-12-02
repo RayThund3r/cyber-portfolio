@@ -18,7 +18,7 @@ export function useVisitorPlace() {
   useEffect(() => {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      setApprox(approxPlace(tz, navigator.language));
+      setApprox(approxPlace(tz));
     } catch { /* leave empty: the owner's base shows instead */ }
     setCanGps(typeof navigator !== 'undefined' && 'geolocation' in navigator);
     const tick = () => { try { setTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); } catch { /* ignore */ } };

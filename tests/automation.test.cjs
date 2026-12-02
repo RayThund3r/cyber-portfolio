@@ -4,7 +4,7 @@ const { ok } = H;
 (async () => {
   const A = H.req('lib/automation');
   const d = A.DEFAULT_AUTOMATION;
-  const H24 = 3_600_000, NOW = Date.parse('2026-11-28T12:00:00Z');
+  const H24 = 3_600_000, NOW = Date.now();
   const mk = (id, status, hoursAgo, extra = {}) => ({ id, kind: 'repair', name: 'Ann K', status, createdAt: new Date(NOW - hoursAgo * H24).toISOString(), updatedAt: new Date(NOW - hoursAgo * H24).toISOString(), payments: [], history: [], ...extra });
 
   const n = A.normalizeAutomation({ autoReply: { message: '<b>Hi</b> {name}' }, reminders: { afterHours: 9999 }, payments: { trustUpToUGX: -5 }, digest: { mode: 'hourly' } });

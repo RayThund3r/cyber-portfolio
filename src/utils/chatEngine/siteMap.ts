@@ -19,6 +19,7 @@ export const SITE_PAGES: SitePage[] = [
   { path: '/builder', label: 'Builder', what: 'pick a template, edit it, preview it, order it and download the finished website' },
   { path: '/remote', label: 'Remote support', what: 'software problems fixed over the internet (when switched on)' },
   { path: '/games', label: 'Games', what: 'brain games to play, some against an AI opponent' },
+  { path: '/software', label: 'Software', what: 'downloadable software made by the owner: browse, join a waiting list, buy by mobile money and download (when switched on)' },
   { path: '/guides', label: 'Guides', what: 'how-to articles and tips' },
   { path: '/privacy', label: 'Privacy', what: 'what data is kept and why' },
 ];

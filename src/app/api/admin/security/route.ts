@@ -6,6 +6,7 @@ import { db, getStore } from '@/lib/admin/store';
 import { newTotpSecret, otpauthUri, verifyTotp } from '@/lib/admin/totp';
 import { logoutEverywhere, readAudit, checkPassword, verifyTotp as verifyLoginCode, checkTotpCode, savePassword, saveTotp, regenRecoveryCodes, credentialState, createSession, loginFailed, loginBlocked } from '@/server/auth';
 import { notify } from '@/lib/admin/auth';
+import { listDevices, forgetDevice, trustDevice, deviceId, noteDevice } from '@/server/devices';
 import { addBlock, removeBlock, getBlocklist, getThreats, clearThreats, privacyFindings, type BlockKind } from '@/server/safety';
 import { getSiteSettings } from '@/server/store';
 import { SITE } from '@/utils/chatEngine/siteConfig';
@@ -14,13 +15,16 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** The sign-in log lives in the owner login (server/auth.ts); this tool shows it in the same shape as before. */
-export const GET = admin(async ({ session }) => {
+export const GET = admin(async ({ session, req }) => {
   const log = await readAudit();
+  let devices = await listDevices(); const me = deviceId(req.headers.get('user-agent') || '');
+  if (!devices.some((d) => d.id === me)) { await noteDevice(req, true); devices = await listDevices(); } // the device you are using now, if it signed in before devices were tracked
   const cs = await credentialState();
   return {
     creds: cs,
     spam: { cfg: await getSpamCfg(), log: await getSpamLog() },
     safety: { blocks: await getBlocklist(), threats: await getThreats(), findings: privacyFindings(await getSiteSettings(), { email: SITE.email, hasContactEnv: !!(process.env.NEXT_PUBLIC_CONTACT_EMAIL && process.env.CONTACT_TO) }) },
+    devices, thisDevice: me,
     expiresAt: session.exp * 1000,
     audit: log.slice(0, 100).map((a) => ({ t: Date.parse(a.at) || 0, kind: a.event, ok: a.ok, who: a.ip, ua: a.ua })),
     totpEnabled: cs.totpEnabled, passwordLength: adminEnv().password.length, separateSecret: adminEnv().secret.length >= 16,
@@ -46,6 +50,8 @@ export const POST = admin(async ({ body, req }) => {
       if (!(await addBlock(kind, String(body.value || ''), String(body.note || '')))) return fail(400, 'That does not look like a valid ' + kind + '.');
       await myAudit({ kind: 'block-add', ok: true, who: who.ipHash }); return { ok: true };
     }
+    case 'device-forget': await forgetDevice(String(body.id || '').slice(0, 120)); return { ok: true };
+    case 'device-trust': await trustDevice(String(body.id || '').slice(0, 120), body.trusted === true); return { ok: true };
     case 'block-remove': await removeBlock(body.kind as BlockKind, String(body.value || '')); return { ok: true };
     case 'threat-block': {
       const t = (await getThreats())[Number(body.index)];

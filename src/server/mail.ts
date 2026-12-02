@@ -63,3 +63,11 @@ export async function reportServerError(where: string, err: unknown) {
     }
   } catch { /* never let monitoring break a request */ }
 }
+
+/** A one-off email to a customer (receipts, download links, follow-ups). Returns true when it was handed to the mail service. */
+export async function emailCustomer(to: string, subject: string, html: string): Promise<boolean> {
+  const r = resend();
+  if (!r || !CAN_EMAIL_CUSTOMERS || !to) return false;
+  try { const { error } = await r.emails.send({ from: FROM, to: [to], subject, html }); if (error) { console.warn('[mail] customer email failed', error); return false; } return true; }
+  catch (e) { console.warn('[mail] customer email threw', e); return false; }
+}

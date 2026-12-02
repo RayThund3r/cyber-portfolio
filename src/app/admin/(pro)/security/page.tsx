@@ -13,7 +13,8 @@ interface SpamCfgT { enabled: boolean; level: 'relaxed' | 'normal' | 'strict'; b
 interface Finding { level: 'high' | 'medium' | 'info'; title: string; fix: string }
 interface Threat { at: string; ip: string; ua: string; name: string; email: string; phone: string; text: string; form: string; why: string }
 interface Blk { kind: 'email' | 'phone' | 'ip'; value: string; note: string; at: string }
-interface Sec { safety?: { blocks: Blk[]; threats: Threat[]; findings: Finding[] }; spam?: { cfg: SpamCfgT; log: SpamEntry[] }; expiresAt: number; allowList: boolean; audit: Array<{ t: number; kind: string; ok: boolean; who: string; country?: string; city?: string; ua?: string; note?: string }>; totpEnabled: boolean; passwordLength: number; separateSecret: boolean; creds?: { passwordSaved: boolean; totpEnabled: boolean; totpSaved: boolean; recoveryLeft?: number; persistent: boolean } }
+interface Dev { id: string; label: string; kind: string; firstAt: string; lastAt: string; signIns: number; failed: number; lastIp: string; places: string[]; ips: string[]; trusted: boolean }
+interface Sec { devices?: Dev[]; thisDevice?: string; safety?: { blocks: Blk[]; threats: Threat[]; findings: Finding[] }; spam?: { cfg: SpamCfgT; log: SpamEntry[] }; expiresAt: number; allowList: boolean; audit: Array<{ t: number; kind: string; ok: boolean; who: string; country?: string; city?: string; ua?: string; note?: string }>; totpEnabled: boolean; passwordLength: number; separateSecret: boolean; creds?: { passwordSaved: boolean; totpEnabled: boolean; totpSaved: boolean; recoveryLeft?: number; persistent: boolean } }
 const device = (ua: string) => `${/Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser'} on ${/Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'unknown OS'}`;
 
 function SafetyCard({ safety, act }: { safety: { blocks: Blk[]; threats: Threat[]; findings: Finding[] }; act: (b: Record<string, unknown>, ok: string) => Promise<Record<string, unknown> | undefined | null | void> }) {
@@ -156,6 +157,24 @@ export default function SecurityPage() {
                 <p className="text-[11px] leading-relaxed text-zinc-500">Created in your browser and never sent anywhere. Like it? Type it into “Change your login” above.</p></div>
             </Card>
           </div>
+          <Card title="Devices that have signed in" icon="cpu" right={<Badge tone={(data.devices || []).some((d) => !d.trusted && d.id !== data.thisDevice) ? 'warn' : 'ok'}>{(data.devices || []).length} seen</Badge>}>
+            {!(data.devices || []).length ? <p className="p-3 text-sm text-zinc-500">No devices recorded yet. Each sign-in from now on is added here.</p> : (
+              <ul className="divide-y divide-zinc-800/70">
+                {(data.devices || []).map((d) => { const mine = d.id === data.thisDevice; return (
+                  <li key={d.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-zinc-100">{d.label}{mine && <Badge tone="accent">this device</Badge>}{d.trusted && <Badge tone="ok">trusted</Badge>}{!d.trusted && !mine && <Badge tone="warn">not marked as yours</Badge>}</div>
+                      <div className="mt-0.5 text-[11px] leading-relaxed text-zinc-500">{d.signIns} sign-in{d.signIns === 1 ? '' : 's'}{d.failed ? `, ${d.failed} failed` : ''} · first {relTime(Date.parse(d.firstAt))} · last {relTime(Date.parse(d.lastAt))}<br />{d.places.length ? d.places.join(' · ') : 'Place unknown'} · network {d.ips.join(', ')}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <AButton small onClick={() => act({ action: 'device-trust', id: d.id, trusted: !d.trusted }, d.trusted ? 'Unmarked.' : 'Marked as yours.')}>{d.trusted ? 'Not mine' : 'This is mine'}</AButton>
+                      {!mine && <AButton small danger icon="trash" title="Remove from the list" onClick={async () => { if (await ask('Remove this device from the list? If it signs in again it will reappear.')) act({ action: 'device-forget', id: d.id }, 'Removed.'); }} />}
+                    </div>
+                  </li>); })}
+              </ul>
+            )}
+            <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">Devices are grouped by browser and system, so the same laptop on a different network is one row. Only the first three parts of each network address are kept. Spot one you do not recognise? Use "Sign out everywhere" above, then change your password.</p>
+          </Card>
           <Card title="Two-factor sign-in (authenticator app)" icon="shield" right={<Badge tone={data.totpEnabled ? 'ok' : 'warn'}>{data.totpEnabled ? 'enabled' : 'off'}</Badge>}>
             {rec && (
               <div className="mb-4"><Notice tone="warn" title="Save your recovery codes now">

@@ -34,6 +34,7 @@ const results = [
   run('server: site content', ['tests/server.content.test.cjs']),
   run('privacy: public location scrub + pin', ['tests/privacy.test.cjs']),
   run('design studio + guides', ['tests/studio.test.cjs']),
+  run('marketplace, devices, studio extras', ['tests/market.test.cjs']),
   run('server: saved admin login', ['tests/server.creds.test.cjs']),
   run('server: live version stamp', ['tests/server.live.test.cjs']),
   run('spam filter', ['tests/spam.test.cjs']),

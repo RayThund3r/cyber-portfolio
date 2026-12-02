@@ -1,6 +1,8 @@
 // src/app/api/admin/route.ts — one authenticated endpoint, action-based (POST only).
+import { noteDevice } from '@/server/devices';
+import { update } from '@/server/store';
 import { getAutomation, saveAutomation, getAutomationState, runAutomation } from '@/server/automation';
-import { advanceAfterPayment } from '@/lib/automation';
+import { advanceAfterPayment, EMPTY_STATE, type AutomationState } from '@/lib/automation';
 import { getSavedPay, savePay } from '@/server/payDetails';
 import { NextResponse } from 'next/server';
 import { publishChange } from '@/server/liveVersion';
@@ -124,11 +126,13 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
     if (!passOk || !codeOk) {
       await loginFailed(ip);
       await audit(req, 'login', false);
+      await noteDevice(req, false);
       await new Promise((r) => setTimeout(r, 600));
       return bad((await totpRequired()) ? 'Wrong password or code.' : 'Wrong password.', 401);
     }
     await loginPassed(ip);
     await createSession();
+    await noteDevice(req, true);
     const entry = await audit(req, 'login', true);
     await notifyOwner('[admin] New sign-in to your admin panel', `<p>Signed in at ${esc(entry.at)}<br/>IP: ${esc(entry.ip)}<br/>Device: ${esc(entry.ua)}</p><p>If this wasn't you, open /admin → Insights → "Log out all devices" and change your password (Admin → Security).</p>`);
     return ok();
@@ -247,6 +251,7 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
 
       case 'automation.get': return ok({ config: await getAutomation(), state: await getAutomationState() });
       case 'automation.save': { const config = await saveAutomation(body?.config); await audit(req, 'automation-saved', true); return ok({ config }); }
+      case 'automation.queue.done': { const key = String(body?.key || '').slice(0, 60); await update<AutomationState>('automation-state', EMPTY_STATE, (d) => { d.queue = (d.queue || []).filter((q) => q.key !== key); }); return ok({ state: await getAutomationState() }); }
       case 'automation.run': { const result = await runAutomation({ force: true }); return ok({ result, state: await getAutomationState() }); }
       case 'pay.get': return ok({ pay: await getSavedPay() });
       case 'pay.save': { const pay = await savePay(body?.pay); await audit(req, 'pay-details-saved', true); return ok({ pay }); }

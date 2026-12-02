@@ -5,7 +5,8 @@ export interface AutomationConfig {
   autoReply: { enabled: boolean; message: string };
   reminders: { enabled: boolean; afterHours: number };
   autoComplete: { enabled: boolean; readyDays: number };
-  payments: { advance: boolean; trustUpToUGX: number };
+  payments: { advance: boolean; trustUpToUGX: number; trustMarketUpToUGX: number };
+  followUps: { reviews: { enabled: boolean; afterDays: number }; quotes: { enabled: boolean; afterDays: number }; checkup: { enabled: boolean; afterDays: number } };
   digest: { mode: 'off' | 'daily' | 'weekly' };
 }
 export const DEFAULT_REPLY = 'Thanks {name}, we received your request {id}. We usually reply within a few hours, between 8am and 7pm. You can follow progress right here on this page.';
@@ -13,15 +14,18 @@ export const DEFAULT_AUTOMATION: AutomationConfig = {
   autoReply: { enabled: true, message: DEFAULT_REPLY },
   reminders: { enabled: true, afterHours: 24 },
   autoComplete: { enabled: true, readyDays: 3 },
-  payments: { advance: true, trustUpToUGX: 0 },
+  payments: { advance: true, trustUpToUGX: 0, trustMarketUpToUGX: 0 },
+  followUps: { reviews: { enabled: true, afterDays: 3 }, quotes: { enabled: true, afterDays: 2 }, checkup: { enabled: false, afterDays: 30 } },
   digest: { mode: 'weekly' },
 };
-export interface AutomationState { lastRun: number; lastDigestAt: number; reminded: Record<string, number>; log: { at: number; text: string }[] }
-export const EMPTY_STATE: AutomationState = { lastRun: 0, lastDigestAt: 0, reminded: {}, log: [] };
+export interface Outreach { key: string; kind: 'review' | 'quote' | 'checkup'; ticketId: string; name: string; phone: string; email: string; text: string; at: number; sent: 'email' | '' }
+export interface AutomationState { lastRun: number; lastDigestAt: number; reminded: Record<string, number>; log: { at: number; text: string }[]; followed: Record<string, number>; queue: Outreach[] }
+export const EMPTY_STATE: AutomationState = { lastRun: 0, lastDigestAt: 0, reminded: {}, log: [], followed: {}, queue: [] };
 
 interface TicketLike {
   id: string; kind: string; name: string; status: string; createdAt: string; updatedAt: string;
   payments: { status: string }[]; history: { at: string; status: string }[];
+  email?: string; phone?: string; quoteUGX?: number; depositUGX?: number;
 }
 
 const clampN = (v: unknown, lo: number, hi: number, d: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
@@ -36,7 +40,12 @@ export function normalizeAutomation(raw: unknown): AutomationConfig {
     autoReply: { enabled: on(r.autoReply?.enabled, d.autoReply.enabled), message: text(r.autoReply?.message, 400) || DEFAULT_REPLY },
     reminders: { enabled: on(r.reminders?.enabled, d.reminders.enabled), afterHours: clampN(r.reminders?.afterHours, 2, 240, d.reminders.afterHours) },
     autoComplete: { enabled: on(r.autoComplete?.enabled, d.autoComplete.enabled), readyDays: clampN(r.autoComplete?.readyDays, 1, 60, d.autoComplete.readyDays) },
-    payments: { advance: on(r.payments?.advance, d.payments.advance), trustUpToUGX: clampN(r.payments?.trustUpToUGX, 0, 500_000, 0) },
+    payments: { advance: on(r.payments?.advance, d.payments.advance), trustUpToUGX: clampN(r.payments?.trustUpToUGX, 0, 500_000, 0), trustMarketUpToUGX: clampN(r.payments?.trustMarketUpToUGX, 0, 500_000, 0) },
+    followUps: {
+      reviews: { enabled: on(r.followUps?.reviews?.enabled, d.followUps.reviews.enabled), afterDays: clampN(r.followUps?.reviews?.afterDays, 1, 60, d.followUps.reviews.afterDays) },
+      quotes: { enabled: on(r.followUps?.quotes?.enabled, d.followUps.quotes.enabled), afterDays: clampN(r.followUps?.quotes?.afterDays, 1, 30, d.followUps.quotes.afterDays) },
+      checkup: { enabled: on(r.followUps?.checkup?.enabled, d.followUps.checkup.enabled), afterDays: clampN(r.followUps?.checkup?.afterDays, 7, 365, d.followUps.checkup.afterDays) },
+    },
     digest: { mode: mode === 'off' || mode === 'daily' || mode === 'weekly' ? mode : d.digest.mode },
   };
 }
@@ -70,6 +79,24 @@ export function advanceAfterPayment(status: string, cfg: AutomationConfig): stri
 /** Should a freshly submitted payment be accepted without you checking? Only below the limit you set (0 = never). */
 export const trustPayment = (cfg: AutomationConfig, depositUGX: number | undefined) =>
   cfg.payments.trustUpToUGX > 0 && !!depositUGX && depositUGX > 0 && depositUGX <= cfg.payments.trustUpToUGX;
+
+const first = (n: string) => (n || 'there').split(/\s+/)[0];
+/** Customer messages the site can send by itself: ask for a review after a finished job, nudge an unanswered quote, offer a check-up later. */
+export function followUps<T extends TicketLike>(tickets: T[], cfg: AutomationConfig, now: number, followed: Record<string, number>, site: { name: string; reviewUrl: string; link: (id: string) => string }): Outreach[] {
+  const out: Outreach[] = []; const f = cfg.followUps; const DAYMS = DAY;
+  for (const t of tickets) {
+    if (t.kind === 'template') continue;
+    const doneAt = Math.max(0, ...t.history.filter((h) => h.status === 'COMPLETED').map((h) => Date.parse(h.at) || 0));
+    const add = (kind: Outreach['kind'], text: string) => { const key = `${t.id}:${kind}`; if (!followed[key]) out.push({ key, kind, ticketId: t.id, name: t.name, phone: t.phone || '', email: t.email || '', text, at: now, sent: '' }); };
+    if (f.reviews.enabled && t.status === 'COMPLETED' && doneAt && now - doneAt >= f.reviews.afterDays * DAYMS && now - doneAt < 45 * DAYMS)
+      add('review', `Hi ${first(t.name)}, thank you for choosing ${site.name}. If we did a good job, a short review helps other people find us${site.reviewUrl ? `: ${site.reviewUrl}` : ` (you can leave one on ${site.link(t.id)})`}. If anything is not right, just reply and we will fix it.`);
+    if (f.quotes.enabled && (t.status === 'QUOTED' || t.status === 'AWAITING_DEPOSIT') && now - Date.parse(t.updatedAt) >= f.quotes.afterDays * DAYMS && now - Date.parse(t.updatedAt) < 30 * DAYMS)
+      add('quote', `Hi ${first(t.name)}, just checking in on your request ${t.id}${t.quoteUGX ? ` (quote UGX ${t.quoteUGX.toLocaleString('en-US')})` : ''}. Any questions, or shall we go ahead? You can see everything here: ${site.link(t.id)}`);
+    if (f.checkup.enabled && t.status === 'COMPLETED' && t.kind === 'repair' && doneAt && now - doneAt >= f.checkup.afterDays * DAYMS && now - doneAt < (f.checkup.afterDays + 30) * DAYMS)
+      add('checkup', `Hi ${first(t.name)}, it has been about ${Math.round(f.checkup.afterDays / 30) || 1} month since your repair at ${site.name}. Is everything still working well? A quick free check-up is on us if you want one.`);
+  }
+  return out;
+}
 
 export const digestDue = (cfg: AutomationConfig, lastDigestAt: number, now: number) =>
   cfg.digest.mode === 'daily' ? now - lastDigestAt >= 20 * HOUR : cfg.digest.mode === 'weekly' ? now - lastDigestAt >= 6.5 * DAY : false;

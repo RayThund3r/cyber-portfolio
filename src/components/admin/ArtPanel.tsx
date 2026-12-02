@@ -11,11 +11,14 @@ import { ask } from '@/lib/dialog';
 interface Art { id: string; title: string; category: string; description: string; tools: string[]; year: string; featured: boolean; w: number; h: number; v: number; color?: string; tone?: string }
 const CATS = ['Logos', 'Branding', 'Posters', 'Social media', 'Illustration', 'Packaging', 'UI design', 'Other'];
 async function artApi(body?: Record<string, unknown>): Promise<{ items: Art[] }> {
-  const r = await fetch('/api/admin/art', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+  const r = await fetch('/api/admin/art', body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin': '1' }, body: JSON.stringify(body) } : { cache: 'no-store' });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Request failed');
   return d;
 }
+const TOOLS = ['Photoshop', 'Illustrator', 'CorelDRAW', 'Figma', 'Canva', 'InDesign', 'Affinity Designer', 'Affinity Photo', 'Lightroom', 'Procreate', 'Blender', 'After Effects', 'Premiere Pro', 'GIMP', 'Inkscape', 'Krita', 'Photopea'];
+const YEAR_NOW = new Date().getFullYear();
+const YEARS = Array.from({ length: YEAR_NOW + 1 - 2008 }, (_, i) => String(YEAR_NOW + 1 - i));
 const EMPTY: Art = { id: '', title: '', category: 'Logos', description: '', tools: [], year: String(new Date().getFullYear()), featured: false, w: 0, h: 0, v: 0 };
 
 export default function ArtPanel() {
@@ -26,6 +29,12 @@ export default function ArtPanel() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [toolsText, setToolsText] = useState('');
+  const [over, setOver] = useState(false);
+  const [custom, setCustom] = useState('');
+  const toolList = toolsText.split(',').map((t) => t.trim()).filter(Boolean);
+  const setTools = (l: string[]) => setToolsText(l.slice(0, 12).join(', '));
+  const toggleTool = (t: string) => setTools(toolList.some((x) => x.toLowerCase() === t.toLowerCase()) ? toolList.filter((x) => x.toLowerCase() !== t.toLowerCase()) : [...toolList, t]);
+  const addCustom = () => { const t = custom.trim().slice(0, 30); if (t && !toolList.some((x) => x.toLowerCase() === t.toLowerCase())) setTools([...toolList, t]); setCustom(''); };
 
   useEffect(() => { artApi().then((d) => setItems(d.items)).catch((e) => setMsg({ ok: false, text: e.message })); }, []);
 
@@ -37,6 +46,21 @@ export default function ArtPanel() {
     try { const p = await prepareArt(f); setPic(p); if (edit && !edit.title) setEdit({ ...edit, title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 80) }); }
     catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     finally { setBusy(false); if (file.current) file.current.value = ''; }
+  };
+
+  /** Files dropped anywhere on the panel: one picture opens the form, several are added as separate pieces. */
+  const dropped = async (list: FileList | File[]) => {
+    const files = Array.from(list).filter((f) => f.type.startsWith('image/'));
+    if (!files.length) { setMsg({ ok: false, text: 'Drop picture files (PNG, JPG or WebP).' }); return; }
+    if (files.length === 1 || edit) { if (!edit) open({ ...EMPTY }); await choose(files[0]); return; }
+    setBusy(true); setMsg(null); let n = 0, last = items;
+    try {
+      for (const f of files.slice(0, 10)) {
+        const p = await prepareArt(f);
+        last = (await artApi({ action: 'save', item: { ...EMPTY, title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 80) || 'Untitled', tools: '' }, image: p.image, thumb: p.thumb, w: p.w, h: p.h, color: p.color, tone: p.tone })).items; n++;
+      }
+      setItems(last); setMsg({ ok: true, text: `Added ${n} pieces. Open each one to add its title, tools and year.` });
+    } catch (e) { setMsg({ ok: false, text: `${(e as Error).message} (${n} added before that)` }); setItems(last); } finally { setBusy(false); }
   };
 
   const call = async (body: Record<string, unknown>, done: string) => {
@@ -100,7 +124,8 @@ export default function ArtPanel() {
   const preview = pic ? pic.thumb : edit?.id ? `/api/art/${edit.id}?t=1&v=${edit.v}` : '';
 
   return (
-    <section className="space-y-5">
+    <section className="relative space-y-5" onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy && e.dataTransfer.files.length) dropped(e.dataTransfer.files); }}>
+      {over && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-zinc-950/85 text-sm font-semibold text-accent">Drop pictures to add them</div>}
       <div className="flex flex-wrap items-center gap-3">
         <AButton variant="solid" icon="plus" onClick={() => open({ ...EMPTY })}>Add artwork</AButton>
         <button type="button" className={btn} disabled={busy || !items.length} onClick={backup}>Download backup</button>
@@ -122,7 +147,7 @@ export default function ArtPanel() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={preview} alt="" className="h-full w-full object-contain" />
                 ) : (
-                  <span className="flex flex-col items-center gap-2 text-xs"><Icon name="plus" size={22} />{busy ? 'Preparing…' : 'Choose a picture'}</span>
+                  <span className="flex flex-col items-center gap-2 text-xs"><Icon name="plus" size={22} />{busy ? 'Preparing…' : 'Drop a picture here or tap to choose'}</span>
                 )}
               </button>
               <input ref={file} type="file" accept="image/*" className="sr-only" onChange={(e) => choose(e.target.files?.[0])} />
@@ -132,8 +157,13 @@ export default function ArtPanel() {
               <Field label="Title"><input className={box} value={edit.title} maxLength={80} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
               <Field label="Category"><select className={box} value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
               <div className="sm:col-span-2"><Field label="About this piece" hint="Optional: the idea, the client, the brief"><textarea className={box} rows={3} maxLength={600} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></Field></div>
-              <Field label="Tools" hint="Separate with commas"><input className={box} value={toolsText} placeholder="Photoshop, Illustrator" onChange={(e) => setToolsText(e.target.value)} /></Field>
-              <Field label="Year"><input className={box} inputMode="numeric" maxLength={4} value={edit.year} onChange={(e) => setEdit({ ...edit, year: e.target.value.replace(/\D/g, '') })} /></Field>
+              <div className="sm:col-span-2"><Field label="Tools used" hint="Tap to select. Add your own below.">
+                <div className="flex flex-wrap gap-1.5">
+                  {[...TOOLS, ...toolList.filter((t) => !TOOLS.some((x) => x.toLowerCase() === t.toLowerCase()))].map((t) => { const on = toolList.some((x) => x.toLowerCase() === t.toLowerCase()); return <button key={t} type="button" aria-pressed={on} onClick={() => toggleTool(t)} className={`min-h-9 cursor-pointer rounded-full border px-3 text-xs transition ${on ? 'border-accent bg-accent/15 text-accent' : 'border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200'}`}>{t}</button>; })}
+                </div>
+                <div className="mt-2 flex gap-2"><input className={box} value={custom} maxLength={30} placeholder="Another tool" onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }} /><button type="button" className={btn} onClick={addCustom} disabled={!custom.trim()}>Add</button></div>
+              </Field></div>
+              <Field label="Year"><select className={box} value={edit.year} onChange={(e) => setEdit({ ...edit, year: e.target.value })}>{!YEARS.includes(edit.year) && edit.year && <option>{edit.year}</option>}{YEARS.map((y) => <option key={y}>{y}</option>)}</select></Field>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-300 sm:col-span-2"><input type="checkbox" className="accent-[var(--accent)]" checked={edit.featured} onChange={(e) => setEdit({ ...edit, featured: e.target.checked })} /> Feature this piece (shown larger)</label>
             </div>
           </div>

@@ -56,6 +56,32 @@ export default function AutomationPanel() {
         <Help>Use {'{name}'} for the customer's first name and {'{id}'} for the reference. It appears on their tracking page straight away, and in the confirmation email when they gave an email address.</Help>
       </Card>
 
+      <Card title="Follow up with customers" icon="mail">
+        <Help>These bring money back without you lifting a finger. If the customer left an email address and email sending is set up, the message goes out by itself. Otherwise it appears in the list below, ready to send on WhatsApp with one tap.</Help>
+        <div className="mt-3 space-y-3">
+          {([['reviews', 'Ask for a review after a finished job', 'days after completion'], ['quotes', 'Nudge when a quote has had no answer', 'days of silence'], ['checkup', 'Offer a free check-up after a repair', 'days after the repair']] as const).map(([k, label, unit]) => (
+            <div key={k} className="flex flex-wrap items-center justify-between gap-3">
+              <Switch on={c.followUps[k].enabled} set={(v) => setC({ ...c, followUps: { ...c.followUps, [k]: { ...c.followUps[k], enabled: v } } })} label={label} />
+              <label className="flex items-center gap-2 text-xs text-zinc-400"><input className={`${box} !w-16 text-center`} inputMode="numeric" value={c.followUps[k].afterDays} onChange={(e) => setC({ ...c, followUps: { ...c.followUps, [k]: { ...c.followUps[k], afterDays: num(e.target.value, 1) } } })} />{unit}</label>
+            </div>))}
+        </div>
+        {st && st.queue.length > 0 && (
+          <div className="mt-4 border-t border-zinc-800 pt-3"><div className="mb-2 text-xs font-semibold text-zinc-300">Ready to send on WhatsApp ({st.queue.length})</div>
+            <ul className="space-y-2">{st.queue.map((q) => (
+              <li key={q.key} className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-xs font-medium text-zinc-200">{q.name} <span className="text-zinc-500">({q.kind === 'review' ? 'review request' : q.kind === 'quote' ? 'quote nudge' : 'check-up'})</span></div><p className="mt-1 text-xs leading-relaxed text-zinc-400">{q.text}</p></div>
+                  <div className="flex shrink-0 flex-col gap-1.5">
+                    <a className={`${btn} text-center`} target="_blank" rel="noopener noreferrer" href={`https://wa.me/${q.phone.replace(/\D/g, '').replace(/^0/, '256')}?text=${encodeURIComponent(q.text)}`} onClick={() => api<{ state: AutomationState }>('automation.queue.done', { key: q.key }).then((d) => setSt(d.state)).catch(() => undefined)}>Send</a>
+                    <button type="button" className={btn} onClick={() => api<{ state: AutomationState }>('automation.queue.done', { key: q.key }).then((d) => setSt(d.state)).catch(() => undefined)}>Skip</button></div></div>
+              </li>))}</ul></div>)}
+      </Card>
+
+      <Card title="Software sales" icon="cube">
+        <label className="flex flex-wrap items-center gap-2 text-sm text-zinc-200">Release downloads straight away for payments up to UGX
+          <input className={`${box} !w-28 text-center`} inputMode="numeric" value={c.payments.trustMarketUpToUGX} onChange={(e) => setC({ ...c, payments: { ...c.payments, trustMarketUpToUGX: num(e.target.value, 0) } })} /></label>
+        <Help>0 means you confirm every software payment yourself. With a limit, buyers below it get their link instantly, even while you sleep, and you still get an alert to check the money arrived. A transaction ID can never be used twice.</Help>
+      </Card>
+
       <Card title="Remind me about waiting tickets" icon="clock">
         <Switch on={c.reminders.enabled} set={(v) => setC({ ...c, reminders: { ...c.reminders, enabled: v } })} label="Remind me when a ticket sits untouched" />
         <label className="mt-3 flex items-center gap-2 text-sm text-zinc-300">After

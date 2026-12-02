@@ -6,19 +6,19 @@
 import { safeLink } from './safeText';
 
 export interface SiteSettings {
-  business: { name: string; tagline: string; phone: string; whatsapp: string; email: string; address: string; hours: string; publicLocation: string; mapQuery?: string };
+  business: { name: string; tagline: string; phone: string; whatsapp: string; email: string; address: string; hours: string; publicLocation: string; mapQuery?: string; owner: string; languages: string };
   social: { instagram: string; facebook: string; tiktok: string; youtube: string; x: string };
   maintenance: { enabled: boolean; message: string };
   seo: { title: string; description: string };
-  features: { chat: boolean; builder: boolean; smartPricing: boolean; dragDrop: boolean; visitorLocation: boolean; exactAddress: boolean };
+  features: { chat: boolean; builder: boolean; smartPricing: boolean; dragDrop: boolean; visitorLocation: boolean; exactAddress: boolean; marketplace: boolean };
 }
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  business: { name: '', tagline: '', phone: '', whatsapp: '', email: '', address: '', hours: '', publicLocation: '' },
+  business: { name: '', tagline: '', phone: '', whatsapp: '', email: '', address: '', hours: '', publicLocation: '', owner: '', languages: '' },
   social: { instagram: '', facebook: '', tiktok: '', youtube: '', x: '' },
   maintenance: { enabled: false, message: 'We are making some improvements and will be back shortly. Thank you for your patience.' },
   seo: { title: '', description: '' },
-  features: { chat: true, builder: true, smartPricing: false, dragDrop: false, visitorLocation: true, exactAddress: false },
+  features: { chat: true, builder: true, smartPricing: false, dragDrop: false, visitorLocation: true, exactAddress: false, marketplace: false },
 };
 
 const t = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -33,12 +33,12 @@ export function normalizeSettings(input: unknown): SiteSettings {
   return {
     business: {
       name: t(s.business?.name, 60), tagline: t(s.business?.tagline, 120), phone: digits(s.business?.phone, 30), whatsapp: String(s.business?.whatsapp ?? '').replace(/\D/g, '').slice(0, 15),
-      email: /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(String(s.business?.email ?? '').trim()) ? String(s.business.email).trim().slice(0, 100) : '', address: t(s.business?.address, 160), hours: t(s.business?.hours, 120), publicLocation: t(s.business?.publicLocation, 120),
+      email: /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(String(s.business?.email ?? '').trim()) ? String(s.business.email).trim().slice(0, 100) : '', address: t(s.business?.address, 160), hours: t(s.business?.hours, 120), publicLocation: t(s.business?.publicLocation, 120), owner: t(s.business?.owner, 60), languages: t(s.business?.languages, 80),
     },
     social: { instagram: handle(s.social?.instagram), facebook: handle(s.social?.facebook), tiktok: handle(s.social?.tiktok), youtube: handle(s.social?.youtube), x: handle(s.social?.x) },
     maintenance: { enabled: !!s.maintenance?.enabled, message: t(s.maintenance?.message, 400) || d.maintenance.message },
     seo: { title: t(s.seo?.title, 70), description: t(s.seo?.description, 170) },
-    features: { chat: s.features?.chat !== false, builder: s.features?.builder !== false, smartPricing: s.features?.smartPricing === true, dragDrop: s.features?.dragDrop === true, visitorLocation: s.features?.visitorLocation !== false, exactAddress: s.features?.exactAddress === true },
+    features: { chat: s.features?.chat !== false, builder: s.features?.builder !== false, smartPricing: s.features?.smartPricing === true, dragDrop: s.features?.dragDrop === true, visitorLocation: s.features?.visitorLocation !== false, exactAddress: s.features?.exactAddress === true, marketplace: s.features?.marketplace === true },
   };
 }
 

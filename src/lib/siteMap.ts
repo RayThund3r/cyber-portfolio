@@ -18,6 +18,7 @@ export const ROUTES: RouteInfo[] = [
   { path: '/art/studio', label: 'STUDIO', title: 'Design studio', aliases: ['design studio', 'studio', 'poster maker', 'flyer maker', 'design tool', 'make a poster'] },
   { path: '/services', label: 'SERVICES', title: 'Services', aliases: ['services', 'service page', 'what you offer', 'offerings', 'pricing page', 'rates page', 'timelines'] },
   { path: '/contact', label: 'CONTACT', title: 'Contact', aliases: ['contact', 'contact page', 'contact form', 'form', 'booking', 'book', 'hire', 'get in touch', 'inquiry'] },
+  { path: '/software', label: 'SOFTWARE', title: 'Software', aliases: ['software', 'programs', 'apps', 'downloads', 'download', 'marketplace', 'my software', 'tools i made'] },
   { path: '/games', label: 'GAMES', title: 'Games', aliases: ['games', 'game page', 'games page', 'arcade', 'brain games', 'play'] },
 ];
 

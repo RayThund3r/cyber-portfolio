@@ -476,3 +476,14 @@ Changed
 - Mobile bottom bar is a flat docked bar; chat launcher is an icon circle on phones.
 - Gemini default is now gemini-flash-latest with automatic discovery when a model is retired; builder preview has a watchdog with a "show without web fonts" fallback.
 Honest status: not run through next build; studio was bundled with esbuild and exercised in headless Chromium (desktop and phone widths); not tested on a real phone. Blank builder preview cause is unconfirmed.
+
+## Round 61 (2 Dec): admin fixes, devices, marketplace, automation, studio upgrade
+- Admin Art/Repairs/adminKit: raw POSTs now send `x-admin: 1` (cause of "missing x-admin header"). Art uploads: drag and drop (one or many), tool chips, year dropdown.
+- Security: "Devices that have signed in" (`server/devices.ts`, key `admin-devices`), forget / trust buttons.
+- Chat launcher is icon only. Browser tab icon follows the theme (`lib/favicon.ts`, boot script in layout).
+- Settings: workshop location picker (search, GPS, coordinates), owner details, "Software marketplace" switch (OFF by default).
+- Marketplace: /software, /software/[slug], /software/order, admin at Admin > Software. Waitlist, mobile-money payment, licence key, download limits. Download link is a redirect to an https URL you supply.
+- Automation: follow-ups (review ask, quote nudge, optional check-up) by email, or a WhatsApp queue if email is not set up; digest includes software sales.
+- Studio: new looks (quote, promo, hiring), icons, text shadow/outline, background patterns, duplicate/delete, thumbnail and business-card sizes.
+- Tests: tests/market.test.cjs added; automation test no longer depends on a fixed date; settings key order fixed.
+- Not run through `next build`; admin, market and studio UI only syntax-checked, not tested on real phones.

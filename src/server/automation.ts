@@ -1,10 +1,12 @@
 // src/server/automation.ts: the part of the automation that touches storage and sends messages.
 import 'server-only';
 import { readJson, update, listTickets, mutateTicket, type Ticket } from './store';
-import { notifyOwner, SITE_URL, trackLink } from './mail';
+import { notifyOwner, SITE_URL, trackLink, emailCustomer } from './mail';
+import { esc } from './util';
+import { getSiteContent, getSiteSettings } from './store';
 import { notify } from '@/lib/admin/auth';
 import {
-  DEFAULT_AUTOMATION, EMPTY_STATE, buildDigest, digestDue, fillReply, normalizeAutomation, readyToComplete, staleTickets,
+  DEFAULT_AUTOMATION, EMPTY_STATE, buildDigest, digestDue, fillReply, followUps, normalizeAutomation, readyToComplete, staleTickets,
   type AutomationConfig, type AutomationState,
 } from '@/lib/automation';
 
@@ -22,7 +24,7 @@ export async function saveAutomation(input: unknown): Promise<AutomationConfig> 
 }
 export async function getAutomationState(): Promise<AutomationState> {
   const s = await readJson<Partial<AutomationState>>(STATE, {});
-  return { ...EMPTY_STATE, ...s, reminded: s.reminded || {}, log: s.log || [] };
+  return { ...EMPTY_STATE, ...s, reminded: s.reminded || {}, log: s.log || [], followed: s.followed || {}, queue: s.queue || [] };
 }
 const addLog = (st: AutomationState, text: string, now: number) => { st.log = [{ at: now, text }, ...st.log].slice(0, 20); };
 
@@ -37,7 +39,7 @@ export async function autoReplyFor(ticketId: string, name: string): Promise<stri
   } catch { return ''; }
 }
 
-export interface RunResult { ran: boolean; reason?: string; reminded: number; completed: number; digest: boolean }
+export interface RunResult { ran: boolean; reason?: string; reminded: number; completed: number; digest: boolean; followed?: number }
 let lastRunMem = 0;
 /** One pass: nudges, auto-complete, summary. Safe to call twice (it remembers what it already did). */
 export async function runAutomation(opts: { force?: boolean; now?: number } = {}): Promise<RunResult> {
@@ -80,9 +82,34 @@ export async function runAutomation(opts: { force?: boolean; now?: number } = {}
   const live = new Set(tickets.map((t) => t.id));
   for (const id of Object.keys(st.reminded)) if (!live.has(id)) delete st.reminded[id];
 
-  // 3. daily or weekly summary
+  // 3. customer follow-ups: email them when we can, otherwise queue a ready-to-send WhatsApp message for the owner
+  try {
+    const [settings, content] = await Promise.all([getSiteSettings(), getSiteContent()]);
+    const due = followUps(tickets, cfg, now, st.followed, { name: settings.business.name || 'us', reviewUrl: content.local?.reviewUrl || '', link: trackLink });
+    let sentMail = 0, queued = 0;
+    for (const o of due.slice(0, 25)) {
+      const subject = o.kind === 'review' ? 'How did we do?' : o.kind === 'quote' ? `About your request ${o.ticketId}` : 'A quick check-up';
+      const ok = o.email ? await emailCustomer(o.email, subject, `<div style="font-family:system-ui,sans-serif;max-width:520px"><p>${esc(o.text)}</p></div>`) : false;
+      st.followed[o.key] = now;
+      if (ok) { sentMail++; } else if (o.phone) { o.sent = ''; st.queue.unshift(o); queued++; }
+    }
+    st.queue = st.queue.slice(0, 40);
+    if (sentMail || queued) { res.followed = sentMail + queued; addLog(st, `Follow-ups: ${sentMail} emailed, ${queued} ready for you to send on WhatsApp`, now); }
+    for (const k of Object.keys(st.followed)) if (now - st.followed[k] > 120 * 86_400_000) delete st.followed[k];
+  } catch { /* follow-ups are a bonus: never stop the rest */ }
+
+  // 4. daily or weekly summary
   if (digestDue(cfg, st.lastDigestAt, now)) {
     const d = buildDigest(tickets, cfg, now, SITE_URL);
+    try { // software sales since the last summary
+      const { listOrders, listWaitlist } = await import('./market');
+      const [orders, wait] = await Promise.all([listOrders(), listWaitlist()]); const since = now - (cfg.digest.mode === 'daily' ? 1 : 7) * 86_400_000;
+      const sold = orders.filter((o) => o.status === 'paid' && o.amountUGX > 0 && Date.parse(o.paidAt) >= since); const waiting = orders.filter((o) => o.status === 'pending' && o.txId).length;
+      if (sold.length || waiting || wait.length) {
+        const line = `Software: ${sold.length} sale${sold.length === 1 ? '' : 's'} (UGX ${sold.reduce((n, o) => n + o.amountUGX, 0).toLocaleString('en-US')})${waiting ? `, ${waiting} payment${waiting === 1 ? '' : 's'} to check` : ''}, ${wait.length} on waiting lists`;
+        d.text += `\n- ${line}`; d.html = d.html.replace('</ul>', `<li>${esc(line)}</li></ul>`);
+      }
+    } catch { /* optional */ }
     await Promise.all([notifyOwner(d.subject, d.html), notify(d.text)]);
     st.lastDigestAt = now; res.digest = true;
     addLog(st, `Sent the ${cfg.digest.mode} summary`, now);

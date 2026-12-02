@@ -10,7 +10,7 @@ import { AButton, Badge, Card, Empty, Field, Notice } from './ui';
 import { ask } from '@/lib/dialog';
 interface Job { id: string; title: string; note: string; kind: 'repair' | 'design'; shown: boolean; w: number; h: number; v: number }
 async function jobApi(body?: Record<string, unknown>): Promise<{ items: Job[] }> {
-  const r = await fetch('/api/admin/repairs', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+  const r = await fetch('/api/admin/repairs', body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin': '1' }, body: JSON.stringify(body) } : { cache: 'no-store' });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Request failed');
   return d;

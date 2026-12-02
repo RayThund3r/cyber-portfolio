@@ -20,7 +20,7 @@ export type Stats = {
 };
 
 export async function api<T = any>(action: string, data: Record<string, unknown> = {}): Promise<T> {
-  const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...data }) });
+  const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin': '1' }, body: JSON.stringify({ action, ...data }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || 'Request failed'), { status: r.status, data: d });
   return d as T;

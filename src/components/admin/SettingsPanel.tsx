@@ -26,6 +26,31 @@ const Switch = ({ on, set, label, hint, danger }: { on: boolean; set: (v: boolea
   </button>
 );
 
+
+/** Search any place (OpenStreetMap, free), use this device's GPS, or paste coordinates. Writes "Label | lat, lon" for the public pin. */
+function WorkshopPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [q, setQ] = useState(''); const [res, setRes] = useState<{ name: string; lat: string; lon: string }[]>([]); const [busy, setBusy] = useState(false); const [note, setNote] = useState('');
+  const pin = /\|\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(value) || /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(value);
+  const label = /\|/.test(value) ? value.split('|')[0].trim() : '';
+  const set = (name: string, lat: number | string, lon: number | string) => onChange(`${(label || name).slice(0, 60)} | ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`);
+  const search = async () => {
+    if (q.trim().length < 3) return; setBusy(true); setNote(''); setRes([]);
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q.trim())}`, { headers: { Accept: 'application/json' } }); const d = await r.json(); setRes((d || []).map((x: any) => ({ name: String(x.display_name || '').split(',').slice(0, 3).join(',').trim(), lat: x.lat, lon: x.lon }))); if (!d?.length) setNote('No place found. Try a nearby town or landmark, or use your current location.'); }
+    catch { setNote('Search is not reachable right now. Use your current location or type coordinates below.'); } finally { setBusy(false); }
+  };
+  const gps = () => { if (!navigator.geolocation) { setNote('This browser cannot share a location.'); return; } setNote('Asking your device...'); navigator.geolocation.getCurrentPosition((p) => { set('Our workshop', p.coords.latitude, p.coords.longitude); setNote('Pinned to where you are now. Visitors see this exact pin, so stand where you want it.'); }, () => setNote('Location was blocked. Allow it for this site, or search for a place instead.'), { enableHighAccuracy: true, timeout: 12000 }); };
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2"><input className={box} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} placeholder="Search a place, e.g. Ndejje, Kampala" maxLength={80} /><button type="button" className="inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-lg border border-zinc-700 px-3 text-xs text-zinc-200 hover:border-accent" onClick={search} disabled={busy}>{busy ? 'Searching' : 'Search'}</button></div>
+      {res.length > 0 && <ul className="divide-y divide-zinc-800 overflow-hidden rounded-xl border border-zinc-800">{res.map((r, i) => <li key={i}><button type="button" className="w-full cursor-pointer px-3 py-2.5 text-left text-xs text-zinc-200 hover:bg-white/[0.04]" onClick={() => { set(r.name.split(',')[0], r.lat, r.lon); setRes([]); }}>{r.name}</button></li>)}</ul>}
+      <div className="flex flex-wrap gap-2"><button type="button" className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-700 px-3 text-xs text-zinc-200 hover:border-accent" onClick={gps}><Icon name="pin" size={14} />Use my current location</button>{value && <button type="button" className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-zinc-800 px-3 text-xs text-zinc-400 hover:text-zinc-200" onClick={() => { onChange(''); setNote(''); }}>Clear the pin</button>}</div>
+      <Field label="Or type a place name, or coordinates"><input className={box} value={value} onChange={(e) => onChange(e.target.value)} maxLength={120} placeholder="Ndejje, Kampala  or  Our workshop | 0.2870, 32.5700" /></Field>
+      {note && <p role="status" className="text-xs text-amber-300">{note}</p>}
+      {pin ? <iframe title="What visitors see" loading="lazy" className="h-48 w-full rounded-xl border border-zinc-800" src={`https://maps.google.com/maps?q=${pin[1]},${pin[2]}&z=15&output=embed`} /> : <p className="text-xs text-zinc-500">{value ? `Visitors will see "${value}" as the place name.` : 'No pin set: visitors see only the area taken from your address, with the street removed.'}</p>}
+    </div>
+  );
+}
+
 export default function SettingsPanel() {
   const [s, setS] = useState<SiteSettings | null>(null);
   const [saved, setSaved] = useState('');
@@ -60,6 +85,17 @@ export default function SettingsPanel() {
             <Field label="Message visitors see"><textarea className={`${box} min-h-[70px]`} value={s.maintenance.message} onChange={(e) => up('maintenance', { message: e.target.value })} maxLength={400} /></Field>
           </Card>
         </div>
+        <Card title="Workshop location" icon="pin" hint="Decide exactly what the public sees. Your real address is never sent to visitors unless you switch that on.">
+          <WorkshopPicker value={s.business.publicLocation} onChange={(v) => up('business', { publicLocation: v })} />
+          <Field label="Public label for the pin (optional)"><input className={box} value={s.business.publicLocation.split('|')[0].trim() && /\|/.test(s.business.publicLocation) ? s.business.publicLocation.split('|')[0].trim() : ''} onChange={(e) => { const m = /\|\s*(.+)$/.exec(s.business.publicLocation); up('business', { publicLocation: m ? `${e.target.value} | ${m[1]}` : s.business.publicLocation }); }} placeholder="Our workshop" maxLength={60} disabled={!/\|/.test(s.business.publicLocation)} /></Field>
+          <Switch on={s.features.exactAddress} set={(v) => up('features', { exactAddress: v })} label="Publish my exact address" hint="Off (recommended): visitors, the map, Google data and the chat assistant see only the area or your pin. On: the full street address is public." />
+          <Switch on={s.features.visitorLocation} set={(v) => up('features', { visitorLocation: v })} label="Show each visitor's detected place" hint="On: the footer and ticker show the city from the visitor's own time zone. Nothing is sent anywhere." />
+          <p className="text-xs leading-relaxed text-zinc-500">Areas you serve and directions for customers are in Content, under Local search.</p>
+        </Card>
+        <Card title="About you and the shop" icon="user" hint="Small details the assistant and Google data use. The top-of-site notice is under Site, Announcement.">
+          <Field label="Your name (owner)"><input className={box} value={s.business.owner} onChange={(e) => up('business', { owner: e.target.value })} maxLength={60} /></Field>
+          <Field label="Languages you speak"><input className={box} value={s.business.languages} onChange={(e) => up('business', { languages: e.target.value })} placeholder="English, Luganda, Kiswahili" maxLength={80} /></Field>
+        </Card>
         <Card title="Social links" icon="share" hint="A handle (like mybrand) or a full https:// link. Shown in the footer.">
           <div className="grid gap-3 sm:grid-cols-2">
             {(['instagram', 'facebook', 'tiktok', 'youtube', 'x'] as const).map((k) => <Field key={k} label={k[0].toUpperCase() + k.slice(1)}><input className={box} value={s.social[k]} onChange={(e) => up('social', { [k]: e.target.value } as any)} /></Field>)}
@@ -73,10 +109,7 @@ export default function SettingsPanel() {
         </Card>
         <Card title="Optional features" icon="sparkles" hint="Off until you need them. Nothing changes for visitors while a switch is off.">
           <Switch on={s.features.smartPricing} set={(v) => up('features', { smartPricing: v })} label="Smart pricing for the website builder" hint="On: a customer's price follows what is in their website (sections, pictures, extras) with a live price and breakdown; the template price becomes the minimum. Off: the template's own price, as today. Set your rates below once it is on and saved." />
-          <Field label="Location shown to the public (pin anything you like)"><input className={box} value={s.business.publicLocation} onChange={(e) => up('business', { publicLocation: e.target.value })} maxLength={120} placeholder="Ndejje, Kampala   or   0.3476, 32.5825   or   Our workshop | 0.3476, 32.5825" /></Field>
-          <p className="-mt-1 text-xs leading-relaxed text-zinc-500">Whatever you type here replaces your real address everywhere on the public site: the map pin, footer, Google data, the chat assistant and calendar invites. Use a place name or coordinates (in Google Maps, right-click a spot and copy the numbers). Leave empty to show only the area of your address above.</p>
-          <Switch on={s.features.exactAddress} set={(v) => up('features', { exactAddress: v })} label="Publish my exact address" hint="Off (recommended): the public site, map, Google data and the chat assistant show only the area (street, road and plot parts are removed). On: visitors see exactly what you typed in Address." />
-          <Switch on={s.features.visitorLocation} set={(v) => up('features', { visitorLocation: v })} label="Show each visitor's detected place" hint="On: the footer and ticker show where the visitor appears to be (from their browser's time zone), with your address underneath. Off: they always show your own address, set above." />
+          <Switch on={s.features.marketplace} set={(v) => up('features', { marketplace: v })} label="Software marketplace" hint="On: a Software page appears in the menu where visitors can browse, join waiting lists and buy or download your programs. Off: it is completely hidden. Add products under Software in the admin menu." />
           <Switch on={s.features.dragDrop} set={(v) => up('features', { dragDrop: v })} label="Drag and drop reordering in the builder" hint="On: repeating items (cards, services, FAQs…) get a drag handle (mouse, finger or ↑/↓ keys) and a picture can be dropped onto a picture field. The existing arrow buttons keep working." />
         </Card>
       </div>

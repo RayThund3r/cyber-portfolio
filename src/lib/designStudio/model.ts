@@ -7,11 +7,17 @@ export type Paint = { role: Role } | { hex: string };
 export type FontKey = 'bold' | 'serif' | 'round' | 'clean' | 'mono';
 
 export interface Layer {
-  id: string; kind: 'text' | 'rect' | 'ellipse' | 'image';
+  id: string; kind: 'text' | 'rect' | 'ellipse' | 'image' | 'icon';
   x: number; y: number; w: number; h: number; rot: number; opacity: number;
   fill: Paint;
   // text
   text?: string; font?: FontKey; size?: number; bold?: boolean; align?: 'left' | 'center' | 'right'; lh?: number; caps?: boolean; spacing?: number;
+  /** a soft shadow, and an outline as a fraction of the font size (0 to 0.2) */
+  shadow?: boolean; outline?: number;
+  /** hidden layers stay in the design but are not drawn or exported */
+  hidden?: boolean;
+  // icon: key into ICONS
+  icon?: string;
   // rect
   radius?: number;
   // image: the picture itself lives outside the document (it is large); this is its key
@@ -20,7 +26,9 @@ export interface Layer {
   name?: string;
 }
 export interface Palette { id: string; name: string; bg: string; ink: string; accent: string; soft: string }
-export interface Doc { w: number; h: number; formatId: string; palette: string; bg2: boolean; layers: Layer[]; title: string }
+export type BgStyle = 'solid' | 'gradient' | 'dots' | 'grid' | 'stripes';
+export const BG_STYLES: { id: BgStyle; name: string }[] = [{ id: 'solid', name: 'Plain' }, { id: 'gradient', name: 'Fade' }, { id: 'dots', name: 'Dots' }, { id: 'grid', name: 'Grid' }, { id: 'stripes', name: 'Stripes' }];
+export interface Doc { w: number; h: number; formatId: string; palette: string; bgStyle: BgStyle; layers: Layer[]; title: string }
 export interface Format { id: string; name: string; hint: string; w: number; h: number }
 
 export const FORMATS: Format[] = [
@@ -29,6 +37,8 @@ export const FORMATS: Format[] = [
   { id: 'poster', name: 'Poster', hint: 'Print A4 or share', w: 1080, h: 1527 },
   { id: 'flyer', name: 'Flyer', hint: 'Handouts, A5', w: 1080, h: 1527 },
   { id: 'banner', name: 'Banner', hint: 'Facebook cover, header', w: 1500, h: 600 },
+  { id: 'thumb', name: 'Video thumbnail', hint: 'YouTube, 16:9', w: 1280, h: 720 },
+  { id: 'card', name: 'Business card', hint: 'Print, landscape', w: 1050, h: 600 },
   { id: 'logo', name: 'Logo badge', hint: 'Profile picture, stamp', w: 1000, h: 1000 },
 ];
 export const formatOf = (id: string) => FORMATS.find((f) => f.id === id) ?? FORMATS[0];
@@ -51,6 +61,27 @@ export const FONTS: Record<FontKey, { name: string; css: string; weight: number 
   round: { name: 'Friendly', css: "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif", weight: 700 },
   clean: { name: 'Clean', css: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif", weight: 600 },
   mono: { name: 'Tech', css: "'Courier New', ui-monospace, monospace", weight: 700 },
+};
+
+export interface IconDef { name: string; d: string; fill: boolean }
+export const ICONS: Record<string, IconDef> = {
+  star: { name: 'Star', fill: true, d: 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8L12 2.5z' },
+  heart: { name: 'Heart', fill: true, d: 'M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z' },
+  bolt: { name: 'Bolt', fill: true, d: 'M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z' },
+  crown: { name: 'Crown', fill: true, d: 'M3 18 2 7l5 4 5-7 5 7 5-4-1 11H3z' },
+  fire: { name: 'Fire', fill: true, d: 'M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z' },
+  sparkle: { name: 'Sparkle', fill: true, d: 'M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3 2-7z' },
+  play: { name: 'Play', fill: true, d: 'M7 4l13 8-13 8V4z' },
+  check: { name: 'Tick', fill: false, d: 'M5 12.5l4.5 4.5L19 7.5' },
+  arrow: { name: 'Arrow', fill: false, d: 'M4 12h15M13 6l6 6-6 6' },
+  phone: { name: 'Phone', fill: false, d: 'M6.5 3h3l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5L17 13l4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5 2 2 0 0 1 6.5 3z' },
+  pin: { name: 'Place', fill: false, d: 'M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
+  chat: { name: 'Chat', fill: false, d: 'M4 5h16v11H9l-5 4V5z' },
+  shield: { name: 'Shield', fill: false, d: 'M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z' },
+  bell: { name: 'Bell', fill: false, d: 'M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15L6 17zM10 21h4' },
+  camera: { name: 'Camera', fill: false, d: 'M4 8h3l1.5-2h7L17 8h3v11H4V8zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z' },
+  cart: { name: 'Cart', fill: false, d: 'M3 4h2.5l2 11h10l2-8H7M9 20h.1M17 20h.1' },
+  gift: { name: 'Gift', fill: false, d: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2.5 0-4-3-1.5-3.5S12 7 12 7zM12 7c2.5 0 4-3 1.5-3.5S12 7 12 7z' },
 };
 
 export const colorOf = (p: Paint, pal: Palette): string => ('hex' in p ? p.hex : pal[p.role]);
@@ -99,7 +130,7 @@ const base = (o: Partial<Layer> & Pick<Layer, 'kind' | 'x' | 'y' | 'w' | 'h'>): 
 const txt = (text: string, x: number, y: number, w: number, size: number, o: Partial<Layer> = {}): Layer =>
   base({ kind: 'text', x, y, w, h: size * 1.2, text, size, font: 'bold', bold: true, align: 'left', lh: 1.1, ...o });
 
-export interface Look { id: string; name: string; note: string; palette: string; make: (w: number, h: number) => Layer[] }
+export interface Look { id: string; name: string; note: string; palette: string; bg?: BgStyle; make: (w: number, h: number) => Layer[] }
 
 export const LOOKS: Look[] = [
   { id: 'sale', name: 'Big sale', note: 'One loud word and a clear offer', palette: 'sunset', make: (w, h) => {
@@ -180,14 +211,42 @@ export const LOOKS: Look[] = [
       txt('Entry free. Bring your friends.', m, h * (wide ? 0.8 : 0.72), w - m * 2, w * (wide ? 0.028 : 0.04), { font: 'clean', bold: false, opacity: 0.8 }),
     ];
   } },
+  { id: 'quote', name: 'Big quote', note: 'One sentence, front and centre', palette: 'forest', bg: 'gradient', make: (w, h) => {
+    const m = w * 0.1; const wide = w > h * 1.6;
+    return [
+      base({ kind: 'icon', icon: 'sparkle', x: m, y: h * (wide ? 0.12 : 0.14), w: w * (wide ? 0.07 : 0.14), h: w * (wide ? 0.07 : 0.14), fill: R('accent') }),
+      txt('Good work speaks louder than any advert', m, h * (wide ? 0.3 : 0.3), w - m * 2, w * (wide ? 0.07 : 0.095), { font: 'serif', lh: 1.15 }),
+      txt('Your name or business', m, h * (wide ? 0.82 : 0.78), w - m * 2, w * (wide ? 0.026 : 0.036), { font: 'clean', bold: false, fill: R('accent') }),
+    ];
+  } },
+  { id: 'promo', name: 'Product promo', note: 'Offer, price and a call to action', palette: 'sunset', bg: 'dots', make: (w, h) => {
+    const m = w * 0.08; const wide = w > h * 1.6;
+    return [
+      base({ kind: 'icon', icon: 'bolt', x: w - m - w * (wide ? 0.12 : 0.22), y: h * 0.08, w: w * (wide ? 0.12 : 0.22), h: w * (wide ? 0.12 : 0.22), fill: R('accent') }),
+      txt('NEW IN STOCK', m, h * (wide ? 0.14 : 0.12), w * (wide ? 0.6 : 0.6), w * (wide ? 0.04 : 0.05), { font: 'clean', caps: true, spacing: 0.1, fill: R('accent') }),
+      txt('Your product name', m, h * (wide ? 0.3 : 0.24), w - m * 2, w * (wide ? 0.09 : 0.13), { }),
+      txt('UGX 50,000', m, h * (wide ? 0.66 : 0.6), w * 0.7, w * (wide ? 0.06 : 0.1), { fill: R('accent'), shadow: true }),
+      base({ kind: 'rect', x: m, y: h * (wide ? 0.82 : 0.78), w: w * (wide ? 0.26 : 0.55), h: h * (wide ? 0.12 : 0.075), radius: 999, fill: R('ink'), name: 'button' }),
+      txt('Order on WhatsApp', m + w * 0.03, h * (wide ? 0.845 : 0.8), w * (wide ? 0.24 : 0.5), w * (wide ? 0.022 : 0.038), { fill: R('bg'), font: 'clean' }),
+    ];
+  } },
+  { id: 'hiring', name: 'We are hiring', note: 'Announcements and notices', palette: 'mint', bg: 'stripes', make: (w, h) => {
+    const m = w * 0.09; const wide = w > h * 1.6;
+    return [
+      base({ kind: 'rect', x: m, y: h * 0.12, w: w - m * 2, h: h * (wide ? 0.62 : 0.5), radius: w * 0.03, fill: R('bg') }),
+      txt('WE ARE HIRING', m * 1.5, h * (wide ? 0.2 : 0.18), w - m * 3, w * (wide ? 0.07 : 0.11), { fill: R('accent'), caps: true }),
+      txt('Phone repair technician. Send your CV or call us.', m * 1.5, h * (wide ? 0.44 : 0.4), w - m * 3, w * (wide ? 0.035 : 0.05), { font: 'clean', bold: false, lh: 1.3 }),
+      txt('Apply by Friday', m, h * (wide ? 0.84 : 0.78), w - m * 2, w * (wide ? 0.034 : 0.05), { font: 'clean' }),
+    ];
+  } },
 ];
 
 export function startDoc(formatId: string, lookId: string): Doc {
   const f = formatOf(formatId); const look = LOOKS.find((l) => l.id === lookId) ?? LOOKS[0];
-  return { w: f.w, h: f.h, formatId: f.id, palette: look.palette, bg2: false, layers: look.make(f.w, f.h), title: look.name };
+  return { w: f.w, h: f.h, formatId: f.id, palette: look.palette, bgStyle: look.bg ?? 'solid', layers: look.make(f.w, f.h), title: look.name };
 }
 export function blankDoc(formatId: string): Doc {
-  const f = formatOf(formatId); return { w: f.w, h: f.h, formatId: f.id, palette: 'mono', bg2: false, layers: [], title: 'My design' };
+  const f = formatOf(formatId); return { w: f.w, h: f.h, formatId: f.id, palette: 'mono', bgStyle: 'solid', layers: [], title: 'My design' };
 }
 
 // ---- the coach -------------------------------------------------------------------------------------------------------

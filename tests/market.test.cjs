@@ -1,0 +1,27 @@
+const H = require('./server-setup.cjs');
+let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' ' + x : '')); if (!c) fail++; };
+(async () => {
+  const M = H.req('lib/market'), D = H.req('server/devices'), V = H.req('lib/visitorPlace'), A = H.req('lib/automation'), SM = H.req('lib/designStudio/model');
+  ok('https only', M.httpsUrl('http://a.com/x') === '' && M.httpsUrl('javascript:alert(1)') === '' && M.httpsUrl('https://a.com/x').startsWith('https://a.com'));
+  ok('slugify', M.slugify('My Cool App!! v2') === 'my-cool-app-v2');
+  const p = M.normalizeProduct({ name: 'Fixer', priceUGX: -5, status: 'live', downloadUrl: 'https://f.com/a.zip', evil: 1 });
+  ok('product normalised', p.priceUGX >= 0 && p.slug === 'fixer' && !('evil' in p));
+  ok('public view hides the link', !('downloadUrl' in M.publicProduct(p)) && M.publicProduct(p).hasFile === true);
+  ok('buyable needs live and a file', M.buyable(p) && !M.buyable({ ...p, downloadUrl: '' }) && !M.buyable({ ...p, status: 'soon' }));
+  const key = M.licenseKey(new Uint8Array(16).fill(7)); ok('licence key shape', /^[A-Z0-9]{4}(-[A-Z0-9]{4})+$/.test(key), key);
+  const now = Date.now();
+  ok('download: pending blocked', M.downloadState({ status: 'pending', downloads: 0, expiresAt: '' }, { maxDownloads: 3 }, now) !== 'ok');
+  ok('download: paid ok then capped', M.downloadState({ status: 'paid', downloads: 0, expiresAt: new Date(now + 1e6).toISOString() }, { maxDownloads: 3 }, now) === 'ok' && M.downloadState({ status: 'paid', downloads: 3, expiresAt: new Date(now + 1e6).toISOString() }, { maxDownloads: 3 }, now) !== 'ok');
+  ok('download: expired', M.downloadState({ status: 'paid', downloads: 0, expiresAt: new Date(now - 1000).toISOString() }, { maxDownloads: 3 }, now) !== 'ok');
+  ok('free label', M.fmtUGX(0) === 'Free' && M.fmtUGX(15000) === 'UGX 15,000');
+  const ua = 'Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36';
+  const u = D.parseUa(ua); ok('ua parsed', /chrome/i.test(u.browser) && /android/i.test(u.os) && u.kind === 'phone', JSON.stringify(u));
+  ok('device id stable', D.deviceId(ua) === D.deviceId(ua) && D.deviceId(ua) !== D.deviceId('Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537'));
+  ok('ip masked', D.maskIp('41.210.5.99') !== '41.210.5.99' && D.maskIp('2001:db8:1:2::1').endsWith('x'));
+  ok('place from timezone', /Kampala|Uganda/.test(V.approxPlace('Africa/Kampala')) && !/United Kingdom/.test(V.approxPlace('Africa/Nairobi')), V.approxPlace('Africa/Nairobi'));
+  ok('follow-ups exist', typeof A.followUps === 'function' && A.DEFAULT_AUTOMATION.followUps.reviews.enabled === true && A.DEFAULT_AUTOMATION.followUps.checkup.enabled === false);
+  const d = SM.startDoc('banner', 'quote'); ok('new looks build', d.layers.length > 0 && SM.LOOKS.some((l) => l.id === 'promo') && SM.LOOKS.some((l) => l.id === 'hiring'));
+  ok('icons have paths', Object.values(SM.ICONS).every((i) => i.d.length > 5) && SM.FORMATS.some((f) => f.id === 'thumb'));
+  ok('every look fits every format', SM.LOOKS.every((l) => SM.FORMATS.every((f) => SM.startDoc(f.id, l.id).layers.every((y) => y.kind === 'ellipse' || y.x > -1 && y.x + y.w <= f.w + 1 && y.y >= -1))));
+  console.log(fail ? 'SOMETHING FAILED' : 'market ok'); process.exitCode = fail ? 1 : 0;
+})();
