@@ -497,3 +497,15 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Studio: Layers tab (show/hide, reorder), zoom (50-300%, +/- keys), floating quick bar for the selected item (duplicate, forward, back, delete), alignment buttons (left/centre/right/top/middle/bottom), Export menu (PNG or JPG, normal or double size, share), shortcuts (Ctrl+D, [ ], Esc), dotted canvas stage, taller canvas on phones.
 - Website builder: "?" shortcuts dialog (button and key), Alt+Up/Down moves the selected block. The builder already had layers, zoom, undo, AI, code and tour, so no larger redesign was made.
 - Browser-checked in a test harness (Playwright, no Tailwind preflight); not run through `next build`, not tried on real phones.
+
+## Round 64 (3 Dec): pro studio, My files, fixes
+- /software no longer shows a 404 while the marketplace is off: it shows a "Software is on the way" page; the SOFTWARE link is also hidden from the footer and 404 page until it is switched on.
+- Assistant button: friendly smiling chat bubble in a soft accent gradient circle.
+- Studio engine rewritten (`components/art/studio/draw.ts`, `lib/designStudio/model.ts`): canvas draws at screen resolution (sharp on phones), corner resize handles and a rotate handle that work on tilted items, snapping guides to edges/centres/other items, grid, locked and hidden items.
+- New in the studio: ~50 fonts in 7 groups (Google Fonts, loaded only when used), italic/underline, text gradient and coloured outline, shapes (triangle, diamond, pentagon, hexagon, star, burst), gradients and borders on shapes, shadows, 8 blend modes, flip, photo filters/presets, photo zoom and move (crop), freehand brush (each stroke is an item), eyedropper (Chrome/Edge), any background colour, transparent PNG, custom canvas size (up to 4000 px) with scaling, JPG, double size, copy picture, save/open project file.
+- My designs: saved in the browser (IndexedDB, photos included) with thumbnails; rename, copy, delete, open; the old single saved design is migrated. `/files` "My files" page lists designs and builder websites with search, rename, copy, delete. Footer link MY_FILES, button on the Art page.
+- Website builder: a Menu button in the editor header (all websites, My files, studio, art, home).
+- Track page: after a finished job, review form plus a "Share on WhatsApp" word-of-mouth button.
+- Assistant: new navigation phrases (/files, /software), site-map entries, three fact entries (studio, My files, software store, reviews) and changelog items.
+- tests/build-server.mjs now also transpiles components/art/studio; tests/market.test.cjs covers fonts, project import, tilted hit-testing and handles.
+- Not run through `next build`. Browser-tested only in a Playwright harness (desktop 2x and phone 3x). Google Fonts need internet from the visitor; the first fonts load a moment after picking.

@@ -70,11 +70,16 @@ const ChatLauncher = forwardRef<HTMLButtonElement, Props>(function ChatLauncher(
         type="button"
         onClick={open}
         aria-label={unread > 0 ? `Open chat assistant, ${unread} unread` : 'Open chat assistant'}
-        className={`group relative flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border border-accent/50 bg-zinc-950/90 max-sm:h-12 max-sm:w-12 font-mono text-accent shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:glow-accent active:scale-95 ${
+        className={`group relative flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-strong text-zinc-950 shadow-[0_8px_24px_-6px_rgba(var(--accent-rgb),0.7)] ring-1 ring-white/25 transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-95 max-sm:h-12 max-sm:w-12 ${
           seen ? '' : 'animate-ring'
         }`}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12Z" /></svg>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="transition-transform duration-300 group-hover:rotate-[-6deg]">
+          <path d="M12 2.8c-5 0-9 3.5-9 7.9 0 2.4 1.2 4.500 3.100 5.900L5.200 21l4-2.100c.9.2 1.800.3 2.800.3 5 0 9-3.500 9-7.900S17 2.800 12 2.800Z" fill="currentColor" />
+          <circle cx="8.600" cy="10.600" r="1.250" fill="rgb(var(--accent-rgb))" />
+          <circle cx="15.400" cy="10.600" r="1.250" fill="rgb(var(--accent-rgb))" />
+          <path d="M8.800 13.600c.8 1.200 1.900 1.800 3.200 1.800s2.400-.6 3.200-1.800" stroke="rgb(var(--accent-rgb))" strokeWidth="1.500" strokeLinecap="round" />
+        </svg>
         {unread > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-sans text-[11px] font-bold text-black shadow">
             {unread > 9 ? '9+' : unread}

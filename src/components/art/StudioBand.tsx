@@ -17,6 +17,7 @@ export default function StudioBand() {
           <h2 id="studio-cta" className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">Design it yourself, with a coach beside you</h2>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-zinc-300 sm:text-base">Never designed anything? Start here. Make a poster or social post in minutes and learn why it works as you go.</p>
           <Link href="/art/studio" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-accent-strong px-6 text-sm font-semibold text-black transition hover:brightness-110">Open the design studio</Link>
+          <Link href="/files" className="mt-6 ml-3 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 px-6 text-sm text-zinc-200 transition hover:border-accent/50">My files</Link>
         </div>
         <ol className="grid gap-3">
           {STEPS.map((s, i) => (

@@ -23,5 +23,14 @@ let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ')
   const d = SM.startDoc('banner', 'quote'); ok('new looks build', d.layers.length > 0 && SM.LOOKS.some((l) => l.id === 'promo') && SM.LOOKS.some((l) => l.id === 'hiring'));
   ok('icons have paths', Object.values(SM.ICONS).every((i) => i.d.length > 5) && SM.FORMATS.some((f) => f.id === 'thumb'));
   ok('every look fits every format', SM.LOOKS.every((l) => SM.FORMATS.every((f) => SM.startDoc(f.id, l.id).layers.every((y) => y.kind === 'ellipse' || y.x > -1 && y.x + y.w <= f.w + 1 && y.y >= -1))));
+  const F = H.req('lib/studioFiles'), Dr = H.req('components/art/studio/draw');
+  ok('about 50 fonts, each usable', Object.keys(SM.FONTS).length >= 50 && Object.values(SM.FONTS).every((f) => f.css && f.weight >= f.reg - 1 && ['basic', 'sans', 'serif', 'display', 'script', 'hand', 'mono'].includes(f.cat)));
+  ok('only asked-for fonts are fetched', SM.fontsUrl(['bold', 'clean']) === '' && /family=Poppins/.test(SM.fontsUrl(['poppins', 'poppins'])) && SM.fontsUrl(['poppins', 'lora']).split('family=').length === 3);
+  ok('project import is checked', F.parseProject('nonsense') === null && F.parseProject('{"w":10,"h":10,"layers":[]}') === null && F.parseProject(JSON.stringify({ w: 800, h: 600, layers: [], title: 'x' })).title === 'x');
+  const sq = { id: 'a', kind: 'rect', x: 100, y: 100, w: 200, h: 40, rot: 90, opacity: 1, fill: { role: 'ink' } };
+  const dd = { w: 1000, h: 1000, formatId: 'post', palette: 'mono', bgStyle: 'solid', title: 't', layers: [sq] };
+  ok('tilted layers are hit where they really are', Dr.hitTest(dd, 200, 200) !== null && Dr.hitTest(dd, 200, 140) !== null && Dr.hitTest(dd, 120, 120) === null);
+  ok('locked and hidden layers are not grabbed', Dr.hitTest({ ...dd, layers: [{ ...sq, locked: true }] }, 200, 120) === null && Dr.hitTest({ ...dd, layers: [{ ...sq, hidden: true }] }, 200, 120) === null);
+  const hp = Dr.handlePoints({ ...sq, rot: 0 }, 1).find((h) => h.id === 'se'); ok('handle sits on the corner', Math.round(hp.x) === 300 && Math.round(hp.y) === 140);
   console.log(fail ? 'SOMETHING FAILED' : 'market ok'); process.exitCode = fail ? 1 : 0;
 })();

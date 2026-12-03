@@ -9,6 +9,9 @@ import { SITE_MAP_ENTRIES } from './siteMap';
 
 /** Newest first. "what's new" answers are built from this list. */
 export const CHANGELOG: { date: string; title: string; detail: string }[] = [
+  { date: '2026-12-03', title: 'A much stronger design studio', detail: 'The design studio now works like a lighter Illustrator and Photoshop in one: about 50 fonts, shapes, stars and icons, gradients, borders and shadows, blend modes, photo filters and cropping, a freehand brush, a layers list, alignment and snapping guides, zoom, a sharper canvas and export to PNG or JPG with a transparent option.' },
+  { date: '2026-12-03', title: 'My files', detail: 'A My files page keeps every design and website you made on your own device. You can open, rename, copy or delete them, and leave the builder from its new menu.' },
+  { date: '2026-12-02', title: 'Reviews and the software store', detail: 'Customers can rate finished jobs from their tracking page. A software store with a waiting list, mobile-money checkout and downloads is built and the owner switches it on when the first programs are ready.' },
   { date: '2026-11-29', title: 'A smarter assistant', detail: 'The chat assistant now answers from the latest prices, packages, FAQ, hours and contact details the owner saves, finds better answers on Wikipedia (it fixes typos and understands slang), and suggests the closest topics instead of getting stuck.' },
   { date: '2026-11-28', title: 'Automatic replies and reminders', detail: 'New requests now get an instant first reply on the tracking page. The owner is reminded about requests that sit untouched and receives a daily or weekly summary.' },
   { date: '2026-11-28', title: 'Favourites in the art gallery', detail: 'Tap the star on any piece to save it. A Favourites filter appears once you have saved some, and the star is also in the full-screen viewer.' },

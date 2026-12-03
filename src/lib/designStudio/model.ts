@@ -4,10 +4,13 @@
 export type Role = 'bg' | 'ink' | 'accent' | 'soft';
 /** A colour is either a palette role (re-colours when the palette changes) or a fixed hex. */
 export type Paint = { role: Role } | { hex: string };
-export type FontKey = 'bold' | 'serif' | 'round' | 'clean' | 'mono';
+export type FontKey = string;
+export type Blend = 'source-over' | 'multiply' | 'screen' | 'overlay' | 'soft-light' | 'difference' | 'lighten' | 'darken';
+export const BLENDS: { id: Blend; name: string }[] = [{ id: 'source-over', name: 'Normal' }, { id: 'multiply', name: 'Multiply' }, { id: 'screen', name: 'Screen' }, { id: 'overlay', name: 'Overlay' }, { id: 'soft-light', name: 'Soft light' }, { id: 'difference', name: 'Difference' }, { id: 'lighten', name: 'Lighten' }, { id: 'darken', name: 'Darken' }];
+export interface Filters { bright?: number; contrast?: number; sat?: number; blur?: number; gray?: number; sepia?: number; hue?: number }
 
 export interface Layer {
-  id: string; kind: 'text' | 'rect' | 'ellipse' | 'image' | 'icon';
+  id: string; kind: 'text' | 'rect' | 'ellipse' | 'image' | 'icon' | 'poly' | 'draw';
   x: number; y: number; w: number; h: number; rot: number; opacity: number;
   fill: Paint;
   // text
@@ -16,6 +19,16 @@ export interface Layer {
   shadow?: boolean; outline?: number;
   /** hidden layers stay in the design but are not drawn or exported */
   hidden?: boolean;
+  italic?: boolean; underline?: boolean;
+  /** a border (shapes, icons, photos) and a second colour that turns the fill into a gradient */
+  stroke?: Paint; strokeW?: number; fill2?: Paint; angle?: number;
+  flipX?: boolean; flipY?: boolean; locked?: boolean; blend?: Blend; filters?: Filters;
+  // poly: number of corners, or a star with that many points
+  sides?: number; star?: boolean;
+  // draw: freehand strokes as points between 0 and 1 inside the layer's box
+  pts?: number[];
+  // photo framing: zoom from 1, and how far it is moved (-1 to 1)
+  imgZoom?: number; imgX?: number; imgY?: number;
   // icon: key into ICONS
   icon?: string;
   // rect
@@ -28,7 +41,7 @@ export interface Layer {
 export interface Palette { id: string; name: string; bg: string; ink: string; accent: string; soft: string }
 export type BgStyle = 'solid' | 'gradient' | 'dots' | 'grid' | 'stripes';
 export const BG_STYLES: { id: BgStyle; name: string }[] = [{ id: 'solid', name: 'Plain' }, { id: 'gradient', name: 'Fade' }, { id: 'dots', name: 'Dots' }, { id: 'grid', name: 'Grid' }, { id: 'stripes', name: 'Stripes' }];
-export interface Doc { w: number; h: number; formatId: string; palette: string; bgStyle: BgStyle; layers: Layer[]; title: string }
+export interface Doc { w: number; h: number; formatId: string; palette: string; bgStyle: BgStyle; layers: Layer[]; title: string; transparent?: boolean; bgColor?: string }
 export interface Format { id: string; name: string; hint: string; w: number; h: number }
 
 export const FORMATS: Format[] = [
@@ -55,13 +68,39 @@ export const PALETTES: Palette[] = [
 ];
 export const paletteOf = (id: string) => PALETTES.find((p) => p.id === id) ?? PALETTES[0];
 
-export const FONTS: Record<FontKey, { name: string; css: string; weight: number }> = {
-  bold: { name: 'Bold', css: "'Arial Black', 'Helvetica Neue', Arial, sans-serif", weight: 900 },
-  serif: { name: 'Classic', css: "Georgia, 'Times New Roman', serif", weight: 700 },
-  round: { name: 'Friendly', css: "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif", weight: 700 },
-  clean: { name: 'Clean', css: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif", weight: 600 },
-  mono: { name: 'Tech', css: "'Courier New', ui-monospace, monospace", weight: 700 },
+export type FontCat = 'basic' | 'sans' | 'serif' | 'display' | 'script' | 'hand' | 'mono';
+export interface FontDef { name: string; css: string; weight: number; reg: number; cat: FontCat; /** Google Fonts family and weights, loaded only when the font is used */ g?: string }
+export const FONT_CATS: { id: FontCat; name: string }[] = [{ id: 'basic', name: 'Basic' }, { id: 'sans', name: 'Clean' }, { id: 'serif', name: 'Elegant' }, { id: 'display', name: 'Poster' }, { id: 'script', name: 'Script' }, { id: 'hand', name: 'Handwritten' }, { id: 'mono', name: 'Code' }];
+const G = (id: string, name: string, cat: FontCat, family: string, weights: string, generic = 'sans-serif'): [string, FontDef] => {
+  const w = weights.split(';').map(Number); const single = w.length === 1;
+  return [id, { name, cat, css: `'${family}', ${generic}`, weight: single ? w[0] : w[w.length - 1], reg: w[0], g: `${family.replace(/ /g, '+')}${single && w[0] === 400 ? '' : `:wght@${weights}`}` }];
 };
+export const FONTS: Record<FontKey, FontDef> = Object.fromEntries([
+  ['bold', { name: 'Bold', css: "'Arial Black', 'Helvetica Neue', Arial, sans-serif", weight: 900, reg: 400, cat: 'basic' }],
+  ['serif', { name: 'Classic', css: "Georgia, 'Times New Roman', serif", weight: 700, reg: 400, cat: 'basic' }],
+  ['round', { name: 'Friendly', css: "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif", weight: 700, reg: 400, cat: 'basic' }],
+  ['clean', { name: 'Clean', css: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif", weight: 600, reg: 400, cat: 'basic' }],
+  ['mono', { name: 'Tech', css: "'Courier New', ui-monospace, monospace", weight: 700, reg: 400, cat: 'basic' }],
+  G('poppins', 'Poppins', 'sans', 'Poppins', '400;700'), G('montserrat', 'Montserrat', 'sans', 'Montserrat', '400;800'), G('inter', 'Inter', 'sans', 'Inter', '400;800'),
+  G('roboto', 'Roboto', 'sans', 'Roboto', '400;700'), G('opensans', 'Open Sans', 'sans', 'Open Sans', '400;800'), G('lato', 'Lato', 'sans', 'Lato', '400;900'),
+  G('raleway', 'Raleway', 'sans', 'Raleway', '400;800'), G('nunito', 'Nunito', 'sans', 'Nunito', '400;900'), G('workSans', 'Work Sans', 'sans', 'Work Sans', '400;800'),
+  G('rubik', 'Rubik', 'sans', 'Rubik', '400;800'), G('quicksand', 'Quicksand', 'sans', 'Quicksand', '400;700'), G('josefin', 'Josefin Sans', 'sans', 'Josefin Sans', '400;700'),
+  G('grotesk', 'Space Grotesk', 'sans', 'Space Grotesk', '400;700'), G('dmsans', 'DM Sans', 'sans', 'DM Sans', '400;800'), G('manrope', 'Manrope', 'sans', 'Manrope', '400;800'),
+  G('playfair', 'Playfair Display', 'serif', 'Playfair Display', '400;800', 'serif'), G('lora', 'Lora', 'serif', 'Lora', '400;700', 'serif'), G('merriweather', 'Merriweather', 'serif', 'Merriweather', '400;900', 'serif'),
+  G('cinzel', 'Cinzel', 'serif', 'Cinzel', '400;800', 'serif'), G('dmserif', 'DM Serif Display', 'serif', 'DM Serif Display', '400', 'serif'), G('abril', 'Abril Fatface', 'serif', 'Abril Fatface', '400', 'serif'),
+  G('baskerville', 'Libre Baskerville', 'serif', 'Libre Baskerville', '400;700', 'serif'),
+  G('anton', 'Anton', 'display', 'Anton', '400'), G('bebas', 'Bebas Neue', 'display', 'Bebas Neue', '400'), G('oswald', 'Oswald', 'display', 'Oswald', '400;700'),
+  G('archivoBlack', 'Archivo Black', 'display', 'Archivo Black', '400'), G('righteous', 'Righteous', 'display', 'Righteous', '400'), G('bangers', 'Bangers', 'display', 'Bangers', '400', 'cursive'),
+  G('russo', 'Russo One', 'display', 'Russo One', '400'), G('teko', 'Teko', 'display', 'Teko', '400;700'), G('orbitron', 'Orbitron', 'display', 'Orbitron', '400;800'),
+  G('blackops', 'Black Ops One', 'display', 'Black Ops One', '400', 'cursive'), G('bungee', 'Bungee', 'display', 'Bungee', '400', 'cursive'), G('pressstart', 'Press Start 2P', 'display', 'Press Start 2P', '400', 'monospace'),
+  G('pacifico', 'Pacifico', 'script', 'Pacifico', '400', 'cursive'), G('lobster', 'Lobster', 'script', 'Lobster', '400', 'cursive'), G('dancing', 'Dancing Script', 'script', 'Dancing Script', '400;700', 'cursive'),
+  G('satisfy', 'Satisfy', 'script', 'Satisfy', '400', 'cursive'), G('greatvibes', 'Great Vibes', 'script', 'Great Vibes', '400', 'cursive'), G('sacramento', 'Sacramento', 'script', 'Sacramento', '400', 'cursive'), G('kaushan', 'Kaushan Script', 'script', 'Kaushan Script', '400', 'cursive'),
+  G('caveat', 'Caveat', 'hand', 'Caveat', '400;700', 'cursive'), G('marker', 'Permanent Marker', 'hand', 'Permanent Marker', '400', 'cursive'), G('amatic', 'Amatic SC', 'hand', 'Amatic SC', '400;700', 'cursive'), G('shadows', 'Shadows Into Light', 'hand', 'Shadows Into Light', '400', 'cursive'),
+  G('jetbrains', 'JetBrains Mono', 'mono', 'JetBrains Mono', '400;800', 'monospace'), G('firacode', 'Fira Code', 'mono', 'Fira Code', '400;700', 'monospace'), G('spacemono', 'Space Mono', 'mono', 'Space Mono', '400;700', 'monospace'),
+] as [string, FontDef][]);
+export const fontOf = (k: string | undefined): FontDef => FONTS[k ?? 'clean'] ?? FONTS.clean;
+/** the address that loads a set of Google fonts at once (only the ones asked for) */
+export const fontsUrl = (keys: string[]) => { const gs = [...new Set(keys.map((k) => FONTS[k]?.g).filter(Boolean))]; return gs.length ? `https://fonts.googleapis.com/css2?${gs.map((g) => `family=${g}`).join('&')}&display=swap` : ''; };
 
 export interface IconDef { name: string; d: string; fill: boolean }
 export const ICONS: Record<string, IconDef> = {

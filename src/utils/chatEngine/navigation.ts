@@ -40,6 +40,8 @@ const ROUTES: Route[] = [
   { path: '/games', label: 'Games', phrases: ['games', 'game page', 'games page', 'arcade', 'brain games'] },
   { path: '/builder', label: 'Template builder', phrases: ['template builder', 'website builder', 'site builder', 'website templates', 'web templates', 'website template', 'diy website', 'templates', 'template'], hint: 'Pick a template, customize it with no code, then download your site.' },
   { path: '/track', label: 'Track request', phrases: ['track', 'track request', 'track my request', 'track my repair', 'track my order', 'repair status', 'check status', 'order status', 'ticket status', 'my ticket', 'status of my repair'], hint: 'You will need your reference (like SYS-AB12CD) and the phone number or email you used.' },
+  { path: '/files', label: 'My files', phrases: ['my files', 'file manager', 'my saved designs', 'saved designs', 'saved work', 'old designs', 'delete my designs', 'delete old work', 'my saved websites'] },
+  { path: '/software', label: 'Software', phrases: ['software', 'my software', 'software page', 'software store', 'software marketplace', 'download software', 'programs you made'] },
   { path: '/privacy', label: 'Privacy notice', phrases: ['privacy', 'privacy policy', 'privacy notice', 'data protection'] },
 ];
 

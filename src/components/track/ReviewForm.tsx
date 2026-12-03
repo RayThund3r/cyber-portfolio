@@ -42,3 +42,14 @@ export default function ReviewForm({ id, contact }: { id: string; contact: strin
     </form>
   );
 }
+
+/** Word of mouth is the cheapest way to get new customers: one tap opens WhatsApp with a ready message. */
+export function ShareUs() {
+  const send = () => { const url = typeof window !== 'undefined' ? window.location.origin : ''; const text = `I used this shop in Kampala for a repair and was happy with it. Have a look: ${url}`; window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); };
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+      <p className="min-w-0 flex-1 text-sm text-zinc-300">Know someone with a broken phone or laptop? Pass us on.</p>
+      <button type="button" onClick={send} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-emerald-500/50 px-4 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/10 active:scale-[0.98]"><Icon name="chat" size={15} />Share on WhatsApp</button>
+    </div>
+  );
+}

@@ -2,10 +2,13 @@
 'use client';
 
 import Link from 'next/link';
-import { ROUTES } from '@/lib/siteMap';
+import { ROUTES as ALL_ROUTES } from '@/lib/siteMap';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { openChat } from '@/lib/chatBus';
 
 export default function NotFound() {
+  const { features } = useSiteSettings();
+  const ROUTES = ALL_ROUTES.filter((r) => r.path !== '/software' || features.marketplace);
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-20 text-center font-mono">
       <span className="rise"><span className="cy-glitch cy-breath text-[10px] uppercase tracking-widest text-accent sm:text-xs" data-text="ERR_404 // MODULE_NOT_FOUND">ERR_404 // MODULE_NOT_FOUND</span></span>

@@ -18,6 +18,7 @@ import type { EditorApi } from './editorApi';
 import { AddPanel, DesignPanel, Inspector, LayersPanel, MediaPanel, SettingsPanel } from './Panels';
 import AIPanel from './AIPanel';
 import CodePanel from './CodePanel';
+import UiIcon from '@/components/ui/Icon';
 import GuidedTour, { type TourStep } from './GuidedTour';
 import Portal from '@/components/ui/Portal';
 import { BuyModal, NewProjectModal } from './Modals';
@@ -84,6 +85,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
   const [viewMode, setViewMode] = useState(false);
   const [tour, setTour] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState(true);
@@ -457,6 +459,16 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
       {/* ── top bar ── */}
       <header className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 border-b border-zinc-800/80 bg-zinc-950">
         <Link href={isProject ? '/builder' : '/admin'} className={tb} aria-label="Back to designs" title="Back"><IconBack size={18} /></Link>
+        <div className="relative">
+          <button className={tb} onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-haspopup="menu" aria-label="Menu" title="Menu"><UiIcon name="menu" size={18} /></button>
+          {menuOpen && <>
+            <div className="fixed inset-0 z-[70]" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+            <nav role="menu" aria-label="Go somewhere else" className="absolute left-0 top-11 z-[80] w-60 rounded-2xl border border-zinc-700 bg-zinc-900 p-1.5 shadow-2xl shadow-black/60">
+              {([['/builder', 'All my websites', 'layout'], ['/files', 'My files', 'folder'], ['/art/studio', 'Design studio', 'pencil'], ['/art', 'Art gallery', 'palette'], ['/', 'Home page', 'home']] as const).map(([h, l, i]) => (
+                <Link key={h} href={h} role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-zinc-200 hover:bg-zinc-800"><UiIcon name={i as 'home'} size={16} className="text-zinc-400" />{l}</Link>))}
+              <p className="px-3 pb-2 pt-1 text-[11px] leading-snug text-zinc-500">Your work saves automatically as you go.</p>
+            </nav></>}
+        </div>
         {isProject
           ? <input data-tour="name" aria-label="Project name" disabled={locked} value={projName} maxLength={60} onChange={(e) => { setProjName(e.target.value); setNameV((x) => x + 1); }} className="bg-transparent rounded-md border border-transparent hover:border-zinc-700 focus:border-accent outline-none text-sm font-medium px-2 py-1 w-28 sm:w-56 truncate" />
           : <span className="text-xs sm:text-sm text-amber-300 font-medium truncate">Template: {meta.name}</span>}

@@ -3,7 +3,7 @@
 
 import SessionLine from '@/components/site/SessionLine';
 import Link from 'next/link';
-import { ROUTES } from '@/lib/siteMap';
+import { ROUTES as ALL_ROUTES } from '@/lib/siteMap';
 import { openChat } from '@/lib/chatBus';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useSiteContent } from '@/context/SiteContentContext';
@@ -15,6 +15,7 @@ import { NodeFooter } from '@/components/site/VisitorNode';
 const EXTRA_LINKS = [
   { path: '/builder', label: 'TEMPLATES' },
   { path: '/guides', label: 'GUIDES' },
+  { path: '/files', label: 'MY_FILES' },
   { path: '/track', label: 'TRACK_REQUEST' },
   { path: '/privacy', label: 'PRIVACY' },
 ];
@@ -22,7 +23,8 @@ const EXTRA_LINKS = [
 const SOCIAL_BASE: Record<string, string> = { instagram: 'https://instagram.com/', facebook: 'https://facebook.com/', tiktok: 'https://tiktok.com/@', youtube: 'https://youtube.com/@', x: 'https://x.com/' };
 
 export default function SiteFooter() {
-  const { social } = useSiteSettings();
+  const { social, features } = useSiteSettings();
+  const ROUTES = ALL_ROUTES.filter((r) => r.path !== '/software' || features.marketplace);
   const remoteOn = useSiteContent().remote.enabled;
   const socials = Object.entries(social).filter(([, v]) => v).map(([k, v]) => [k, /^https:\/\//i.test(v) ? v : SOCIAL_BASE[k] + v] as const);
   return (

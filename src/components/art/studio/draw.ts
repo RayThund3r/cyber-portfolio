@@ -1,9 +1,24 @@
 // src/components/art/studio/draw.ts — paints a studio document onto a canvas. The same function draws the live preview,
 // the little template thumbnails and the exported picture, so what you see is what you download.
-import { FONTS, ICONS, colorOf, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure } from '@/lib/designStudio/model';
+import { FONTS, ICONS, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure, type Palette } from '@/lib/designStudio/model';
 
 export type Imgs = Map<string, HTMLImageElement>;
-export const fontCss = (l: Layer) => `${l.bold === false ? 400 : FONTS[l.font ?? 'clean'].weight} ${l.size ?? 40}px ${FONTS[l.font ?? 'clean'].css}`;
+export const fontCss = (l: Layer) => { const f = fontOf(l.font); return `${l.italic ? 'italic ' : ''}${l.bold === false ? f.reg : f.weight} ${l.size ?? 40}px ${f.css}`; };
+
+// ---- web fonts: only fetched when a design (or the font picker) actually needs them -----------------------------------
+const loaded = new Set<string>();
+export function ensureFonts(keys: string[]): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve();
+  const need = [...new Set(keys)].filter((k) => FONTS[k]?.g && !loaded.has(k)); if (!need.length) return Promise.resolve();
+  const url = fontsUrl(need); if (!url) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { need.forEach((k) => loaded.add(k)); resolve(); };
+    const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = url;
+    link.onload = () => { Promise.all(need.flatMap((k) => [document.fonts.load(`${FONTS[k].reg} 24px ${FONTS[k].css}`), document.fonts.load(`${FONTS[k].weight} 24px ${FONTS[k].css}`)])).then(done, done); };
+    link.onerror = () => resolve();
+    document.head.appendChild(link); setTimeout(resolve, 7000);
+  });
+}
 
 let mctx: CanvasRenderingContext2D | null = null;
 /** A text measurer that works before any canvas is on screen. */
@@ -20,11 +35,33 @@ export const layerBox = (l: Layer) => (l.kind === 'text' ? { x: l.x, y: l.y, w: 
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const rr = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + w, y, x + w, y + h, rr); c.arcTo(x + w, y + h, x, y + h, rr); c.arcTo(x, y + h, x, y, rr); c.arcTo(x, y, x + w, y, rr); c.closePath();
 }
+function polyPath(c: CanvasRenderingContext2D, l: Layer) {
+  const n = Math.max(3, Math.min(12, Math.round(l.sides ?? 5))); const cx = l.x + l.w / 2, cy = l.y + l.h / 2, rx = l.w / 2, ry = l.h / 2; c.beginPath();
+  const steps = l.star ? n * 2 : n;
+  for (let i = 0; i < steps; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / steps; const k = l.star && i % 2 ? 0.45 : 1; const x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k; if (i) c.lineTo(x, y); else c.moveTo(x, y); }
+  c.closePath();
+}
+function shapePath(c: CanvasRenderingContext2D, l: Layer) {
+  if (l.kind === 'ellipse') { c.beginPath(); c.ellipse(l.x + l.w / 2, l.y + l.h / 2, Math.max(0.5, l.w / 2), Math.max(0.5, l.h / 2), 0, 0, Math.PI * 2); }
+  else if (l.kind === 'poly') polyPath(c, l);
+  else roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0);
+}
+function fillFor(c: CanvasRenderingContext2D, l: Layer, pal: Palette, b: { x: number; y: number; w: number; h: number }): string | CanvasGradient {
+  const a = colorOf(l.fill, pal); if (!l.fill2) return a;
+  const r = ((l.angle ?? 45) * Math.PI) / 180; const cx = b.x + b.w / 2, cy = b.y + b.h / 2; const len = Math.abs(b.w * Math.cos(r)) + Math.abs(b.h * Math.sin(r));
+  const g = c.createLinearGradient(cx - (Math.cos(r) * len) / 2, cy - (Math.sin(r) * len) / 2, cx + (Math.cos(r) * len) / 2, cy + (Math.sin(r) * len) / 2);
+  g.addColorStop(0, a); g.addColorStop(1, colorOf(l.fill2, pal)); return g;
+}
+const filterOf = (l: Layer) => { const f = l.filters; if (!f) return 'none'; const p: string[] = []; if (f.bright != null && f.bright !== 100) p.push(`brightness(${f.bright}%)`); if (f.contrast != null && f.contrast !== 100) p.push(`contrast(${f.contrast}%)`); if (f.sat != null && f.sat !== 100) p.push(`saturate(${f.sat}%)`); if (f.gray) p.push(`grayscale(${f.gray}%)`); if (f.sepia) p.push(`sepia(${f.sepia}%)`); if (f.hue) p.push(`hue-rotate(${f.hue}deg)`); if (f.blur) p.push(`blur(${f.blur}px)`); return p.length ? p.join(' ') : 'none'; };
 
-function paintBg(c: CanvasRenderingContext2D, doc: Doc, pal: ReturnType<typeof paletteOf>) {
-  const { w, h } = doc; const st = doc.bgStyle ?? 'solid'; const u = Math.min(w, h);
-  c.fillStyle = pal.bg; c.fillRect(0, 0, w, h);
-  if (st === 'gradient') { const g = c.createLinearGradient(0, 0, w * 0.4, h); g.addColorStop(0, pal.bg); g.addColorStop(1, pal.soft); c.fillStyle = g; c.fillRect(0, 0, w, h); return; }
+function paintBg(c: CanvasRenderingContext2D, doc: Doc, pal: Palette, editor: boolean) {
+  const { w, h } = doc; const st = doc.bgStyle ?? 'solid'; const u = Math.min(w, h); const base = doc.bgColor || pal.bg;
+  if (doc.transparent) {
+    if (editor) { const s = Math.max(12, u / 40); c.fillStyle = '#2a2f36'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a414a'; for (let y = 0; y * s < h; y++) for (let x = 0; x * s < w; x++) if ((x + y) % 2) c.fillRect(x * s, y * s, s, s); }
+    return;
+  }
+  c.fillStyle = base; c.fillRect(0, 0, w, h);
+  if (st === 'gradient') { const g = c.createLinearGradient(0, 0, w * 0.4, h); g.addColorStop(0, base); g.addColorStop(1, pal.soft); c.fillStyle = g; c.fillRect(0, 0, w, h); return; }
   c.save(); c.globalAlpha = 0.16; c.fillStyle = pal.accent; c.strokeStyle = pal.accent;
   if (st === 'dots') { const step = u * 0.05; for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) { c.beginPath(); c.arc(x, y, u * 0.006, 0, Math.PI * 2); c.fill(); } }
   else if (st === 'grid') { const step = u * 0.08; c.lineWidth = Math.max(1, u * 0.002); c.beginPath(); for (let x = 0; x <= w; x += step) { c.moveTo(x, 0); c.lineTo(x, h); } for (let y = 0; y <= h; y += step) { c.moveTo(0, y); c.lineTo(w, y); } c.stroke(); }
@@ -32,71 +69,101 @@ function paintBg(c: CanvasRenderingContext2D, doc: Doc, pal: ReturnType<typeof p
   c.restore();
 }
 
-export interface Overlay { selected?: string | null; guideX?: boolean; guideY?: boolean; px?: number }
+/** Where a layer's grab handles sit (rotation included), for drawing them and for testing a click against them. */
+export type Handle = 'nw' | 'ne' | 'se' | 'sw' | 'rot';
+export function handlePoints(l: Layer, k: number): { id: Handle; x: number; y: number }[] {
+  const b = layerBox(l); const cx = b.x + b.w / 2, cy = b.y + b.h / 2; const r = ((l.rot || 0) * Math.PI) / 180; const cos = Math.cos(r), sin = Math.sin(r);
+  const loc: [Handle, number, number][] = [['nw', -b.w / 2, -b.h / 2], ['ne', b.w / 2, -b.h / 2], ['se', b.w / 2, b.h / 2], ['sw', -b.w / 2, b.h / 2], ['rot', 0, -b.h / 2 - 34 * k]];
+  return loc.map(([id, x, y]) => ({ id, x: cx + x * cos - y * sin, y: cy + x * sin + y * cos }));
+}
+
+export interface Overlay { selected?: string | null; guideX?: number | null; guideY?: number | null; px?: number; grid?: boolean; stroke?: { pts: number[]; w: number; color: string } | null }
 
 export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: Overlay = {}) {
-  const pal = paletteOf(doc.palette);
-  c.save(); c.clearRect(0, 0, doc.w, doc.h);
-  paintBg(c, doc, pal);
+  const pal = paletteOf(doc.palette); const editor = !!ov.px; const K = Math.max(0.0001, c.getTransform().a); // device pixels per document unit
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, doc.w, doc.h);
+  paintBg(c, doc, pal, editor);
   for (const l of doc.layers) {
     if (l.hidden) continue;
-    c.save(); c.globalAlpha = Math.max(0, Math.min(1, l.opacity));
+    c.save(); c.globalAlpha = Math.max(0, Math.min(1, l.opacity)); if (l.blend && l.blend !== 'source-over') c.globalCompositeOperation = l.blend;
+    const fl = filterOf(l); if (fl !== 'none') c.filter = fl;
     const b = layerBox(l);
     if (l.rot) { c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate((l.rot * Math.PI) / 180); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2)); }
-    const col = colorOf(l.fill, pal);
-    if (l.kind === 'rect') { c.fillStyle = col; roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.fill(); }
-    else if (l.kind === 'ellipse') { c.fillStyle = col; c.beginPath(); c.ellipse(l.x + l.w / 2, l.y + l.h / 2, Math.max(0.5, l.w / 2), Math.max(0.5, l.h / 2), 0, 0, Math.PI * 2); c.fill(); }
-    else if (l.kind === 'icon') {
+    if ((l.flipX || l.flipY) && l.kind !== 'text') { c.translate(b.x + b.w / 2, b.y + b.h / 2); c.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2)); }
+    const m = Math.min(Math.abs(b.w), Math.abs(b.h)) || 1;
+    if (l.shadow && l.kind !== 'text') { c.shadowColor = 'rgba(0,0,0,0.42)'; c.shadowBlur = Math.max(6, m * 0.08) * K; c.shadowOffsetY = Math.max(3, m * 0.035) * K; }
+    const sw = l.strokeW ?? 0; const hasStroke = !!l.stroke && sw > 0;
+    if (l.kind === 'rect' || l.kind === 'ellipse' || l.kind === 'poly') {
+      shapePath(c, l); c.fillStyle = fillFor(c, l, pal, b); c.fill();
+      if (hasStroke) { c.shadowColor = 'transparent'; c.lineWidth = sw; c.lineJoin = 'round'; c.strokeStyle = colorOf(l.stroke!, pal); c.stroke(); }
+    } else if (l.kind === 'icon') {
       const ic = ICONS[l.icon ?? 'star'] ?? ICONS.star; const k = Math.min(l.w, l.h) / 24;
       c.save(); c.translate(l.x + (l.w - 24 * k) / 2, l.y + (l.h - 24 * k) / 2); c.scale(k, k);
       const p = new Path2D(ic.d);
-      if (ic.fill) { c.fillStyle = col; c.fill(p); } else { c.strokeStyle = col; c.lineWidth = 2; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(p); }
+      if (ic.fill) { c.fillStyle = fillFor(c, l, pal, { x: 0, y: 0, w: 24, h: 24 }); c.fill(p); if (hasStroke) { c.shadowColor = 'transparent'; c.strokeStyle = colorOf(l.stroke!, pal); c.lineWidth = sw / k; c.lineJoin = 'round'; c.stroke(p); } }
+      else { c.strokeStyle = fillFor(c, l, pal, { x: 0, y: 0, w: 24, h: 24 }); c.lineWidth = l.strokeW && !l.stroke ? l.strokeW / k : 2; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(p); }
       c.restore();
-    }
-    else if (l.kind === 'image') {
+    } else if (l.kind === 'draw') {
+      const pts = l.pts ?? []; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = Math.max(1, l.strokeW ?? 8); c.strokeStyle = fillFor(c, l, pal, b); c.fillStyle = c.strokeStyle;
+      const P = (i: number) => [l.x + pts[i] * l.w, l.y + pts[i + 1] * l.h];
+      if (pts.length === 2) { const [x, y] = P(0); c.beginPath(); c.arc(x, y, c.lineWidth / 2, 0, Math.PI * 2); c.fill(); }
+      else if (pts.length >= 4) { c.beginPath(); let [x0, y0] = P(0); c.moveTo(x0, y0); for (let i = 2; i < pts.length - 2; i += 2) { const [x1, y1] = P(i), [x2, y2] = P(i + 2); c.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2); } const [xe, ye] = P(pts.length - 2); c.lineTo(xe, ye); c.stroke(); }
+    } else if (l.kind === 'image') {
       const im = l.img ? imgs.get(l.img) : undefined;
       c.save(); roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.clip();
-      if (im && im.naturalWidth) { // cover-fit, centred
-        const s = Math.max(l.w / im.naturalWidth, l.h / im.naturalHeight); const w = im.naturalWidth * s, h = im.naturalHeight * s;
-        c.drawImage(im, l.x + (l.w - w) / 2, l.y + (l.h - h) / 2, w, h);
-      } else if (!ov.px || ov.px > 0) { // a placeholder, only in the editor (export passes px = 0)
-        c.fillStyle = col; c.fillRect(l.x, l.y, l.w, l.h);
-        if (ov.px) { c.fillStyle = pal.ink; c.globalAlpha = 0.5; c.font = `600 ${Math.min(l.w, l.h) * 0.07}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Tap here, then add a photo', l.x + l.w / 2, l.y + l.h / 2); }
+      if (im && im.naturalWidth) { // cover-fit, then zoomed and moved by the person
+        const s = Math.max(l.w / im.naturalWidth, l.h / im.naturalHeight) * Math.max(1, l.imgZoom ?? 1); const w = im.naturalWidth * s, h = im.naturalHeight * s;
+        c.drawImage(im, l.x + (l.w - w) / 2 + (l.imgX ?? 0) * ((w - l.w) / 2), l.y + (l.h - h) / 2 + (l.imgY ?? 0) * ((h - l.h) / 2), w, h);
+      } else if (editor) { // a placeholder, only in the editor
+        c.fillStyle = colorOf(l.fill, pal); c.fillRect(l.x, l.y, l.w, l.h);
+        c.fillStyle = pal.ink; c.globalAlpha = 0.5; c.font = `600 ${Math.min(l.w, l.h) * 0.07}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Tap here, then add a photo', l.x + l.w / 2, l.y + l.h / 2);
       }
       c.restore();
+      if (hasStroke) { c.shadowColor = 'transparent'; roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.lineWidth = sw * 2; c.save(); roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.clip(); c.strokeStyle = colorOf(l.stroke!, pal); c.stroke(); c.restore(); }
     } else if (l.kind === 'text') {
-      c.fillStyle = col; c.font = fontCss(l); c.textBaseline = 'top'; c.textAlign = l.align ?? 'left';
-      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(l.spacing ?? 0) * (l.size ?? 40)}px`;
-      const lines = wrapText(l, measure); const lh = (l.size ?? 40) * (l.lh ?? 1.15); const ax = l.align === 'center' ? l.x + l.w / 2 : l.align === 'right' ? l.x + l.w : l.x;
-      const size = l.size ?? 40;
-      if (l.shadow) { c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = size * 0.18; c.shadowOffsetY = size * 0.06; }
+      const size = l.size ?? 40; c.fillStyle = fillFor(c, l, pal, b); c.font = fontCss(l); c.textBaseline = 'top'; c.textAlign = l.align ?? 'left';
+      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(l.spacing ?? 0) * size}px`;
+      const lines = wrapText(l, measure); const lh = size * (l.lh ?? 1.15); const ax = l.align === 'center' ? l.x + l.w / 2 : l.align === 'right' ? l.x + l.w : l.x;
+      if (l.shadow) { c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = size * 0.18 * K; c.shadowOffsetY = size * 0.06 * K; }
       lines.forEach((ln, i) => {
         const y = l.y + i * lh + ((l.lh ?? 1.15) - 1) * size * 0.25;
-        if (l.outline) { c.save(); c.shadowColor = 'transparent'; c.strokeStyle = pal.bg; c.lineJoin = 'round'; c.lineWidth = size * l.outline * 2; c.strokeText(ln, ax, y); c.restore(); }
+        if (l.outline) { c.save(); c.shadowColor = 'transparent'; c.strokeStyle = l.stroke ? colorOf(l.stroke, pal) : pal.bg; c.lineJoin = 'round'; c.lineWidth = size * l.outline * 2; c.strokeText(ln, ax, y); c.restore(); }
         c.fillText(ln, ax, y);
+        if (l.underline && ln) { const wd = measure(ln, l); const sx = l.align === 'center' ? ax - wd / 2 : l.align === 'right' ? ax - wd : ax; c.shadowColor = 'transparent'; c.fillRect(sx, y + size * 0.97, wd, Math.max(2, size * 0.06)); }
       });
     }
     c.restore();
   }
-  // editor-only overlay
-  if (ov.px) {
-    const k = ov.px; // one screen pixel in document units
-    if (ov.guideX || ov.guideY) { c.save(); c.strokeStyle = '#f0abfc'; c.lineWidth = 1.5 * k; c.setLineDash([6 * k, 5 * k]); c.beginPath(); if (ov.guideX) { c.moveTo(doc.w / 2, 0); c.lineTo(doc.w / 2, doc.h); } if (ov.guideY) { c.moveTo(0, doc.h / 2); c.lineTo(doc.w, doc.h / 2); } c.stroke(); c.restore(); }
+  // editor-only overlay: grid, guides, the stroke being drawn and the selection with its handles
+  if (editor) {
+    const k = ov.px!; // one screen pixel in document units
+    if (ov.grid) { c.save(); c.strokeStyle = 'rgba(120,200,255,0.22)'; c.lineWidth = 1 * k; const step = Math.min(doc.w, doc.h) / 10; c.beginPath(); for (let x = step; x < doc.w; x += step) { c.moveTo(x, 0); c.lineTo(x, doc.h); } for (let y = step; y < doc.h; y += step) { c.moveTo(0, y); c.lineTo(doc.w, y); } c.stroke(); c.restore(); }
+    if (ov.guideX != null || ov.guideY != null) { c.save(); c.strokeStyle = '#f0abfc'; c.lineWidth = 1.5 * k; c.setLineDash([6 * k, 5 * k]); c.beginPath(); if (ov.guideX != null) { c.moveTo(ov.guideX, 0); c.lineTo(ov.guideX, doc.h); } if (ov.guideY != null) { c.moveTo(0, ov.guideY); c.lineTo(doc.w, ov.guideY); } c.stroke(); c.restore(); }
+    if (ov.stroke && ov.stroke.pts.length >= 2) { const s = ov.stroke; c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = s.w; c.strokeStyle = s.color; c.fillStyle = s.color; if (s.pts.length === 2) { c.beginPath(); c.arc(s.pts[0], s.pts[1], s.w / 2, 0, Math.PI * 2); c.fill(); } else { c.beginPath(); c.moveTo(s.pts[0], s.pts[1]); for (let i = 2; i < s.pts.length - 2; i += 2) c.quadraticCurveTo(s.pts[i], s.pts[i + 1], (s.pts[i] + s.pts[i + 2]) / 2, (s.pts[i + 1] + s.pts[i + 3]) / 2); c.lineTo(s.pts[s.pts.length - 2], s.pts[s.pts.length - 1]); c.stroke(); } c.restore(); }
     const sel = doc.layers.find((l) => l.id === ov.selected);
-    if (sel) {
+    if (sel && !sel.hidden) {
       const b = layerBox(sel); c.save();
-      if (sel.rot) { c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate((sel.rot * Math.PI) / 180); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2)); }
-      c.strokeStyle = '#22d3ee'; c.lineWidth = 2 * k; c.strokeRect(b.x, b.y, b.w, b.h);
-      c.fillStyle = '#22d3ee'; c.beginPath(); c.arc(b.x + b.w, b.y + b.h, 9 * k, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = '#04141a'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(b.x + b.w - 3.5 * k, b.y + b.h + 3.5 * k); c.lineTo(b.x + b.w + 3.5 * k, b.y + b.h - 3.5 * k); c.stroke();
+      c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate(((sel.rot || 0) * Math.PI) / 180); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
+      c.strokeStyle = '#22d3ee'; c.lineWidth = 1.5 * k; c.strokeRect(b.x, b.y, b.w, b.h);
+      if (!sel.locked) {
+        c.beginPath(); c.moveTo(b.x + b.w / 2, b.y); c.lineTo(b.x + b.w / 2, b.y - 34 * k); c.stroke();
+        const sq = 5.5 * k; c.fillStyle = '#ffffff'; c.lineWidth = 1.5 * k;
+        for (const [hx, hy] of [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]]) { c.beginPath(); c.rect(hx - sq, hy - sq, sq * 2, sq * 2); c.fill(); c.stroke(); }
+        c.beginPath(); c.arc(b.x + b.w / 2, b.y - 34 * k, 6.5 * k, 0, Math.PI * 2); c.fillStyle = '#22d3ee'; c.fill(); c.strokeStyle = '#04141a'; c.lineWidth = 1.5 * k; c.beginPath(); c.arc(b.x + b.w / 2, b.y - 34 * k, 3 * k, -Math.PI * 0.8, Math.PI * 0.55); c.stroke();
+      }
       c.restore();
     }
   }
   c.restore();
 }
 
-/** Topmost layer under a point (document units), ignoring rotation for simplicity of use. */
-export function hitTest(doc: Doc, x: number, y: number): Layer | null {
-  for (let i = doc.layers.length - 1; i >= 0; i--) { const l = doc.layers[i]; if (l.hidden) continue; const b = layerBox(l); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return l; }
+/** Topmost visible, unlocked layer under a point (document units), turning the point into the layer's own tilted frame first. */
+export function hitTest(doc: Doc, x: number, y: number, includeLocked = false): Layer | null {
+  for (let i = doc.layers.length - 1; i >= 0; i--) {
+    const l = doc.layers[i]; if (l.hidden || (l.locked && !includeLocked)) continue; const b = layerBox(l);
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2; const r = (-(l.rot || 0) * Math.PI) / 180; const dx = x - cx, dy = y - cy;
+    const lx = cx + dx * Math.cos(r) - dy * Math.sin(r), ly = cy + dx * Math.sin(r) + dy * Math.cos(r);
+    if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) return l;
+  }
   return null;
 }
