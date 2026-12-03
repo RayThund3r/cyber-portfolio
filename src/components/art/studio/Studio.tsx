@@ -8,7 +8,7 @@ import Icon from '@/components/ui/Icon';
 import { ask } from '@/lib/dialog';
 import { deleteFile, duplicateFile, listFiles, loadFile, migrateLegacy, newFileId, parseProject, renameFile, saveFile, type FileMeta } from '@/lib/studioFiles';
 import {
-  BG_STYLES, BLENDS, FONTS, FONT_CATS, FORMATS, ICONS, LOOKS, PALETTES, applyFix, blankDoc, coach, colorOf, formatOf, newId, paletteOf, startDoc,
+  BG_STYLES, BLENDS, FONTS, FONT_CATS, FORMATS, ICONS, LOOKS, PALETTES, applyFix, blankDoc, coach, colorOf, fontOf, formatOf, newId, paletteOf, startDoc,
   type Doc, type FontCat, type FontKey, type Layer, type Paint, type Role, type Tip,
 } from '@/lib/designStudio/model';
 import { drawDoc, ensureFonts, handlePoints, hitTest, layerBox, measure, type Handle, type Imgs } from './draw';

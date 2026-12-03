@@ -509,3 +509,4 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Assistant: new navigation phrases (/files, /software), site-map entries, three fact entries (studio, My files, software store, reviews) and changelog items.
 - tests/build-server.mjs now also transpiles components/art/studio; tests/market.test.cjs covers fonts, project import, tilted hit-testing and handles.
 - Not run through `next build`. Browser-tested only in a Playwright harness (desktop 2x and phone 3x). Google Fonts need internet from the visitor; the first fonts load a moment after picking.
+- Fix: Studio.tsx was missing the `fontOf` import (Vercel type-check error at line 491); added.
