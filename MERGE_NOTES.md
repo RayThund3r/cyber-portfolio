@@ -525,3 +525,9 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - `utils/chatEngine/coop.ts` (new) + `chatBus` snapshot: tic-tac-toe and connect four publish their board; the assistant can hint, say who is ahead, or play the move for you (via the `game` bus target).
 - Tests: `tests/jarvis.test.cjs` (registered in run-all). Assistant knowledge, changelog updated.
 - Not run through `next build`; Studio.tsx, Editor.tsx and the two game components are only syntax-checked. Not tested on real phones.
+
+## Round 67 - the assistant knows where it is
+- New `utils/chatEngine/pageGuide.ts` + `lib/jarvis/screen.ts`: hand-written guides for the studio, builder, games and files pages (plus short ones for the rest). "What am I looking at?", "what can I do here?", "how do I export / add a photo / change the font?" are answered from the page's own guide plus live facts the studio and builder publish (open design, words on it, selected item; site name and sections). Honest about limits (no background removal, RGB not CMYK).
+- The language-model prompt now carries the current page and its facts, so on-device or cloud AI no longer guesses what "this" is.
+- Fixes found by a question battery: "open the design studio" and "teach me graphic design" no longer start a new design; "take me to the studio" navigates; capabilities list updated; "what games can you play with me" opens the duel menu; "add text X", "add my phone number X", "delete everything" work in the studio; the bus no longer leaves a 25 s timer behind.
+- Tests extended in `tests/jarvis.test.cjs`. Not run through `next build`.

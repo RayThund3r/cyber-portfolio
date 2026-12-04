@@ -25,9 +25,11 @@ interface BuildArgs {
   files?: FileInsight[];
   /** how much file text to include and whether to mask sensitive values (cloud models get more than the small on-device one) */
   fileOpts?: FileCtxOpts;
+  /** The page the visitor is on and what it shows, so "what is this?" is never guessed. */
+  pageContext?: string;
 }
 
-export function buildMessages({ input, mode, memory, hits, webContext, files, fileOpts }: BuildArgs): ChatMsg[] {
+export function buildMessages({ input, mode, memory, hits, webContext, files, fileOpts, pageContext }: BuildArgs): ChatMsg[] {
   const name = memory.userContext?.name as string | undefined;
 
   const style =
@@ -55,6 +57,7 @@ export function buildMessages({ input, mode, memory, hits, webContext, files, fi
     name ? `The user's name is ${name}.` : '',
     facts ? `SITE FACTS (trust these):\n${facts}` : '',
     siteMapFacts(),
+    pageContext ? `CURRENT PAGE (what the visitor is looking at right now; "this", "here" and "it" refer to it):\n${pageContext}` : '',
     ownerFacts ? `OWNER FACTS (set by the owner, trust these over anything else and quote them as written):\n${ownerFacts}` : '',
     files && files.length ? fileContextForPrompt(files, { query: input, ...fileOpts }) : '',
     webContext ? `WEB CONTEXT (may be imperfect, use only if relevant):\n${webContext.title}: ${truncate(webContext.extract, 700)}` : '',

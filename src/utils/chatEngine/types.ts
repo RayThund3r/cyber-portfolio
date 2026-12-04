@@ -155,6 +155,8 @@ export interface EngineOptions {
   game?: import('@/lib/chatBus').GameContext | null;
   /** The live board of tic-tac-toe / connect four, when one is open (lets the assistant coach or play a move). */
   gameSnap?: import('@/lib/chatBus').GameSnap | null;
+  /** What the current page says is on screen (the open design, the site being edited). */
+  screen?: import('@/lib/jarvis/screen').ScreenInfo | null;
   /** Owner-added web games (from /api/games) so "what games are there?" can mention them. */
   extGames?: Array<{ title: string; description?: string }>;
   /** The owner's world-events settings (Admin → Events), so the assistant knows about custom events. */

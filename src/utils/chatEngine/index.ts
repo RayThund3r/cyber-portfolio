@@ -30,6 +30,8 @@ import { evaluateInputSafety } from './evaluator';
 import { detectMultiCommand, detectSiteCommand } from './siteCommands';
 import { planJarvis } from './jarvis';
 import { tryCoop } from './coop';
+import { guideFor, tryPageGuide } from './pageGuide';
+import { getScreen } from '@/lib/jarvis/screen';
 import { getGameSnap } from '@/lib/chatBus';
 import { duelIntent, duelMenu, readDuel, startDuel, stepDuel, type DuelResult } from './duel';
 import { detectNavigation, navReply } from './navigation';
@@ -307,6 +309,10 @@ async function route(
   //    services", "book a repair", "go amber"). Deterministic and decided ONLY from what the
   //    visitor typed — language-model output can never trigger one. -------------------------
   // 3c-1. Questions about this website itself: exact facts, decided before general advice or an AI model can guess.
+  // 3c-0. "What am I looking at?", "what can I do here?", "how do I export?": answered from the guide of the page the visitor is on,
+  //        plus live facts the page publishes (the open design, the site being edited), never guessed by a language model.
+  const pg = tryPageGuide(raw, { pathname: options.pathname, screen: options.screen ?? getScreen() });
+  if (pg) return finish(memory, raw, pg.reply, 'knowledge', { topic: 'PORTFOLIO', matchedEntryId: pg.id, suggestions: pg.suggestions });
   const selfQ = trySelfQuestion(raw, { pathname: options.pathname, memory });
   if (selfQ) return finish(memory, raw, mode === 'EXPERT' ? selfQ.expert : selfQ.human, 'knowledge', { topic: 'PORTFOLIO', matchedEntryId: selfQ.id, suggestions: selfQ.suggestions });
 
@@ -578,7 +584,9 @@ async function route(
     // The small on-device model gets a short excerpt; a hosted model gets the relevant parts of up to ~10k characters, with
     // card numbers / passwords / API keys / ID numbers masked first because that text leaves the visitor's browser.
     const fileOpts = isLocalLLMReady() ? { budget: 2500 } : { budget: 10_000, redact: true };
-    const messages = buildMessages({ input: raw, mode, memory, hits, webContext, files, fileOpts });
+    const pgd = guideFor(options.pathname); const scr = options.screen ?? getScreen();
+    const pageContext = pgd ? `${pgd.name} page: ${pgd.summary}${scr && scr.page === pgd.id ? '\n' + scr.facts.join('\n') : ''}`.slice(0, 900) : undefined;
+    const messages = buildMessages({ input: raw, mode, memory, hits, webContext, files, fileOpts, pageContext });
     let partial = '';
     const onToken = (t: string) => {
       partial = t;

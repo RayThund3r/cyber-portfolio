@@ -38,7 +38,9 @@ export function sendJarvis(t: JarvisTarget, actions: JarvisAction[]): Promise<st
   const s = st(); const out: string[] = [];
   const all = actions.slice(0, 40).map((a) => new Promise<void>((res) => { (s.queue[t] ??= []).push({ a, done: (r) => { if (typeof r === 'string' && r) out.push(r); res(); } }); }));
   void drain(t);
-  return Promise.race([Promise.all(all).then(() => out), sleep(25000).then(() => out)]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = new Promise<string[]>((res) => { timer = setTimeout(() => res(out), 25000); });
+  return Promise.race([Promise.all(all).then(() => out), giveUp]).finally(() => clearTimeout(timer));
 }
 
 export const jarvisReady = (t: JarvisTarget) => !!st().handlers[t];

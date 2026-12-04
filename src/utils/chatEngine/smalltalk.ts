@@ -244,10 +244,10 @@ const RULES: Rule[] = [
     id: 'capabilities',
     test: /\b(what can you do|how can you help|what do you do|what do you offer|can you help( me)?|help me|need help)\b|^help$/,
     human: () => [
-      "Here's what I can do:\n- **Diagnose** phone and PC problems and tell you what's likely wrong\n- **Explain** design, branding and web options\n- **Answer** general questions and look things up\n- **Take you** to the projects or contact section\n\nWhat do you need?",
+      "Here's what I can do:\n- **Diagnose** phone and PC problems and tell you what's likely wrong\n- **Explain** design, branding and web options\n- **Answer** general questions and look things up\n- **Take you** to any page, or **do it for you**: make a poster in the design studio, edit your website in the builder, build a starter site\n- **Play** tic-tac-toe, connect four, rock paper scissors, hangman and more against you right here, and coach you on the games page\n- **Explain** whatever page you are on (just ask \"what am I looking at?\")\n\nWhat do you need?",
     ],
     expert: ['AVAILABLE_MODULES: [1. Hardware Repair Diagnostics] [2. UI/UX & Graphic Design] [3. Web Architecture] [4. Embroidery & Print Formatting] [5. General Q&A]. Type any query.'],
-    suggestions: ['My device is not working', 'I need a logo', 'Show me your projects'],
+    suggestions: ['Make me a sale poster', 'Play tic tac toe against you', 'What am I looking at?'],
   },
   {
     id: 'compliment',

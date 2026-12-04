@@ -14,6 +14,7 @@ import {
 import { drawDoc, ensureFonts, handlePoints, hitTest, layerBox, measure, MASKS, type Handle, type Imgs } from './draw';
 import { docToSvg, jpegToPdf } from '@/lib/designStudio/svg';
 import { registerJarvis, type JarvisAction } from '@/lib/jarvis/bus';
+import { publishScreen } from '@/lib/jarvis/screen';
 
 type Tab = 'looks' | 'add' | 'edit' | 'layers' | 'colours' | 'coach' | 'learn';
 const safe = <T,>(f: () => T, d: T): T => { try { return f(); } catch { return d; } };
@@ -401,6 +402,21 @@ export default function Studio() {
   const jarvisRef = useRef(jarvisRun); jarvisRef.current = jarvisRun;
   const downloadRef = useRef(download); downloadRef.current = download;
   useEffect(() => registerJarvis('studio', (a) => jarvisRef.current(a)), []);
+  // Tell the assistant what is on screen, so "what am I looking at?" is answered about THIS design.
+  useEffect(() => {
+    if (stage !== 'edit' || !doc) { publishScreen({ page: 'studio', facts: [stage === 'format' ? 'You are choosing a size for a new design (or opening one of your saved designs).' : 'You are choosing a starting look for your design.'] }); return; }
+    const texts = doc.layers.filter((l) => l.kind === 'text' && l.text).map((l) => `"${String(l.text).replace(/\s+/g, ' ').slice(0, 40)}"`);
+    const kinds = (k: string) => doc.layers.filter((l) => l.kind === k).length;
+    const bits = [`${kinds('text')} text`, `${kinds('image')} photo`, `${kinds('rect') + kinds('ellipse') + kinds('poly')} shape`, `${kinds('icon')} icon`, `${kinds('draw')} drawing`].filter((b) => !b.startsWith('0 '));
+    const f = FORMATS.find((x) => x.id === doc.formatId);
+    publishScreen({ page: 'studio', facts: [
+      `Your design "${doc.title}" is a ${f?.name ?? 'custom'} (${Math.round(doc.w)} x ${Math.round(doc.h)}) with ${doc.layers.length} item${doc.layers.length === 1 ? '' : 's'}${bits.length ? ': ' + bits.join(', ') : ''}.`,
+      ...(texts.length ? [`Words on it: ${texts.slice(0, 5).join(', ')}.`] : []),
+      `Colours: ${doc.palette} palette${doc.transparent ? ', transparent background' : ''}.`,
+      layer ? `Selected: ${layer.kind === 'text' ? 'the text "' + String(layer.text || '').slice(0, 30) + '"' : 'a ' + layer.kind}.` : 'Nothing is selected: tap an item to edit it.',
+    ] });
+  }, [stage, doc, layer]);
+  useEffect(() => () => publishScreen(null), []);
 
   if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 

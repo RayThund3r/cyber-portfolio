@@ -34,7 +34,7 @@ const ROUTES: Route[] = [
   { path: '/contact?type=repair', label: 'Repair booking', phrases: ['book a repair', 'book repair', 'repair booking', 'book an appointment', 'book appointment', 'book a visit', 'schedule a repair', 'repair appointment', 'booking', 'appointment'], hint: 'Pick a date and time slot on the form if you want to bring your device in.' },
   { path: '/contact?type=design', label: 'Design / web request', phrases: ['design request', 'design inquiry', 'design enquiry', 'request a design', 'request a website', 'start a project', 'hire you', 'hire'] },
   { path: '/art', label: 'Art gallery', phrases: ['art', 'art gallery', 'art page', 'artwork', 'artworks', 'design gallery', 'poster gallery', 'my designs', 'your designs', 'your art'] },
-  { path: '/art/studio', label: 'Design studio', phrases: ['design studio', 'art studio', 'design tool', 'make a poster', 'make a flyer', 'make my own design', 'free design tool', 'poster maker', 'flyer maker', 'logo maker', 'canva'] },
+  { path: '/art/studio', label: 'Design studio', phrases: ['design studio', 'art studio', 'studio', 'the studio', 'design tool', 'make a poster', 'make a flyer', 'make my own design', 'free design tool', 'poster maker', 'flyer maker', 'logo maker', 'canva'] },
   { path: '/services#recent-work', label: 'Recent work', phrases: ['recent work', 'before and after', 'before after', 'repair photos', 'repair examples'] },
   { path: '/remote', label: 'Remote support', phrases: ['remote support', 'remote help', 'remote repair', 'remote fix', 'remote page', 'online support'] },
   { path: '/games', label: 'Games', phrases: ['games', 'game page', 'games page', 'arcade', 'brain games'] },

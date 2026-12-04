@@ -28,6 +28,12 @@ const LOOK_WORDS: [RegExp, string][] = [
 const SHAPES: [RegExp, string][] = [[/\bstars?\b/, 'star'], [/\b(burst|starburst|sticker)\b/, 'burst'], [/\b(circle|round shape|dot)\b/, 'ellipse'], [/\b(rounded (square|box|rectangle)|rounded)\b/, 'round'], [/\b(square|box|rectangle|block)\b/, 'rect'], [/\btriangle\b/, 'triangle'], [/\bhexagon\b/, 'hexagon'], [/\bpentagon\b/, 'pentagon'], [/\bdiamond\b/, 'diamond'], [/\b(line|divider|rule)\b/, 'line'], [/\b(button|pill)\b/, 'pill']];
 const ICON_ALIASES: Record<string, string> = { telephone: 'phone', call: 'phone', mobile: 'mobile', phone: 'phone', email: 'mail', envelope: 'mail', location: 'pin', map: 'pin', love: 'heart', like: 'thumb', flash: 'bolt', lightning: 'bolt', money: 'tag', discount: 'percent', house: 'home', web: 'globe', internet: 'globe', time: 'clock', gift: 'gift', trophy: 'trophy', crown: 'crown', fire: 'fire', rocket: 'rocket', tool: 'wrench', spanner: 'wrench', computer: 'laptop' };
 
+/** "add text Grand Opening", "add my phone number 0752225156 as text", "write: Open daily 8am". */
+const unquotedText = (c: string): string | null => {
+  const m = c.match(/\b(?:add|put|insert|write|type|include)\s+(?:in\s+)?(?:a\s+|the\s+|some\s+)?(?:text|words?|headline|title|caption|line|label)\s*(?:saying|that says|which says|reading|of|:|-)?\s+(.{2,100}?)\s*$/i)
+    || c.match(/\b(?:add|put|insert|write|type|include)\s+(?:my\s+|our\s+|the\s+)?((?:phone|whatsapp|mobile|contact)\s+(?:number\s+)?[+()\d][\d +()-]{5,20}|e-?mail\s+\S+@\S+|(?:address|location)\s+.{3,60}?|website\s+\S+\.\S+)\s*(?:as\s+(?:a\s+)?text|on it|to it)?\s*$/i);
+  if (!m) return null; const t = m[1].replace(/\s+as\s+(?:a\s+)?text$/i, '').replace(/^(?:phone|whatsapp|mobile|contact)\s+(?:number\s+)?/i, '').trim(); return t.length >= 2 ? t : null;
+};
 const unq = (s: string) => s.replace(/^["“'‘]+|["”'’]+$/g, '').trim();
 const quoted = (raw: string): string | null => { const m = raw.match(/["“]([^"”]{1,120})["”]/) || raw.match(/(?:^|[\s(])'([^']{2,120})'(?=$|[\s.,!?)])/) || raw.match(/\b(?:saying|that says|says|reads|with the words|with text|text|titled|called|named|:)\s+(.{2,100}?)\s*$/i); return m ? unq(m[1]) : null; };
 const fontIn = (q: string): string | null => {
@@ -56,10 +62,10 @@ function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
 
   if (/\b(delete|remove|get rid of|trash)\b.*\b(it|this|that|selected|selection|layer|item|element)\b|^(delete|remove)$/.test(q) && !/\bbackground\b/.test(q)) return [{ a: { do: 'delete' }, say: 'deleted the selected item' }];
   if (/\b(duplicate|copy|clone)\b.*\b(it|this|that|selected|layer|item|element)?\b/.test(q) && /^(duplicate|copy|clone|make a copy)/.test(q)) return [{ a: { do: 'duplicate' }, say: 'duplicated it' }];
-  if (/\b(clear|empty|wipe)\b.*\b(canvas|design|everything|all)\b/.test(q)) return [{ a: { do: 'clear' }, say: 'cleared the canvas (undo brings it back)' }];
+  if (/\b(clear|empty|wipe|delete|remove|erase|start over|reset)\b.*\b(canvas|design|everything|all of it|the lot|the whole (design|thing))\b|^start over$/.test(q)) return [{ a: { do: 'clear' }, say: 'cleared the canvas (undo brings it back)' }];
 
   // Starting a design: "make a poster", "create a sale flyer for my salon", "design a logo"
-  if (/\b(make|create|design|start|build|prepare|whip up|generate|draft)\b/.test(q) && /\b(a|an|me|my|new|some|the)\b/.test(q) && !/\b(website|web ?site|webpage|landing page|app)\b/.test(q)) {
+  if (/^(?:(?:please|pls|jarvis|hey|ok|okay|just|now|then|also|can you|could you|would you|will you|i want you to|i need you to|i want to|i wanna|i need to|i'd like to|id like to|let's|lets|go ahead and)[\s,]+)*(?:make|create|design|start|build|prepare|whip up|generate|draft)\b/.test(q) && /\b(a|an|me|my|new|some|the)\b/.test(q) && !/\b(website|web ?site|webpage|landing page|app)\b/.test(q)) {
     const f = formatOf(q), l = lookOf(q);
     if (f || (l && STUDIO_NOUN.test(q)) || /\b(design|artwork)\b/.test(q)) {
       push({ do: 'new', format: f || 'post', look: l || 'clean' }, `started a ${FORMATS.find((x) => x.id === (f || 'post'))?.name?.toLowerCase() || 'design'}${l ? ` with the ${LOOKS.find((x) => x.id === l)?.name?.toLowerCase()} look` : ''}`);
@@ -79,7 +85,7 @@ function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
 
   const ad = /\b(add|put|insert|place|write|type|include|drop)\b/.test(q);
   if (ad && /\b(text|words?|headline|title|heading|caption|label|line|slogan|tagline|note)\b|\bwrite\b/.test(q)) {
-    const t = quoted(raw);
+    const t = quoted(raw) || unquotedText(c);
     if (t) { const big = /\b(headline|title|heading|big|large)\b/.test(q); push({ do: 'text', text: t, size: big ? 'big' : /\b(small|tiny|caption|fine print)\b/.test(q) ? 'small' : 'mid' }, `added the words "${t}"`); return out; }
   }
   if (ad && /\b(icon|symbol|emoji)\b|\b(add|put)\s+(?:a|an)\s+(\w+)\s+icon\b/.test(q)) {
@@ -137,6 +143,8 @@ export function planStudio(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null 
   if (!q || q.length > 400 || QUESTION.test(q) || /\?\s*$/.test(q) && !/^(can|could|will|would) you\b/.test(q)) return null;
   const onStudio = (ctx.pathname || '').startsWith('/art/studio');
   if (!EDIT_VERB.test(q)) return null;
+  if (/\b(teach|learn|lesson|lessons|course|tutorial|study|explain|guide me|tips?|advice|ideas?|inspiration|examples?|what is|difference between)\b/.test(q)) return null; // asking to be taught, not asking for a design
+  if (/^(?:please |pls |can you |could you |hey |ok )*(open|go to|goto|take me|bring me|show me|visit|navigate|launch)\b/.test(q) && !/\b(and|then)\b.*\b(add|make|change|export|set)\b/.test(q)) return null; // that is navigation
   if (!onStudio && !STUDIO_NOUN.test(q)) return null;
   if (/\b(website|web ?site|webpage|landing page|online (shop|store))\b/.test(q) && !onStudio) return null; // that is the site-builder conversation
   const stripped = raw.replace(/^(?:hey|hi|ok|okay|please|pls|jarvis|can you|could you|would you|will you|i want you to|i need you to|i want to|i'd like to|id like to|let's|lets)[\s,]+/i, '').replace(/^(?:please|pls)\s+/i, '');

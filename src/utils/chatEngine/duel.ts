@@ -36,7 +36,9 @@ export interface DuelIntent { game: DuelGame | null; level: Level | null; menu: 
 /** Starts a duel only when the visitor clearly wants to play AGAINST the assistant. "Play chess" alone still opens the games page. */
 export function duelIntent(raw: string): DuelIntent | null {
   const q = raw.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
-  if (!q || q.length > 160 || QUESTION.test(q)) return null;
+  if (!q || q.length > 160) return null;
+  if (/\b(what|which) (games?|can we play|can you play)\b.*\b(with me|against me|you and me|we play|you play)\b|\bwhat can (we|you) play\b/.test(q) && !/\b(site|website|games? page|do you have|are there)\b/.test(q)) return { game: null, level: null, menu: true };
+  if (QUESTION.test(q)) return null;
   const game = gameIn(q); const level = levelIn(q);
   if (game === 'think') return { game, level, menu: false };
   if (!PLAY.test(q) && !/^(rock|paper|scissors)\b/.test(q)) return null;

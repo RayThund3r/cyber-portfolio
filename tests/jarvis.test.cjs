@@ -1,5 +1,6 @@
 const H = require('./server-setup.cjs');
 let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' ' + x : '')); if (!c) fail++; };
+global.fetch = async () => { throw new Error('offline'); };
 (async () => {
   const J = H.req('utils/chatEngine/jarvis'), D = H.req('utils/chatEngine/duel'), K = H.req('utils/chatEngine/coop'), B = H.req('lib/jarvis/bus'), T = H.req('lib/games/tictactoe');
   const plan = (s, p) => J.planJarvis(s, { pathname: p });
@@ -71,7 +72,7 @@ let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ')
   // ---- engine integration: a duel run through the real pipeline
   const E = H.req('utils/chatEngine/index'); const mem0 = { interactionCount: 0, lastTopic: 'GREETINGS', userContext: {}, conversationHistory: [] };
   const r1 = await E.processChatQuery('play tic tac toe against you', 'HUMAN', mem0, {}); ok('engine starts a duel', r1.reply.includes('Tic-tac-toe') && r1.updatedMemory.userContext.duel?.game === 'ttt');
-  const r2 = await E.processChatQuery('5', 'HUMAN', r1.updatedMemory, {}); ok('engine plays the move', r2.reply.includes('```') && (r2.updatedMemory.userContext.duel || r2.updatedMemory.userContext.duelScore));
+  const free1 = r1.updatedMemory.userContext.duel.data.b.findIndex((v) => !v) + 1; const r2 = await E.processChatQuery(String(free1), 'HUMAN', r1.updatedMemory, {}); ok('engine plays the move', r2.reply.includes('```') && (r2.updatedMemory.userContext.duel || r2.updatedMemory.userContext.duelScore));
   const r3 = await E.processChatQuery('play chess', 'HUMAN', mem0, {}); ok('engine still opens chess page', r3.command && r3.command.type === 'navigate' || (r3.command && r3.command.type !== 'jarvis'));
   const r4 = await E.processChatQuery('make me a sale poster in gold and export it as pdf', 'HUMAN', mem0, { pathname: '/' }); ok('engine returns a studio command', r4.command && r4.command.type === 'jarvis' && r4.command.target === 'studio' && r4.command.path === '/art/studio');
   const r5 = await E.processChatQuery('how do i make a poster', 'HUMAN', mem0, {}); ok('how-to questions are not actions', !r5.command || r5.command.type !== 'jarvis');
@@ -86,5 +87,20 @@ let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ')
   const c4h = K.tryCoop('best move?', c4s); ok('connect four coach answers with a column', c4h && /column [1-7]/.test(c4h.reply));
   ok('rules questions are not hints', K.tryCoop('how do i play tic tac toe', snap) === null);
 
+
+  // ---- page guide: answers about the page the visitor is on
+  const PG = H.req('utils/chatEngine/pageGuide'); const g = (q, p, screen) => PG.tryPageGuide(q, { pathname: p, screen });
+  ok('"what m i looking at" on the studio is answered about the studio', /Design studio/.test(g('what m i looking at', '/art/studio').reply));
+  ok('live facts from the page are included', g('what am i looking at', '/art/studio', { page: 'studio', facts: ['Your design "Big sale" is a Story'], ts: Date.now() }).reply.includes('Big sale'));
+  ok('stale facts from another page are ignored', !g('what am i looking at', '/games', { page: 'studio', facts: ['Your design "X"'], ts: Date.now() }).reply.includes('Your design'));
+  ok('how-to answers per page', /Export/.test(g('how do i export my design', '/art/studio').reply) && /Add/.test(g('how do i add a section', '/builder/edit').reply) && /hint/i.test(g('give me a hint', '/games').reply));
+  ok('honest about what the studio cannot do', /cannot cut/.test(g('how do i remove the background', '/art/studio').reply));
+  ok('unrelated questions are left to other handlers', g('how much does a website cost', '/art/studio') === null && g('my phone is slow', '/art/studio') === null && g('how do i play chess', '/games') === null && g('what is the capital of france', '/') === null);
+  ok('help on home still gives the capabilities list', g('help', '/') === null);
+  ok('pages without a guide are skipped', g('what is this', '/admin') === null);
+  ok('navigation phrases are not design requests', plan('open the design studio') === null && plan('can you teach me graphic design') === null && plan('what is a poster') === null);
+  const E2 = H.req('utils/chatEngine/index'); const m0 = { interactionCount: 0, lastTopic: 'GREETINGS', userContext: {}, conversationHistory: [] };
+  const e1 = await E2.processChatQuery('what m i looking at', 'HUMAN', m0, { pathname: '/art/studio', screen: { page: 'studio', facts: ['Your design "Big sale" is a Story'], ts: Date.now() } }); ok('engine answers from the page, not a guess', e1.source !== 'local-ai' && e1.reply.includes('Big sale'));
+  const e2 = await E2.processChatQuery('take me to the studio', 'HUMAN', m0, { pathname: '/' }); ok('"take me to the studio" navigates', e2.command && e2.command.type === 'navigate' && e2.command.path === '/art/studio');
   console.log(fail ? 'SOMETHING FAILED' : 'jarvis ok'); process.exitCode = fail ? 1 : 0;
 })();

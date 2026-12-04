@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { SECTION_DEFS, newSection, type SectionType, type SiteConfig } from '@/lib/builder/schema';
 import { applyOps, localAssistant } from '@/lib/builder/ops';
 import { registerJarvis } from '@/lib/jarvis/bus';
+import { publishScreen } from '@/lib/jarvis/screen';
 import { readinessWarnings } from '@/lib/builder/readiness';
 import ProContent from './ProContent';
 import { frameReducer, initialFrames } from '@/lib/builder/frames';
@@ -324,6 +325,18 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
 
   const api: EditorApi = { cfg: cfg as SiteConfig, assets, locked, isProject, projectId: id, projectKey: keyStr, sel, select, edit, undo, redo, ctx, ops, upload, removeAsset, errors, clearErrors: () => setErrors([]) };
   const apiRef = useRef(api); apiRef.current = api;
+
+  // Tell the assistant what is on screen, so "what am I looking at?" is answered about THIS website.
+  useEffect(() => {
+    if (!cfg) return;
+    const body = (cfg.sections || []).filter((x) => x.type !== 'navbar' && x.type !== 'footer');
+    publishScreen({ page: 'builder', facts: [
+      `You are editing the website "${cfg.brand?.name || 'Untitled'}" (${cfg.kind === 'pro' ? 'an app-style site with shop, booking or quotes' : 'a section-based site'}).`,
+      `Its ${body.length} section${body.length === 1 ? '' : 's'}: ${body.map((x) => SECTION_DEFS[x.type]?.label || x.type).slice(0, 12).join(', ') || 'none yet'}.`,
+      `Theme: ${cfg.theme?.mode || 'light'} mode.`,
+    ] });
+  }, [cfg]);
+  useEffect(() => () => publishScreen(null), []);
 
   // The chat assistant can edit this site: it hands over the visitor's words and this applies them through the same validated
   // operations as the built-in AI panel (nothing the assistant says can bypass the sanitiser in applyOps).
