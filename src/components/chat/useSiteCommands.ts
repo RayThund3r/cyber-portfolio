@@ -12,6 +12,8 @@ import { useTheme } from '@/context/ThemeContext';
 import { SiteCommand } from '@/utils/chatEngine/types';
 import { contactUrl, portfolioUrl } from '@/lib/siteUrls';
 import { runInTerminal } from '@/lib/terminalBus';
+import { sendJarvis } from '@/lib/jarvis/bus';
+import { chatSay } from '@/lib/chatBus';
 
 /** Sections render after a route change, so wait (briefly) for the element before scrolling. */
 function scrollToIdWhenReady(id: string, tries = 30, firstDelay = 0) {
@@ -100,6 +102,13 @@ export function useSiteCommands() {
             window.setTimeout(() => runInTerminal(c), pathname === '/' ? 500 : 900);
           }
           return true;
+
+        case 'jarvis': {
+          // Open the builder first when the visitor is elsewhere; the actions wait in the bus until it has mounted.
+          if (pathname !== cmd.path) router.push(cmd.path);
+          void sendJarvis(cmd.target, cmd.actions).then((notes) => { if (notes.length) chatSay(notes.join(' ')); });
+          return true;
+        }
 
         case 'close-chat':
           return false; // handled by the widget itself

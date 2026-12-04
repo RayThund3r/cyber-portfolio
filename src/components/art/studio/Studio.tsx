@@ -11,7 +11,9 @@ import {
   BG_STYLES, BLENDS, FONTS, FONT_CATS, FORMATS, ICONS, LOOKS, PALETTES, applyFix, blankDoc, coach, colorOf, fontOf, formatOf, newId, paletteOf, startDoc,
   type Doc, type FontCat, type FontKey, type Layer, type Paint, type Role, type Tip,
 } from '@/lib/designStudio/model';
-import { drawDoc, ensureFonts, handlePoints, hitTest, layerBox, measure, type Handle, type Imgs } from './draw';
+import { drawDoc, ensureFonts, handlePoints, hitTest, layerBox, measure, MASKS, type Handle, type Imgs } from './draw';
+import { docToSvg, jpegToPdf } from '@/lib/designStudio/svg';
+import { registerJarvis, type JarvisAction } from '@/lib/jarvis/bus';
 
 type Tab = 'looks' | 'add' | 'edit' | 'layers' | 'colours' | 'coach' | 'learn';
 const safe = <T,>(f: () => T, d: T): T => { try { return f(); } catch { return d; } };
@@ -54,13 +56,18 @@ export default function Studio() {
   const cv = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  type Drag = { mode: 'move'; id: string; sx: number; sy: number; ox: number; oy: number } | { mode: 'size'; id: string; h: Handle; l0: Layer; b0: { x: number; y: number; w: number; h: number } } | { mode: 'rot'; id: string } | { mode: 'brush' };
+  type Drag = { mode: 'move'; id: string; sx: number; sy: number; ox: number; oy: number; others: { id: string; ox: number; oy: number }[] } | { mode: 'marquee'; add: boolean } | { mode: 'size'; id: string; h: Handle; l0: Layer; b0: { x: number; y: number; w: number; h: number } } | { mode: 'rot'; id: string } | { mode: 'brush' };
   const drag = useRef<Drag | null>(null);
   const guides = useRef<{ x: number | null; y: number | null }>({ x: null, y: null });
   const toast = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  const [tool, setTool] = useState<'select' | 'brush'>('select');
+  const [tool, setTool] = useState<'select' | 'brush' | 'pen'>('select');
+  const [extra, setExtra] = useState<string[]>([]);
+  const marquee = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const penRef = useRef<number[]>([]);
+  const [penN, setPenN] = useState(0);
+  const [brand, setBrand] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('studio_brand') || '[]'); } catch { return []; } });
   const [brush, setBrush] = useState({ size: 0.012, paint: { role: 'accent' } as Paint });
   const [showGrid, setShowGrid] = useState(false);
   const [fontCat, setFontCat] = useState<FontCat>('basic');
@@ -68,7 +75,7 @@ export default function Studio() {
   const strokeRef = useRef<{ pts: number[] } | null>(null);
   const [fit, setFit] = useState(0);
   const [menu, setMenu] = useState(false);
-  const [exp, setExp] = useState<{ type: 'png' | 'jpeg'; scale: 1 | 2 }>({ type: 'png', scale: 1 });
+  const [exp, setExp] = useState<{ type: 'png' | 'jpeg' | 'svg' | 'pdf'; scale: 1 | 2 }>({ type: 'png', scale: 1 });
 
   const say = (m: string) => { setNote(m); if (toast.current) clearTimeout(toast.current); toast.current = setTimeout(() => setNote(''), 2600); };
 
@@ -127,8 +134,8 @@ export default function Studio() {
     px.current = r.width ? d.w / r.width : 1;
     x.setTransform(bw / d.w, 0, 0, bw / d.w, 0, 0);
     const sp = strokeRef.current; const pc = colorOf(brush.paint, paletteOf(d.palette));
-    drawDoc(x, d, imgs.current, { selected: sel, guideX: guides.current.x, guideY: guides.current.y, px: px.current, grid: showGrid, stroke: sp ? { pts: sp.pts, w: Math.max(2, Math.min(d.w, d.h) * brush.size), color: pc } : null });
-  }, [sel, showGrid, brush]);
+    drawDoc(x, d, imgs.current, { selected: sel, extra, marquee: marquee.current, pen: penRef.current.length ? { pts: penRef.current, closing: false } : null, guideX: guides.current.x, guideY: guides.current.y, px: px.current, grid: showGrid, stroke: sp ? { pts: sp.pts, w: Math.max(2, Math.min(d.w, d.h) * brush.size), color: pc } : null });
+  }, [sel, extra, showGrid, brush]);
   useEffect(() => { paint(); }, [paint, doc, stage, fit, zoom]);
   useEffect(() => { const f = () => paint(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [paint]);
   // web fonts load on demand; once they arrive the text is measured and painted again with the real letters
@@ -143,6 +150,28 @@ export default function Studio() {
   const align = (how: 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom') => {
     if (!layer || !doc) return; const b = layerBox(layer); const m = Math.min(doc.w, doc.h) * 0.06;
     patch(layer.id, how === 'left' ? { x: m } : how === 'right' ? { x: doc.w - b.w - m } : how === 'centre' ? { x: (doc.w - b.w) / 2 } : how === 'top' ? { y: m } : how === 'bottom' ? { y: doc.h - b.h - m } : { y: (doc.h - b.h) / 2 });
+  };
+  const groupIds = () => [sel, ...extra].filter(Boolean) as string[];
+  const removeGroup = () => { const d = docRef.current; if (!d) return; const g = new Set(groupIds()); if (!g.size) return; set({ ...d, layers: d.layers.filter((l) => !g.has(l.id)) }); setSel(null); setExtra([]); };
+  const duplicateGroup = () => { const d = docRef.current; if (!d) return; const g = new Set(groupIds()); const off = d.w * 0.03; const copies = d.layers.filter((l) => g.has(l.id)).map((l) => ({ ...l, id: newId(), x: l.x + off, y: l.y + off })); if (!copies.length) return; set({ ...d, layers: [...d.layers, ...copies] }); setSel(copies[0].id); setExtra(copies.slice(1).map((c) => c.id)); };
+  const nudgeGroup = (dx: number, dy: number) => { const d = docRef.current; if (!d) return; const g = new Set(groupIds()); set({ ...d, layers: d.layers.map((l) => (g.has(l.id) ? { ...l, x: l.x + dx, y: l.y + dy } : l)) }, 'nudge'); };
+  const groupSet = (p: Partial<Layer>) => { const d = docRef.current; if (!d) return; const g = new Set(groupIds()); set({ ...d, layers: d.layers.map((l) => (g.has(l.id) ? { ...l, ...p } : l)) }); };
+  const groupAlign = (how: 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom', toEachOther: boolean) => {
+    const d = docRef.current; if (!d) return; const g = new Set(groupIds()); const ls = d.layers.filter((l) => g.has(l.id)); if (!ls.length) return;
+    const bs = ls.map((l) => ({ l, b: layerBox(l) })); const m = Math.min(d.w, d.h) * 0.06;
+    const X0 = toEachOther ? Math.min(...bs.map((o) => o.b.x)) : m, X1 = toEachOther ? Math.max(...bs.map((o) => o.b.x + o.b.w)) : d.w - m;
+    const Y0 = toEachOther ? Math.min(...bs.map((o) => o.b.y)) : m, Y1 = toEachOther ? Math.max(...bs.map((o) => o.b.y + o.b.h)) : d.h - m;
+    const cx = toEachOther ? (X0 + X1) / 2 : d.w / 2, cy = toEachOther ? (Y0 + Y1) / 2 : d.h / 2;
+    const mv = new Map<string, { dx: number; dy: number }>();
+    for (const { l, b } of bs) mv.set(l.id, { dx: how === 'left' ? X0 - b.x : how === 'right' ? X1 - (b.x + b.w) : how === 'centre' ? cx - (b.x + b.w / 2) : 0, dy: how === 'top' ? Y0 - b.y : how === 'bottom' ? Y1 - (b.y + b.h) : how === 'middle' ? cy - (b.y + b.h / 2) : 0 });
+    set({ ...d, layers: d.layers.map((l) => { const o = mv.get(l.id); return o ? { ...l, x: l.x + o.dx, y: l.y + o.dy } : l; }) });
+  };
+  const distribute = (axis: 'x' | 'y') => {
+    const d = docRef.current; if (!d) return; const g = new Set(groupIds()); const bs = d.layers.filter((l) => g.has(l.id)).map((l) => ({ l, b: layerBox(l) })); if (bs.length < 3) return;
+    const k = axis === 'x' ? 'x' : 'y', sz = axis === 'x' ? 'w' : 'h'; bs.sort((p, q) => p.b[k] - q.b[k]);
+    const start = bs[0].b[k], end = bs[bs.length - 1].b[k] + bs[bs.length - 1].b[sz]; const total = bs.reduce((a, o) => a + o.b[sz], 0); const gap = (end - start - total) / (bs.length - 1);
+    let pos = start; const mv = new Map<string, number>(); for (const o of bs) { mv.set(o.l.id, pos - o.b[k]); pos += o.b[sz] + gap; }
+    set({ ...d, layers: d.layers.map((l) => { const o = mv.get(l.id); return o === undefined ? l : { ...l, [axis]: l[axis] + o }; }) });
   };
   const moveLayer = (id: string, dir: 1 | -1) => { const d = docRef.current; if (!d) return; const i = d.layers.findIndex((l) => l.id === id); const j = clamp(i + dir, 0, d.layers.length - 1); if (i < 0 || i === j) return; const a = [...d.layers]; [a[i], a[j]] = [a[j], a[i]]; set({ ...d, layers: a }); };
   const layerName = (l: Layer) => (l.kind === 'text' ? (l.text || 'Text').slice(0, 28) : l.kind === 'image' ? 'Photo' : l.kind === 'icon' ? (ICONS[l.icon ?? '']?.name ?? 'Icon') : l.kind === 'draw' ? 'Drawing' : l.kind === 'poly' ? (l.star ? 'Star' : 'Shape') : l.name || (l.kind === 'ellipse' ? 'Circle' : 'Shape'));
@@ -196,22 +225,47 @@ export default function Studio() {
   // ---- pointer ------------------------------------------------------------------------------------------------------
   const toDoc = (e: React.PointerEvent | React.MouseEvent) => { const c = cv.current!; const d = docRef.current!; const r = c.getBoundingClientRect(); return { x: ((e.clientX - r.left) * d.w) / r.width, y: ((e.clientY - r.top) * d.h) / r.height }; };
   const snapTo = (vals: number[], cands: number[], tol: number) => { let best: { d: number; at: number } | null = null; for (const v of vals) for (const c of cands) { const d = c - v; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, at: c }; } return best; };
+  const finishPen = (close: boolean) => {
+    const d = docRef.current; const p = penRef.current; penRef.current = []; setPenN(0);
+    if (!d || p.length < 4) { paint(); return; }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+    const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0); const norm: number[] = []; for (let i = 0; i < p.length; i += 2) norm.push((p[i] - x0) / bw, (p[i + 1] - y0) / bh);
+    const l: Layer = { id: newId(), kind: 'draw', x: x0, y: y0, w: bw, h: bh, rot: 0, opacity: 1, fill: brush.paint, pts: norm, strokeW: Math.max(2, Math.min(d.w, d.h) * brush.size), smooth: false, closed: close, filled: close, name: close ? 'shape' : 'line' };
+    set({ ...d, layers: [...d.layers, l] }); setSel(l.id); setExtra([]); setTool('select'); setTab('edit');
+  };
+  const hitBounds = (d: Doc, r: { x0: number; y0: number; x1: number; y1: number }) => { const ax = Math.min(r.x0, r.x1), bx = Math.max(r.x0, r.x1), ay = Math.min(r.y0, r.y1), by = Math.max(r.y0, r.y1); return d.layers.filter((l) => { if (l.hidden || l.locked) return false; const b = layerBox(l); return b.x < bx && b.x + b.w > ax && b.y < by && b.y + b.h > ay; }); };
   const down = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const d = docRef.current; if (!d) return; const p = toDoc(e);
+    if (tool === 'pen') {
+      const pts = penRef.current; if (pts.length >= 6 && Math.hypot(p.x - pts[0], p.y - pts[1]) < 14 * px.current) { finishPen(true); return; }
+      pts.push(p.x, p.y); setPenN(pts.length / 2); paint(); return;
+    }
     if (tool === 'brush') { strokeRef.current = { pts: [p.x, p.y] }; drag.current = { mode: 'brush' }; e.currentTarget.setPointerCapture(e.pointerId); paint(); return; }
     const cur = d.layers.find((l) => l.id === sel);
-    if (cur && !cur.locked && !cur.hidden) {
+    if (cur && !cur.locked && !cur.hidden && extra.length === 0) {
       const hp = handlePoints(cur, px.current).find((h) => Math.hypot(p.x - h.x, p.y - h.y) < 16 * px.current);
       if (hp) { hist.current.past.push(d); hist.current.future = []; hist.current.key = ''; const b0 = layerBox(cur); drag.current = hp.id === 'rot' ? { mode: 'rot', id: cur.id } : { mode: 'size', id: cur.id, h: hp.id, l0: cur, b0 }; e.currentTarget.setPointerCapture(e.pointerId); return; }
     }
     const hit = hitTest(d, p.x, p.y);
-    if (!hit) { setSel(null); return; }
-    setSel(hit.id); setTab('edit'); hist.current.past.push(d); hist.current.future = []; hist.current.key = '';
-    drag.current = { mode: 'move', id: hit.id, sx: p.x, sy: p.y, ox: hit.x, oy: hit.y };
+    if (!hit) { // empty space: start a selection box
+      if (!e.shiftKey) { setSel(null); setExtra([]); }
+      marquee.current = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; drag.current = { mode: 'marquee', add: e.shiftKey }; e.currentTarget.setPointerCapture(e.pointerId); return;
+    }
+    const inGroup = hit.id === sel || extra.includes(hit.id);
+    if (e.shiftKey) { // add to or take away from the selection
+      if (inGroup) { if (hit.id === sel) { const [n, ...rest] = extra; setSel(n ?? null); setExtra(rest); } else setExtra(extra.filter((x) => x !== hit.id)); }
+      else if (!sel) setSel(hit.id); else setExtra([...extra, hit.id]);
+      return;
+    }
+    if (!inGroup) { setSel(hit.id); setExtra([]); }
+    setTab('edit'); hist.current.past.push(d); hist.current.future = []; hist.current.key = '';
+    const group = inGroup ? [sel, ...extra].filter(Boolean) as string[] : [hit.id];
+    drag.current = { mode: 'move', id: hit.id, sx: p.x, sy: p.y, ox: hit.x, oy: hit.y, others: group.filter((id) => id !== hit.id).map((id) => { const o = d.layers.find((l) => l.id === id)!; return { id, ox: o.x, oy: o.y }; }) };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const g = drag.current; const d = docRef.current; if (!g || !d) return; const p = toDoc(e);
+    if (g.mode === 'marquee') { const m = marquee.current; if (m) { m.x1 = p.x; m.y1 = p.y; paint(); } return; }
     if (g.mode === 'brush') { const s = strokeRef.current; if (!s) return; const n = s.pts.length; if (Math.hypot(p.x - s.pts[n - 2], p.y - s.pts[n - 1]) > px.current * 1.5) { s.pts.push(p.x, p.y); paint(); } return; }
     const l = d.layers.find((x) => x.id === g.id); if (!l) return; let next: Layer;
     if (g.mode === 'move') {
@@ -221,6 +275,7 @@ export default function Studio() {
       const sx = e.altKey ? null : snapTo([nx, nx + b.w / 2, nx + b.w], xs, tol), sy = e.altKey ? null : snapTo([ny, ny + b.h / 2, ny + b.h], ys, tol);
       guides.current = { x: sx ? sx.at : null, y: sy ? sy.at : null }; if (sx) nx += sx.d; if (sy) ny += sy.d;
       next = { ...l, x: nx, y: ny };
+      if (g.others.length) { const dx = nx - g.ox, dy = ny - g.oy; const byId = new Map(g.others.map((o) => [o.id, o])); live({ ...d, layers: d.layers.map((x) => { if (x.id === g.id) return next; const o = byId.get(x.id); return o ? { ...x, x: o.ox + dx, y: o.oy + dy } : x; }) }); return; }
     } else if (g.mode === 'rot') {
       const b = layerBox(l); const cx = b.x + b.w / 2, cy = b.y + b.h / 2; let a = (Math.atan2(p.y - cy, p.x - cx) * 180) / Math.PI + 90; if (a > 180) a -= 360; if (!e.altKey) { const r = Math.round(a / 15) * 15; if (Math.abs(a - r) < 4) a = r; }
       next = { ...l, rot: Math.round(a * 10) / 10 };
@@ -240,6 +295,7 @@ export default function Studio() {
   };
   const up = () => {
     const g = drag.current; drag.current = null; guides.current = { x: null, y: null };
+    if (g?.mode === 'marquee') { const m = marquee.current; marquee.current = null; const d = docRef.current; if (m && d && Math.hypot(m.x1 - m.x0, m.y1 - m.y0) > 4 * px.current) { const ids = hitBounds(d, m).map((l) => l.id); const have = new Set([sel, ...extra].filter(Boolean) as string[]); const all = g.add ? [...have, ...ids.filter((i) => !have.has(i))] : ids; setSel(all[0] ?? null); setExtra(all.slice(1)); if (all.length) setTab('edit'); } }
     if (g?.mode === 'brush') { const s = strokeRef.current; strokeRef.current = null; const d = docRef.current; if (s && d) addStroke(s.pts, d); }
     paint();
   };
@@ -257,13 +313,15 @@ export default function Studio() {
       const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && sel) { e.preventDefault(); duplicate(); }
-      else if (e.key === 'Escape') setSel(null);
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && sel) { e.preventDefault(); if (extra.length) duplicateGroup(); else duplicate(); }
+      else if (e.key === 'Escape') { if (tool === 'pen' && penRef.current.length) { penRef.current = []; setPenN(0); paint(); } else { setSel(null); setExtra([]); } }
       else if (e.key === ']' && sel) order(1);
       else if (e.key === '[' && sel) order(-1);
       else if ((e.key === '+' || e.key === '=') && !e.ctrlKey) setZoom((z) => clamp(+(z + 0.25).toFixed(2), 0.5, 3));
       else if (e.key === '-' && !e.ctrlKey) setZoom((z) => clamp(+(z - 0.25).toFixed(2), 0.5, 3));
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); remove(); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); if (extra.length) removeGroup(); else remove(); }
+      else if (e.key === 'Enter' && tool === 'pen') { e.preventDefault(); finishPen(false); }
+      else if (sel && extra.length && e.key.startsWith('Arrow')) { e.preventDefault(); const s = e.shiftKey ? 20 : 4; nudgeGroup(e.key === 'ArrowRight' ? s : e.key === 'ArrowLeft' ? -s : 0, e.key === 'ArrowDown' ? s : e.key === 'ArrowUp' ? -s : 0); }
       else if (sel && e.key.startsWith('Arrow')) { e.preventDefault(); const l = docRef.current?.layers.find((x) => x.id === sel); if (!l) return; const s = e.shiftKey ? 20 : 4; patch(sel, { x: l.x + (e.key === 'ArrowRight' ? s : e.key === 'ArrowLeft' ? -s : 0), y: l.y + (e.key === 'ArrowDown' ? s : e.key === 'ArrowUp' ? -s : 0) }, 'nudge'); }
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -287,12 +345,62 @@ export default function Studio() {
     drawDoc(x, transparent ? { ...d, transparent: true } : d, imgs.current); return c;
   };
   const fileName = (ext = 'png') => `${(doc?.title || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'design'}.${ext}`;
-  const blobOf = async () => { const c = await render(exp.scale, exp.type === 'png' && !!doc?.transparent); if (!c) return null; return new Promise<Blob | null>((res) => c.toBlob(res, exp.type === 'jpeg' ? 'image/jpeg' : 'image/png', 0.93)); };
-  const download = async () => { const b = await blobOf(); if (!b) { say('Could not create the picture.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(exp.type === 'jpeg' ? 'jpg' : 'png'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMenu(false); say('Saved to your device.'); };
-  const share = async () => { const b = await blobOf(); if (!b) return; const f = new File([b], fileName(exp.type === 'jpeg' ? 'jpg' : 'png'), { type: b.type }); try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: doc?.title }); else void download(); } catch { /* cancelled */ } };
+  const extOf = () => (exp.type === 'jpeg' ? 'jpg' : exp.type);
+  const blobOf = async (): Promise<Blob | null> => {
+    const d = docRef.current; if (!d) return null;
+    if (exp.type === 'svg') { await ensureFonts(d.layers.filter((l) => l.kind === 'text').map((l) => l.font || 'clean')); const im: Record<string, string> = {}; imgs.current.forEach((v, k) => { if (v.src.startsWith('data:')) im[k] = v.src; }); return new Blob([docToSvg(d, im, measure)], { type: 'image/svg+xml' }); }
+    if (exp.type === 'pdf') { const c = await render(2, false); if (!c) return null; const jb = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.95)); if (!jb) return null; const bytes = new Uint8Array(await jb.arrayBuffer()); const k = 72 / 150 / 2; return new Blob([jpegToPdf(bytes, c.width, c.height, c.width * k * 2, c.height * k * 2) as BlobPart], { type: 'application/pdf' }); }
+    const c = await render(exp.scale, exp.type === 'png' && !!d.transparent); if (!c) return null; return new Promise<Blob | null>((res) => c.toBlob(res, exp.type === 'jpeg' ? 'image/jpeg' : 'image/png', 0.93));
+  };
+  const download = async () => { const b = await blobOf(); if (!b) { say('Could not create the picture.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(extOf()); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMenu(false); say('Saved to your device.'); };
+  const share = async () => { const b = await blobOf(); if (!b) return; const f = new File([b], fileName(extOf()), { type: b.type }); try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: doc?.title }); else void download(); } catch { /* cancelled */ } };
   const copyPic = async () => { const b = await blobOf(); if (!b) return; try { await navigator.clipboard.write([new ClipboardItem({ [b.type]: b })]); say('Copied. Paste it into a chat or document.'); setMenu(false); } catch { say('Your browser would not allow copying. Use Download instead.'); } };
   const saveProject = () => { const d = docRef.current; if (!d) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...d, _v: 2 })], { type: 'application/json' })); a.download = fileName('design.json'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('Project file saved. Photos are not inside it.'); };
   const fix = (t: Tip) => { const d = docRef.current; if (d) { set(applyFix(d, t, measure)); say('Fixed. Check the coach again.'); } };
+
+  // ---- the assistant's hands: it can drive this studio from the chat (see lib/jarvis) ---------------------------------------
+  const selRef = useRef<string | null>(null); selRef.current = sel;
+  const jarvisRun = async (a: JarvisAction): Promise<string | void> => {
+    const str = (v: unknown, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
+    if (a.do === 'new') {
+      const fid = FORMATS.some((f) => f.id === a.format) ? String(a.format) : 'post'; const lid = LOOKS.some((l) => l.id === a.look) ? String(a.look) : LOOKS[0].id;
+      hist.current = { past: [], future: [], key: '', t: 0 }; imgs.current = new Map(); fileId.current = null; setFmt(fid); live(startDoc(fid, lid)); setSel(null); setExtra([]); setStage('edit'); setTab('edit'); return;
+    }
+    if (!docRef.current) { if (a.do === 'undo' || a.do === 'redo') return 'There is nothing open in the studio yet.'; begin(false); }
+    const d = docRef.current; if (!d) return;
+    const cur = () => { const dd = docRef.current!; return dd.layers.find((l) => l.id === selRef.current) ?? [...dd.layers].reverse().find((l) => !l.locked && !l.hidden); };
+    const texts = () => docRef.current!.layers.filter((l) => l.kind === 'text');
+    switch (a.do) {
+      case 'undo': undo(); return; case 'redo': redo(); return;
+      case 'text': { const size = a.size === 'big' ? 'head' : a.size === 'small' ? 'small' : 'sub'; const t = str(a.text, 400); const before = docRef.current!.layers.length; addText(size); await new Promise((r) => setTimeout(r, 40)); const dd = docRef.current!; if (dd.layers.length > before) { const l = dd.layers[dd.layers.length - 1]; set({ ...dd, layers: dd.layers.map((x) => (x.id === l.id ? { ...x, text: t } : x)) }); } return; }
+      case 'headline': { const t = str(a.text, 200); const h = texts()[0]; if (h) patch(h.id, { text: t }); else { addText('head'); await new Promise((r) => setTimeout(r, 40)); const dd = docRef.current!; const l = dd.layers[dd.layers.length - 1]; if (l) set({ ...dd, layers: dd.layers.map((x) => (x.id === l.id ? { ...x, text: t } : x)) }); } return; }
+      case 'subline': { const t = str(a.text, 300); const h = texts()[1]; if (h) patch(h.id, { text: t }); else return 'This design has no supporting line to change. Tell me to add some words.'; return; }
+      case 'title': set({ ...d, title: str(a.text, 50) }, 'title'); return;
+      case 'shape': { const ok = ['rect', 'round', 'ellipse', 'line', 'pill', 'triangle', 'diamond', 'pentagon', 'hexagon', 'star', 'burst']; if (ok.includes(String(a.kind))) addShape(a.kind as Parameters<typeof addShape>[0]); return; }
+      case 'icon': if (ICONS[String(a.name)]) addIcon(String(a.name)); return;
+      case 'bg': { const h = str(a.hex, 9); if (/^#[0-9a-f]{6}$/i.test(h)) set({ ...d, bgColor: h, transparent: false }); return; }
+      case 'bgstyle': { const sId = BG_STYLES.find((b) => b.id === a.style)?.id; if (sId) set({ ...d, bgStyle: sId as Doc['bgStyle'] }); return; }
+      case 'transparent': set({ ...d, transparent: !!a.on }); return;
+      case 'palette': if (PALETTES.some((p) => p.id === a.id)) pickPalette(String(a.id)); return;
+      case 'look': if (LOOKS.some((l) => l.id === a.id)) applyLook(String(a.id)); return;
+      case 'font': { if (!FONTS[String(a.key)]) return; const key = String(a.key); const c = cur(); const all = !!a.all || !c || c.kind !== 'text'; set({ ...d, layers: d.layers.map((l) => (l.kind === 'text' && (all || l.id === c!.id) ? { ...l, font: key } : l)) }); void ensureFonts([key]); return; }
+      case 'color': { const h = str(a.hex, 9); const c = cur(); if (!c || !/^#[0-9a-f]{6}$/i.test(h)) return 'Tell me which item to colour: tap it on the design, then ask again.'; patch(c.id, { fill: { hex: h } }); return; }
+      case 'curve': { const c = cur(); const t = c?.kind === 'text' ? c : texts()[0]; if (!t) return 'There is no text to curve yet.'; patch(t.id, { curve: Math.max(-100, Math.min(100, Number(a.n) || 0)) }); return; }
+      case 'size': { const c = cur(); if (!c) return; const k = a.dir === 1 ? 1.2 : 1 / 1.2; if (c.kind === 'text') patch(c.id, { size: Math.round(Math.max(12, Math.min(min * 0.4, (c.size ?? 40) * k))) }); else { const nw = c.w * k, nh = c.h * k; patch(c.id, { w: nw, h: nh, x: c.x - (nw - c.w) / 2, y: c.y - (nh - c.h) / 2 }); } return; }
+      case 'style': { const c = cur(); if (!c || c.kind !== 'text') return 'Select some text first.'; const w = String(a.what); if (w === 'bold') patch(c.id, { bold: !c.bold }); else if (w === 'italic') patch(c.id, { italic: !c.italic }); else if (w === 'underline') patch(c.id, { underline: !c.underline }); else if (w === 'caps') patch(c.id, { caps: !c.caps }); else if (w === 'shadow') patch(c.id, { shadow: !c.shadow }); else if (w === 'outline') patch(c.id, { outline: c.outline ? 0 : 0.06 }); return; }
+      case 'align': { const c = cur(); if (!c) return; const b = layerBox(c); const m = Math.min(d.w, d.h) * 0.06; const how = String(a.how); patch(c.id, how === 'left' ? { x: m } : how === 'right' ? { x: d.w - b.w - m } : how === 'centre' ? { x: (d.w - b.w) / 2 } : how === 'top' ? { y: m } : how === 'bottom' ? { y: d.h - b.h - m } : { y: (d.h - b.h) / 2 }); return; }
+      case 'order': { const c = cur(); if (!c) return; setSel(c.id); selRef.current = c.id; const i = d.layers.findIndex((l) => l.id === c.id); const j = clamp(i + (a.dir === 1 ? 1 : -1), 0, d.layers.length - 1); if (i !== j) { const arr = [...d.layers]; [arr[i], arr[j]] = [arr[j], arr[i]]; set({ ...d, layers: arr }); } return; }
+      case 'flip': { const c = cur(); if (c) patch(c.id, a.axis === 'y' ? { flipY: !c.flipY } : { flipX: !c.flipX }); return; }
+      case 'rotate': { const c = cur(); if (c) patch(c.id, { rot: Math.max(-180, Math.min(180, Number(a.deg) || 0)) }); return; }
+      case 'delete': { const c = cur(); if (!c) return 'Nothing to delete.'; set({ ...d, layers: d.layers.filter((l) => l.id !== c.id) }); setSel(null); return; }
+      case 'duplicate': { const c = cur(); if (c) dupLayer(c.id); return; }
+      case 'clear': set({ ...d, layers: [] }); setSel(null); return;
+      case 'export': { const t = a.type; if (t === 'png' || t === 'jpeg' || t === 'svg' || t === 'pdf') { setExp((e) => ({ ...e, type: t })); await new Promise((r) => setTimeout(r, 150)); await downloadRef.current(); } return; }
+    }
+  };
+  const jarvisRef = useRef(jarvisRun); jarvisRef.current = jarvisRun;
+  const downloadRef = useRef(download); downloadRef.current = download;
+  useEffect(() => registerJarvis('studio', (a) => jarvisRef.current(a)), []);
 
   if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 
@@ -400,8 +508,8 @@ export default function Studio() {
           <div className="relative">
             <button type="button" className={`${primary} !min-h-10`} onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-haspopup="dialog"><Icon name="download" size={16} /> <span className="max-sm:sr-only">Export</span></button>
             {menu && <div role="dialog" aria-label="Export options" className="absolute right-0 top-12 z-30 w-64 space-y-3 rounded-2xl border border-white/10 bg-zinc-900 p-4 shadow-2xl shadow-black/60">
-              <div><div className="mb-1 text-xs text-zinc-400">File type</div><div className="flex gap-1.5">{([['png', 'PNG, sharp'], ['jpeg', 'JPG, small']] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={exp.type === k} onClick={() => setExp({ ...exp, type: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.type === k ? '!border-accent !text-accent' : ''}`}>{n}</button>)}</div></div>
-              <div><div className="mb-1 text-xs text-zinc-400">Size</div><div className="flex gap-1.5">{([[1, `${doc.w} x ${doc.h}`], [2, `Big ${doc.w * 2}`]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={exp.scale === k} onClick={() => setExp({ ...exp, scale: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.scale === k ? '!border-accent !text-accent' : ''}`}>{n}</button>)}</div></div>
+              <div><div className="mb-1 text-xs text-zinc-400">File type</div><div className="flex gap-1.5">{([['png', 'PNG'], ['jpeg', 'JPG'], ['svg', 'SVG'], ['pdf', 'PDF']] as const).map(([k, nm]) => <button key={k} type="button" aria-pressed={exp.type === k} onClick={() => setExp({ ...exp, type: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.type === k ? '!border-accent !text-accent' : ''}`}>{nm}</button>)}</div></div>
+              {(exp.type === 'png' || exp.type === 'jpeg') && <div><div className="mb-1 text-xs text-zinc-400">Size</div><div className="flex gap-1.5">{([[1, `${doc.w} x ${doc.h}`], [2, `Big ${doc.w * 2}`]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={exp.scale === k} onClick={() => setExp({ ...exp, scale: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.scale === k ? '!border-accent !text-accent' : ''}`}>{n}</button>)}</div></div>}
               {exp.type === 'png' && <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-xs text-zinc-300"><span>Transparent background</span><input type="checkbox" className="h-5 w-5 accent-cyan-400" checked={!!doc.transparent} onChange={(e) => set({ ...doc, transparent: e.target.checked })} /></label>}
               <button type="button" className={`${primary} w-full`} onClick={download}><Icon name="download" size={16} /> Download</button>
               <button type="button" className={`${btn} w-full`} onClick={() => { setMenu(false); void share(); }}>Share to WhatsApp or other apps</button>
@@ -472,6 +580,11 @@ export default function Studio() {
                 <label className="relative h-9 w-9 cursor-pointer overflow-hidden rounded-full border-2 border-white/20" style={{ background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }}><span className="sr-only">Pick any brush colour</span><input type="color" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => setBrush({ ...brush, paint: { hex: e.target.value } })} /></label></div>
               <p className="text-xs text-zinc-500">Each stroke becomes its own item, so you can move, recolour or delete it afterwards.</p>
             </div>}
+            <button type="button" aria-pressed={tool === 'pen'} className={`${btn} w-full ${tool === 'pen' ? '!border-accent !text-accent' : ''}`} onClick={() => { penRef.current = []; setPenN(0); setTool(tool === 'pen' ? 'select' : 'pen'); setSel(null); setExtra([]); paint(); }}><Icon name="pencil" size={16} /> Pen: draw your own shape</button>
+            {tool === 'pen' && <div className="space-y-2 rounded-xl border border-white/10 p-3">
+              <p className="text-xs text-zinc-400">Tap the design to place points. Tap the first point again to close the shape.</p>
+              <div className="flex gap-2"><button type="button" disabled={penN < 2} className={`${btn} flex-1 text-xs`} onClick={() => finishPen(false)}>Finish line</button><button type="button" disabled={penN < 3} className={`${btn} flex-1 text-xs`} onClick={() => finishPen(true)}>Close shape</button></div>
+            </div>}
             <h3 className="text-xs font-semibold text-zinc-300">Icons</h3>
             <div className="grid grid-cols-4 gap-2">
               {Object.entries(ICONS).map(([k, ic]) => <button key={k} type="button" aria-label={`Add ${ic.name}`} title={ic.name} className={`${btn} !px-0`} onClick={() => addIcon(k)}>
@@ -482,9 +595,23 @@ export default function Studio() {
             <p className="text-xs text-zinc-500">Photos stay on your device. Use your own pictures or ones you have permission to use.</p>
           </>}
 
-          {tab === 'edit' && !layer && <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-zinc-400">Tap any word or shape on the design to edit it.<br /><button type="button" className="mt-3 cursor-pointer text-accent" onClick={() => setTab('add')}>Or add something new</button></div>}
+          {tab === 'edit' && !layer && extra.length === 0 && <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-zinc-400">Tap any word or shape on the design to edit it.<br /><button type="button" className="mt-3 cursor-pointer text-accent" onClick={() => setTab('add')}>Or add something new</button></div>}
 
-          {tab === 'edit' && layer && <>
+          {tab === 'edit' && layer && extra.length > 0 && <>
+            <div className="rounded-xl border border-accent/30 bg-accent/5 p-3 text-sm text-zinc-200">{extra.length + 1} items selected. Drag to move them together.</div>
+            <div><div className="mb-1 text-xs text-zinc-400">Line them up with each other</div>
+              <div className="grid grid-cols-3 gap-1.5">{([['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']] as const).map(([k, n]) => <button key={k} type="button" className={`${btn} !min-h-10 !px-2 text-xs`} onClick={() => groupAlign(k, true)}>{n}</button>)}</div></div>
+            <div><div className="mb-1 text-xs text-zinc-400">Line them up on the design</div>
+              <div className="grid grid-cols-3 gap-1.5">{([['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']] as const).map(([k, n]) => <button key={k} type="button" className={`${btn} !min-h-10 !px-2 text-xs`} onClick={() => groupAlign(k, false)}>{n}</button>)}</div></div>
+            <div className="grid grid-cols-2 gap-2"><button type="button" disabled={extra.length < 2} className={`${btn} text-xs`} onClick={() => distribute('x')}>Space evenly across</button><button type="button" disabled={extra.length < 2} className={`${btn} text-xs`} onClick={() => distribute('y')}>Space evenly down</button></div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className={btn} onClick={() => groupSet({ locked: true })}>Lock them</button><button type="button" className={btn} onClick={() => groupSet({ hidden: true })}>Hide them</button>
+              <button type="button" className={btn} onClick={duplicateGroup}><Icon name="copy" size={15} /> Duplicate</button><button type="button" className={`${btn} !text-red-300`} onClick={removeGroup}><Icon name="trash" size={15} /> Delete</button>
+            </div>
+            <button type="button" className={`${btn} w-full`} onClick={() => setExtra([])}>Select just one</button>
+          </>}
+
+          {tab === 'edit' && layer && extra.length === 0 && <>
             {layer.kind === 'text' && <>
               <label className="block text-xs text-zinc-400">Words
                 <textarea ref={textRef} value={layer.text ?? ''} rows={3} maxLength={400} onChange={(e) => patch(layer.id, { text: e.target.value }, 'text')} className="mt-1 w-full resize-y rounded-xl border border-white/10 bg-zinc-900 p-3 text-sm text-white focus:border-accent focus:outline-none" /></label>
@@ -502,6 +629,7 @@ export default function Studio() {
                 <button type="button" aria-pressed={!!layer.shadow} onClick={() => patch(layer.id, { shadow: !layer.shadow })} className={`${btn} flex-1 !px-2 text-xs ${layer.shadow ? '!border-accent !text-accent' : ''}`}>Shadow</button>
                 <button type="button" aria-pressed={!!layer.outline} onClick={() => patch(layer.id, { outline: layer.outline ? 0 : 0.06 })} className={`${btn} flex-1 !px-2 text-xs ${layer.outline ? '!border-accent !text-accent' : ''}`}>Outline</button>
               </div>
+              {range('Curve the words', layer.curve ?? 0, -100, 100, 1, (n) => patch(layer.id, { curve: n }, 'curve'), 'curve', (n) => (n === 0 ? 'Straight' : n > 0 ? `Arch up ${Math.round(n)}` : `Arch down ${Math.round(-n)}`))}
               {range('Space between letters', (layer.spacing ?? 0) * 100, -5, 30, 1, (n) => patch(layer.id, { spacing: n / 100 }, 'sp'), 'sp')}
               {range('Space between lines', (layer.lh ?? 1.15) * 100, 80, 200, 1, (n) => patch(layer.id, { lh: n / 100 }, 'lh'), 'lh')}
             </>}
@@ -516,6 +644,12 @@ export default function Studio() {
             {range('Opacity', layer.opacity * 100, 5, 100, 1, (n) => patch(layer.id, { opacity: n / 100 }, 'op'), 'op', (n) => `${Math.round(n)}%`)}
             {range('Turn', layer.rot, -180, 180, 1, (n) => patch(layer.id, { rot: n }, 'rot'), 'rot', (n) => `${Math.round(n)} degrees`)}
             {layer.kind === 'poly' && <>{range('Corners', layer.sides ?? 5, 3, 12, 1, (n) => patch(layer.id, { sides: n }, 'sides'), 'sides')}<button type="button" aria-pressed={!!layer.star} className={`${btn} w-full ${layer.star ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, { star: !layer.star })}>Star points</button></>}
+            {layer.kind === 'draw' && <div className="grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={!!layer.smooth} className={`${btn} !min-h-10 text-xs ${layer.smooth ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, { smooth: !layer.smooth })}>Smooth curves</button>
+              <button type="button" aria-pressed={!!layer.closed} className={`${btn} !min-h-10 text-xs ${layer.closed ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, layer.closed ? { closed: false, filled: false } : { closed: true })}>Close the shape</button>
+              {layer.closed && <button type="button" aria-pressed={!!layer.filled} className={`${btn} col-span-2 !min-h-10 text-xs ${layer.filled ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, { filled: !layer.filled })}>Fill it with colour</button>}
+            </div>}
+            {(layer.kind === 'draw' || layer.kind === 'rect' || layer.kind === 'ellipse' || layer.kind === 'poly') && <div><div className="mb-1 text-xs text-zinc-400">Line style</div><div className="flex gap-1.5">{([['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={(layer.dash ?? 'solid') === k} className={`${btn} flex-1 !min-h-9 !px-2 text-xs ${(layer.dash ?? 'solid') === k ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, { dash: k })}>{n}</button>)}</div></div>}
             {layer.kind === 'draw' && range('Stroke thickness', layer.strokeW ?? 8, 1, Math.round(min * 0.12), 1, (n) => patch(layer.id, { strokeW: n }, 'sw'), 'sw')}
             {layer.kind === 'image' && <div className="space-y-3 rounded-xl border border-white/10 p-3">
               <div className="text-xs font-semibold text-zinc-300">Photo</div>
@@ -527,7 +661,7 @@ export default function Studio() {
               {range('Zoom the photo', (layer.imgZoom ?? 1) * 100, 100, 400, 1, (n) => patch(layer.id, { imgZoom: n / 100 }, 'iz'), 'iz', (n) => `${Math.round(n)}%`)}
               {range('Move left or right', (layer.imgX ?? 0) * 100, -100, 100, 1, (n) => patch(layer.id, { imgX: n / 100 }, 'ix'), 'ix')}
               {range('Move up or down', (layer.imgY ?? 0) * 100, -100, 100, 1, (n) => patch(layer.id, { imgY: n / 100 }, 'iy'), 'iy')}
-              <button type="button" className={`${btn} w-full`} onClick={() => patch(layer.id, { radius: Math.min(layer.w, layer.h) / 2 })}>Make it a circle</button>
+              <div><div className="mb-1 text-xs text-zinc-400">Crop to a shape</div><div className="flex flex-wrap gap-1.5">{([[undefined, 'Box'], ['circle', 'Circle'], ['hexagon', 'Hexagon'], ['star', 'Star'], ['diamond', 'Diamond'], ['triangle', 'Triangle']] as const).map(([k, n]) => <button key={n} type="button" aria-pressed={(layer.mask ?? undefined) === k} className={`${btn} !min-h-9 !px-3 text-xs ${(layer.mask ?? undefined) === k ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, k === 'circle' ? { mask: 'circle', radius: Math.min(layer.w, layer.h) / 2 } : { mask: k, radius: layer.mask === 'circle' ? 0 : layer.radius })}>{n}</button>)}</div></div>
               <p className="text-xs text-zinc-500">Filters work in Chrome, Edge, Firefox and Samsung Internet. Safari ignores them.</p>
             </div>}
             {layer.kind !== 'image' && layer.kind !== 'text' && (layer.fill2

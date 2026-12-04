@@ -1,0 +1,162 @@
+// src/utils/chatEngine/jarvis.ts
+//
+// "Make me a poster for my salon with a gold look, add a star, export as PDF". Turns what the visitor TYPED into small validated
+// actions for the design studio or the website builder (see lib/jarvis/bus.ts). Pure and deterministic: no model output can ever
+// trigger an action. Every value (format, look, palette, font, icon, shape, colour) is checked against the studio's own lists.
+
+import { FONTS, FORMATS, ICONS, LOOKS, PALETTES } from '@/lib/designStudio/model';
+import type { JarvisAction, JarvisTarget } from '@/lib/jarvis/bus';
+
+export interface JarvisPlan { target: JarvisTarget; path: string; actions: JarvisAction[]; reply: string; label: string }
+export interface JarvisCtx { pathname?: string }
+
+const QUESTION = /^(how|what|why|when|where|which|who|whats|hows|can i|can you tell|do you|does|is it|are you|should i|could you explain)\b/;
+const COLOURS: Record<string, string> = { red: '#e11d48', orange: '#f97316', yellow: '#facc15', gold: '#d4a017', green: '#16a34a', lime: '#84cc16', teal: '#0d9488', cyan: '#06b6d4', blue: '#2563eb', navy: '#0b1f4d', purple: '#7c3aed', violet: '#8b5cf6', pink: '#ec4899', magenta: '#d946ef', brown: '#78350f', black: '#0a0a0a', white: '#ffffff', grey: '#6b7280', gray: '#6b7280', cream: '#f5efe0', maroon: '#7f1d1d' };
+const COLOUR_RE = new RegExp(`\\b(${Object.keys(COLOURS).join('|')})\\b`);
+const HEX = /#([0-9a-f]{6}|[0-9a-f]{3})\b/i;
+const colourIn = (s: string): string | null => { const h = s.match(HEX); if (h) return h[0].length === 4 ? '#' + [...h[1]].map((c) => c + c).join('') : h[0]; const c = s.match(COLOUR_RE); return c ? COLOURS[c[1]] : null; };
+
+const FORMAT_WORDS: [RegExp, string][] = [
+  [/\b(instagram|insta|facebook|social|square)\b.*\b(post)\b|\b(post|square)\b/, 'post'], [/\b(story|stories|reel|status|tiktok)\b/, 'story'], [/\b(poster)\b/, 'poster'], [/\b(flyer|flier|leaflet|handbill)\b/, 'flyer'],
+  [/\b(banner|cover|header|facebook cover|linkedin)\b/, 'banner'], [/\b(thumbnail|thumb|youtube)\b/, 'thumb'], [/\b(business card|visiting card|id card|card)\b/, 'card'], [/\b(logo|emblem|badge logo)\b/, 'logo'],
+];
+const LOOK_WORDS: [RegExp, string][] = [
+  [/\b(sale|discount|offer|special)\b/, 'sale'], [/\b(menu|price list|prices)\b/, 'menu'], [/\bbadge\b/, 'badge'], [/\b(event|party|concert|launch|invitation|invite)\b/, 'event'], [/\bquote\b/, 'quote'],
+  [/\b(promo|promotion|advert|ad)\b/, 'promo'], [/\b(hiring|vacancy|job|we are hiring|recruit)\b/, 'hiring'], [/\b(stamp|seal)\b/, 'stamp'], [/\b(review|testimonial)\b/, 'review'], [/\b(repair|fix)\b/, 'repair'],
+  [/\b(photo|picture|image)\b/, 'photo'], [/\b(split)\b/, 'split'], [/\b(circle)\b/, 'circle'], [/\b(clean|simple|minimal)\b/, 'clean'],
+];
+const SHAPES: [RegExp, string][] = [[/\bstars?\b/, 'star'], [/\b(burst|starburst|sticker)\b/, 'burst'], [/\b(circle|round shape|dot)\b/, 'ellipse'], [/\b(rounded (square|box|rectangle)|rounded)\b/, 'round'], [/\b(square|box|rectangle|block)\b/, 'rect'], [/\btriangle\b/, 'triangle'], [/\bhexagon\b/, 'hexagon'], [/\bpentagon\b/, 'pentagon'], [/\bdiamond\b/, 'diamond'], [/\b(line|divider|rule)\b/, 'line'], [/\b(button|pill)\b/, 'pill']];
+const ICON_ALIASES: Record<string, string> = { telephone: 'phone', call: 'phone', mobile: 'mobile', phone: 'phone', email: 'mail', envelope: 'mail', location: 'pin', map: 'pin', love: 'heart', like: 'thumb', flash: 'bolt', lightning: 'bolt', money: 'tag', discount: 'percent', house: 'home', web: 'globe', internet: 'globe', time: 'clock', gift: 'gift', trophy: 'trophy', crown: 'crown', fire: 'fire', rocket: 'rocket', tool: 'wrench', spanner: 'wrench', computer: 'laptop' };
+
+const unq = (s: string) => s.replace(/^["“'‘]+|["”'’]+$/g, '').trim();
+const quoted = (raw: string): string | null => { const m = raw.match(/["“]([^"”]{1,120})["”]/) || raw.match(/(?:^|[\s(])'([^']{2,120})'(?=$|[\s.,!?)])/) || raw.match(/\b(?:saying|that says|says|reads|with the words|with text|text|titled|called|named|:)\s+(.{2,100}?)\s*$/i); return m ? unq(m[1]) : null; };
+const fontIn = (q: string): string | null => {
+  for (const [k, f] of Object.entries(FONTS)) { const n = f.name.toLowerCase(); if (n.length > 2 && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(q)) return k; }
+  return null;
+};
+
+/** Which kind of studio words does this clause carry? Used only to decide whether the message is about the studio at all. */
+const STUDIO_NOUN = /\b(poster|flyer|flier|banner|logo|thumbnail|business card|visiting card|instagram post|social post|story|canvas|studio|design|artwork|layer|headline|background|font)\b/;
+const EDIT_VERB = /\b(make|create|design|add|put|insert|draw|change|set|turn|use|apply|export|download|save|undo|redo|delete|remove|duplicate|copy|align|centre|center|curve|arch|bigger|larger|smaller|shrink|enlarge|rename|start|new|clear|write|type|switch|colou?r|paint|fill|flip|rotate|lock|replace)\b/;
+
+function formatOf(q: string): string | null { for (const [re, id] of FORMAT_WORDS) if (re.test(q) && FORMATS.some((f) => f.id === id)) return id; return null; }
+function lookOf(q: string): string | null { for (const [re, id] of LOOK_WORDS) if (re.test(q) && LOOKS.some((l) => l.id === id)) return id; return null; }
+function paletteOf(q: string): string | null { const m = q.match(new RegExp(`\\b(${PALETTES.map((p) => p.id).join('|')})\\b(?:\\s+(?:palette|colou?rs?|theme|look|style))?`)); return m && /\b(palette|colou?rs?|theme|scheme)\b/.test(q) ? m[1] : null; }
+
+/** One clause of the request -> zero or more actions plus a phrase for the reply. */
+function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
+  const q = c.toLowerCase().trim(); const out: { a: JarvisAction; say: string }[] = []; if (!q) return out;
+  const push = (a: JarvisAction, say: string) => out.push({ a, say });
+
+  if (/^(undo|go back|take that back|revert)\b|\bundo (that|it|the last)\b/.test(q)) return [{ a: { do: 'undo' }, say: 'undid the last change' }];
+  if (/^redo\b|\bredo (that|it)\b/.test(q)) return [{ a: { do: 'redo' }, say: 'redid it' }];
+
+  const exp = q.match(/\b(export|download|save|give me|get)\b.*\b(png|jpe?g|svg|pdf)\b|\b(png|jpe?g|svg|pdf)\b.*\b(export|download)\b/);
+  if (exp) { const t = (exp[2] || exp[3]).replace('jpg', 'jpeg') as string; push({ do: 'export', type: t }, `started the ${t === 'jpeg' ? 'JPG' : t.toUpperCase()} download`); return out; }
+
+  if (/\b(delete|remove|get rid of|trash)\b.*\b(it|this|that|selected|selection|layer|item|element)\b|^(delete|remove)$/.test(q) && !/\bbackground\b/.test(q)) return [{ a: { do: 'delete' }, say: 'deleted the selected item' }];
+  if (/\b(duplicate|copy|clone)\b.*\b(it|this|that|selected|layer|item|element)?\b/.test(q) && /^(duplicate|copy|clone|make a copy)/.test(q)) return [{ a: { do: 'duplicate' }, say: 'duplicated it' }];
+  if (/\b(clear|empty|wipe)\b.*\b(canvas|design|everything|all)\b/.test(q)) return [{ a: { do: 'clear' }, say: 'cleared the canvas (undo brings it back)' }];
+
+  // Starting a design: "make a poster", "create a sale flyer for my salon", "design a logo"
+  if (/\b(make|create|design|start|build|prepare|whip up|generate|draft)\b/.test(q) && /\b(a|an|me|my|new|some|the)\b/.test(q) && !/\b(website|web ?site|webpage|landing page|app)\b/.test(q)) {
+    const f = formatOf(q), l = lookOf(q);
+    if (f || (l && STUDIO_NOUN.test(q)) || /\b(design|artwork)\b/.test(q)) {
+      push({ do: 'new', format: f || 'post', look: l || 'clean' }, `started a ${FORMATS.find((x) => x.id === (f || 'post'))?.name?.toLowerCase() || 'design'}${l ? ` with the ${LOOKS.find((x) => x.id === l)?.name?.toLowerCase()} look` : ''}`);
+      const pal = paletteOf(q) || (q.match(/\b(in|with|using)\s+([a-z]+)\s+(?:colou?rs?|theme|palette)\b/)?.[2] ?? null); if (pal && PALETTES.some((p) => p.id === pal)) push({ do: 'palette', id: pal }, `used the ${pal} colours`);
+      const t = quoted(raw); if (t) push({ do: 'headline', text: t }, `set the headline to "${t}"`);
+      else { const fo = raw.match(/\bfor\s+(?:my\s+|our\s+|the\s+)?([A-Za-z0-9&' ]{2,40}?)(?:\s+(?:with|in|using|and|saying)\b|[.,!?]|$)/); if (fo && !/^(me|us|a|an|my|our)$/i.test(fo[1].trim())) { const nmT = fo[1].trim().replace(/\b\w/g, (m) => m.toUpperCase()); push({ do: 'headline', text: nmT }, `set the headline to "${nmT}"`); }; }
+      return out;
+    }
+  }
+
+  const head = raw.match(/\b(?:change|set|make|update|edit)\s+(?:the\s+)?(?:headline|main (?:title|text)|title|heading|big text)\s+(?:to|as|into)\s+["“']?(.{1,100}?)["”']?\s*$/i);
+  if (head) return [{ a: { do: 'headline', text: head[1] }, say: `changed the headline to "${head[1]}"` }];
+  const subl = raw.match(/\b(?:change|set|make|update|edit)\s+(?:the\s+)?(?:sub-?(?:title|headline|heading)|supporting (?:line|text)|tagline|small text)\s+(?:to|as|into)\s+["“']?(.{1,140}?)["”']?\s*$/i);
+  if (subl) return [{ a: { do: 'subline', text: subl[1] }, say: `changed the supporting line to "${subl[1]}"` }];
+  const nm = raw.match(/\b(?:rename|call|name)\s+(?:the\s+|this\s+|my\s+)?(?:design|project|file|artwork)\s+(?:to\s+|as\s+)?["“']?(.{1,50}?)["”']?\s*$/i);
+  if (nm) return [{ a: { do: 'title', text: nm[1] }, say: `named the design "${nm[1]}"` }];
+
+  const ad = /\b(add|put|insert|place|write|type|include|drop)\b/.test(q);
+  if (ad && /\b(text|words?|headline|title|heading|caption|label|line|slogan|tagline|note)\b|\bwrite\b/.test(q)) {
+    const t = quoted(raw);
+    if (t) { const big = /\b(headline|title|heading|big|large)\b/.test(q); push({ do: 'text', text: t, size: big ? 'big' : /\b(small|tiny|caption|fine print)\b/.test(q) ? 'small' : 'mid' }, `added the words "${t}"`); return out; }
+  }
+  if (ad && /\b(icon|symbol|emoji)\b|\b(add|put)\s+(?:a|an)\s+(\w+)\s+icon\b/.test(q)) {
+    const word = Object.keys({ ...ICONS, ...ICON_ALIASES }).find((k) => new RegExp(`\\b${k}\\b`).test(q));
+    if (word) { const key = ICONS[word] ? word : ICON_ALIASES[word]; if (ICONS[key]) return [{ a: { do: 'icon', name: key }, say: `added a ${ICONS[key].name.toLowerCase()} icon` }]; }
+  }
+  if (ad) {
+    for (const [re, kind] of SHAPES) if (re.test(q) && !/\b(text|icon|photo|picture)\b/.test(q)) { const col = colourIn(q); push({ do: 'shape', kind }, `added a ${kind === 'ellipse' ? 'circle' : kind === 'rect' ? 'square' : kind}`); if (col) push({ do: 'color', hex: col }, 'coloured it'); return out; }
+    const word = Object.keys({ ...ICONS, ...ICON_ALIASES }).find((k) => new RegExp(`\\b${k}\\b`).test(q)); if (word && !/\b(text|photo|picture)\b/.test(q)) { const key = ICONS[word] ? word : ICON_ALIASES[word]; if (ICONS[key]) return [{ a: { do: 'icon', name: key }, say: `added a ${ICONS[key].name.toLowerCase()} icon` }]; }
+  }
+
+  if (/\btransparent (background|bg)\b|\b(background|bg)\b.*\btransparent\b/.test(q)) return [{ a: { do: 'transparent', on: !/\b(not|no|stop|remove|turn off)\b/.test(q) }, say: 'made the background transparent' }];
+  if (/\b(background|bg|backdrop)\b/.test(q)) {
+    const col = colourIn(q); const st = q.match(/\b(dots|grid|stripes|gradient|fade|plain|solid)\b/);
+    if (col) push({ do: 'bg', hex: col }, `set the background to ${q.match(COLOUR_RE)?.[1] || col}`);
+    if (st) push({ do: 'bgstyle', style: st[1] === 'fade' ? 'gradient' : st[1] === 'plain' ? 'solid' : st[1] }, `used a ${st[1]} background`);
+    if (out.length) return out;
+  }
+
+  const pal = paletteOf(q); if (pal && /\b(use|apply|switch|change|set|try|go|make)\b/.test(q)) return [{ a: { do: 'palette', id: pal }, say: `switched to the ${pal} colours` }];
+  const lk = /\b(look|style|template|layout)\b/.test(q) ? lookOf(q) : null; if (lk && /\b(use|apply|switch|change|try|go|set)\b/.test(q)) return [{ a: { do: 'look', id: lk }, say: `applied the ${lk} look` }];
+
+  if (/\b(font|typeface|lettering)\b/.test(q) || (/\b(use|set|switch|change|make)\b/.test(q) && fontIn(q) && /\b(text|words|headline|it|everything)\b/.test(q))) {
+    const k = fontIn(q); if (k) return [{ a: { do: 'font', key: k, all: /\b(all|every|everything|whole)\b/.test(q) }, say: `set the font to ${FONTS[k].name}` }];
+  }
+  if (/\b(curve|curved|arch|arc|bend|circular)\b/.test(q)) { const down = /\b(down|under|smile|bottom)\b/.test(q); const off = /\b(straight|flat|no curve|uncurve|normal)\b/.test(q); return [{ a: { do: 'curve', n: off ? 0 : down ? -60 : 60 }, say: off ? 'straightened the text' : 'curved the text' }]; }
+  if (/\b(bigger|larger|enlarge|increase|grow|scale up)\b/.test(q)) return [{ a: { do: 'size', dir: 1 }, say: 'made it bigger' }];
+  if (/\b(smaller|shrink|reduce|decrease|scale down|tinier)\b/.test(q)) return [{ a: { do: 'size', dir: -1 }, say: 'made it smaller' }];
+  if (/\b(bold|italic|underline|shadow|outline|uppercase|caps)\b/.test(q) && /\b(make|add|turn|set|put)\b/.test(q)) { const w = q.match(/\b(bold|italic|underline|shadow|outline|uppercase|caps)\b/)![1]; return [{ a: { do: 'style', what: w === 'uppercase' ? 'caps' : w }, say: `toggled ${w}` }]; }
+  const al = q.match(/\b(?:align|move|put|push|place|send)\b.*\b(left|right|cent(?:er|re)|middle|top|bottom)\b/); if (al) return [{ a: { do: 'align', how: al[1] === 'center' || al[1] === 'centre' ? 'centre' : al[1] }, say: `moved it to the ${al[1]}` }];
+  if (/\b(front|forward|on top)\b/.test(q) && /\b(bring|move|put|send)\b/.test(q)) return [{ a: { do: 'order', dir: 1 }, say: 'brought it forward' }];
+  if (/\b(back|behind|backward)\b/.test(q) && /\b(send|move|put)\b/.test(q)) return [{ a: { do: 'order', dir: -1 }, say: 'sent it back' }];
+  if (/\bflip\b/.test(q)) return [{ a: { do: 'flip', axis: /vertical|upside/.test(q) ? 'y' : 'x' }, say: 'flipped it' }];
+  if (/\b(rotate|turn|tilt)\b.*\b(\d{1,3})\b/.test(q)) { const n = parseInt(q.match(/\b(\d{1,3})\b/)![1], 10); return [{ a: { do: 'rotate', deg: Math.min(180, n) }, say: `rotated it ${n} degrees` }]; }
+  const col = colourIn(q);
+  if (col && /\b(make|turn|colou?r|paint|fill|change|set)\b/.test(q) && !/\bbackground\b/.test(q)) return [{ a: { do: 'color', hex: col }, say: `coloured it ${q.match(COLOUR_RE)?.[1] || col}` }];
+  return out;
+}
+
+/** Splits "make a poster, add a star and export as pdf" into clauses (never inside quotes). */
+function clauses(raw: string): string[] {
+  const parts: string[] = []; let cur = '', quote = false;
+  const t = raw.replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i]; if (ch === '"' || ch === '“' || ch === '”') quote = !quote;
+    if (!quote && (ch === ',' || ch === ';' || ch === '.' && /\s/.test(t[i + 1] || ' '))) { parts.push(cur); cur = ''; continue; }
+    if (!quote && /^\s(?:and then|then|and also|and|also|plus|after that)\s/i.test(t.slice(i, i + 16)) ) { parts.push(cur); cur = ''; i += t.slice(i).match(/^\s(?:and then|then|and also|and|also|plus|after that)\s/i)![0].length - 1; continue; }
+    cur += ch;
+  }
+  parts.push(cur); return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+export function planStudio(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null {
+  const q = raw.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!q || q.length > 400 || QUESTION.test(q) || /\?\s*$/.test(q) && !/^(can|could|will|would) you\b/.test(q)) return null;
+  const onStudio = (ctx.pathname || '').startsWith('/art/studio');
+  if (!EDIT_VERB.test(q)) return null;
+  if (!onStudio && !STUDIO_NOUN.test(q)) return null;
+  if (/\b(website|web ?site|webpage|landing page|online (shop|store))\b/.test(q) && !onStudio) return null; // that is the site-builder conversation
+  const stripped = raw.replace(/^(?:hey|hi|ok|okay|please|pls|jarvis|can you|could you|would you|will you|i want you to|i need you to|i want to|i'd like to|id like to|let's|lets)[\s,]+/i, '').replace(/^(?:please|pls)\s+/i, '');
+  const got: { a: JarvisAction; say: string }[] = [];
+  for (const c of clauses(stripped)) got.push(...clause(c, c));
+  if (!got.length) return null;
+  const say = got.map((g) => g.say); const last = say.length > 1 ? `${say.slice(0, -1).join(', ')} and ${say[say.length - 1]}` : say[0];
+  return { target: 'studio', path: '/art/studio', actions: got.map((g) => g.a), reply: `On it. I ${last}.`, label: 'DESIGN STUDIO' };
+}
+
+/** The website builder: only inside an open builder page, and only for edit-style requests. The builder's own offline assistant does the editing. */
+export function planBuilder(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null {
+  const p = ctx.pathname || ''; if (!/^\/builder\/edit(\/|$)/.test(p)) return null;
+  const q = raw.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!q || q.length > 400 || QUESTION.test(q)) return null;
+  if (/^(undo|go back|revert)\b/.test(q)) return { target: 'builder', path: p, actions: [{ do: 'undo' }], reply: 'Undoing the last change.', label: 'WEBSITE BUILDER' };
+  if (/^redo\b/.test(q)) return { target: 'builder', path: p, actions: [{ do: 'redo' }], reply: 'Redoing it.', label: 'WEBSITE BUILDER' };
+  if (!/\b(make|change|set|update|add|remove|delete|hide|show|rename|call|replace|turn|switch|use|apply|put|colou?r|dark mode|light mode)\b/.test(q)) return null;
+  if (/\b(poster|flyer|logo|thumbnail|canvas|studio)\b/.test(q)) return null;
+  return { target: 'builder', path: p, actions: [{ do: 'prompt', text: raw.slice(0, 400) }], reply: 'Working on your site now.', label: 'WEBSITE BUILDER' };
+}
+
+export function planJarvis(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null { return planBuilder(raw, ctx) || planStudio(raw, ctx); }

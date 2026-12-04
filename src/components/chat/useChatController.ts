@@ -11,7 +11,7 @@
 'use client';
 
 import { tap } from '@/lib/haptics';
-import { CHAT_SAY_EVENT, getGameContext } from '@/lib/chatBus';
+import { CHAT_SAY_EVENT, getGameContext, getGameSnap } from '@/lib/chatBus';
 import { cachedEventsCfg, loadEventsCfg } from '@/lib/events/useWorldEvents';
 
 // Owner-added games (Admin → Games), fetched once so the assistant can mention them. Best effort.
@@ -285,6 +285,7 @@ export function useChatController({ pathname, isOpen, isMobile, runCommand, requ
           signal: ctrl.signal,
           pathname: live.current.pathname || undefined,
           game: getGameContext(),
+          gameSnap: getGameSnap(),
           extGames: extGamesCache,
           eventsCfg: cachedEventsCfg(),
           projects: live.current.projects.map((p) => ({ id: p.id, title: p.title, category: p.category })),

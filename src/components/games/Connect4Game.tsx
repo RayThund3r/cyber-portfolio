@@ -3,6 +3,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as C from '@/lib/games/connect4';
+import { publishSnap } from '@/lib/chatBus';
+import { registerJarvis } from '@/lib/jarvis/bus';
 import { Banner, Btn, Panel, Pill, Record, Segmented, useDefer, useRecord } from './ui';
 
 type LevelId = (typeof C.LEVELS)[number]['id'];
@@ -86,6 +88,12 @@ export default function Connect4Game() {
 
   const play = (c: number) => { if (yourTurn && C.dropRow(board, c) >= 0) drop(c, turn, board); };
   const best = scores ? scores.indexOf(Math.max(...scores)) : -1;
+
+  // Teamwork with the assistant: it can see the board (to coach) and drop a piece for the visitor when asked.
+  useEffect(() => { publishSnap({ game: 'connect4', board: Array.from(board), you: first === 'you' ? 1 : 2, yourTurn, over }); }, [board, first, yourTurn, over]);
+  useEffect(() => () => publishSnap(null), []);
+  const playRef = useRef(play); playRef.current = play;
+  useEffect(() => registerJarvis('game', (a) => { if (a.do === 'move' && typeof a.col === 'number' && a.col >= 0 && a.col < C.COLS) playRef.current(a.col); }), []);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,32rem)_1fr]">

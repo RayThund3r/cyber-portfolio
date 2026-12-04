@@ -42,7 +42,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const TITLE = "System Portfolio // Phone & PC Repair, Design and Web Development in Ndejje";
+const TITLE = "System Portfolio | Device Repair, Graphic Design and Web Development";
 const DESCRIPTION =
   "Phone and PC repair, graphic and brand design, UI/UX and web development in Ndejje, Makindye Ssabagabo, Uganda. Send your device details or project brief for a quote.";
 

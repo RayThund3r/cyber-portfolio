@@ -9,6 +9,8 @@
 import { type ReactElement, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SECTION_DEFS, newSection, type SectionType, type SiteConfig } from '@/lib/builder/schema';
+import { applyOps, localAssistant } from '@/lib/builder/ops';
+import { registerJarvis } from '@/lib/jarvis/bus';
 import { readinessWarnings } from '@/lib/builder/readiness';
 import ProContent from './ProContent';
 import { frameReducer, initialFrames } from '@/lib/builder/frames';
@@ -322,6 +324,22 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
 
   const api: EditorApi = { cfg: cfg as SiteConfig, assets, locked, isProject, projectId: id, projectKey: keyStr, sel, select, edit, undo, redo, ctx, ops, upload, removeAsset, errors, clearErrors: () => setErrors([]) };
   const apiRef = useRef(api); apiRef.current = api;
+
+  // The chat assistant can edit this site: it hands over the visitor's words and this applies them through the same validated
+  // operations as the built-in AI panel (nothing the assistant says can bypass the sanitiser in applyOps).
+  useEffect(() => registerJarvis('builder', (act) => {
+    const ap = apiRef.current;
+    if (act.do === 'undo') { ap.undo(); return 'Undone.'; }
+    if (act.do === 'redo') { ap.redo(); return 'Redone.'; }
+    if (act.do !== 'prompt' || typeof act.text !== 'string') return;
+    if (ap.locked) return 'This site is locked, so I cannot change it. Unlock it first.';
+    if (!ap.cfg) return 'The site is still loading. Try again in a moment.';
+    const r = localAssistant(act.text, ap.cfg);
+    const res = applyOps(ap.cfg, r.ops, { allowCode: false });
+    if (!r.ops.length || !res.applied.length) return r.message;
+    ap.edit('ai', (c) => { Object.assign(c, JSON.parse(JSON.stringify(res.config))); });
+    return `Done: ${res.applied.join(', ')}. Say "undo" to take it back.`;
+  }), []);
 
   /* ───────── messages from the canvas ───────── */
   useEffect(() => {

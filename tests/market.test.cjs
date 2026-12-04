@@ -32,5 +32,12 @@ let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ')
   ok('tilted layers are hit where they really are', Dr.hitTest(dd, 200, 200) !== null && Dr.hitTest(dd, 200, 140) !== null && Dr.hitTest(dd, 120, 120) === null);
   ok('locked and hidden layers are not grabbed', Dr.hitTest({ ...dd, layers: [{ ...sq, locked: true }] }, 200, 120) === null && Dr.hitTest({ ...dd, layers: [{ ...sq, hidden: true }] }, 200, 120) === null);
   const hp = Dr.handlePoints({ ...sq, rot: 0 }, 1).find((h) => h.id === 'se'); ok('handle sits on the corner', Math.round(hp.x) === 300 && Math.round(hp.y) === 140);
+  const SV = H.req('lib/designStudio/svg'); const meas = (t, l) => t.length * (l.size || 40) * 0.5;
+  const sd = SM.startDoc('banner', 'stamp'); const svg = SV.docToSvg(sd, {}, meas);
+  ok('SVG export is a real vector file', svg.includes('<svg') && svg.includes('xmlns="http://www.w3.org/2000/svg"') && svg.trim().endsWith('</svg>') && svg.includes('<text'));
+  ok('stamp look curves its words on a path', svg.includes('textPath') && !svg.includes('NaN'));
+  const svg2 = SV.docToSvg({ ...SM.startDoc('banner', 'quote'), title: 'a<b&c' }, {}, meas); ok('SVG output escapes text safely', !/<script/i.test(svg2) && !svg2.includes('a<b'));
+  const jp = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]); const pdf = SV.jpegToPdf(jp, 100, 50, 72, 36); const ps = Buffer.from(pdf).toString('latin1');
+  ok('PDF export has header, image and end marker', ps.startsWith('%PDF-') && ps.includes('/DCTDecode') && ps.trimEnd().endsWith('%%EOF') && ps.includes('/MediaBox'));
   console.log(fail ? 'SOMETHING FAILED' : 'market ok'); process.exitCode = fail ? 1 : 0;
 })();

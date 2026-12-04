@@ -510,3 +510,18 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - tests/build-server.mjs now also transpiles components/art/studio; tests/market.test.cjs covers fonts, project import, tilted hit-testing and handles.
 - Not run through `next build`. Browser-tested only in a Playwright harness (desktop 2x and phone 3x). Google Fonts need internet from the visitor; the first fonts load a moment after picking.
 - Fix: Studio.tsx was missing the `fontOf` import (Vercel type-check error at line 491); added.
+
+## Round 65
+- Browser tab title is now "System Portfolio | Device Repair, Graphic Design and Web Development" (no location).
+- Studio: export to SVG (true vector) and PDF besides PNG/JPG; pen tool (tap points, close or finish); multi-select panel (align to each other or the design, even spacing, lock, hide, duplicate, delete; Delete/Ctrl+D/arrows act on the whole selection); curved text; photo crops (circle, hexagon, star, diamond, triangle); dashed/dotted lines; smooth/close/fill for drawn shapes.
+- Tests: SVG validity, curved text path (no NaN), PDF structure. Assistant knowledge and changelog updated.
+- Not run through `next build`; Studio.tsx only syntax-checked locally. Not tested on real phones.
+
+## Round 66 - the assistant acts and plays
+- New `lib/jarvis/bus.ts`: builders register handlers (studio, builder, game); the assistant sends validated actions that wait in a queue if the builder is not open yet.
+- `utils/chatEngine/jarvis.ts` (new): turns a typed sentence into studio / builder actions (new design with format, look, palette, headline, text, shapes, icons, background, font, colour, curve, size, align, flip, rotate, export, undo, delete). New SiteCommand type `jarvis`; `useSiteCommands` opens the right page first, then sends the actions.
+- Studio.tsx registers a handler; builder Editor.tsx registers one that runs the built-in offline assistant through `applyOps` (same validation as the AI panel).
+- `utils/chatEngine/duel.ts` (new): play against the assistant in chat (tic-tac-toe, connect four, rock paper scissors, guess my number, I guess yours, hangman), levels easy/medium/hard, running score kept in session memory. "play chess" alone still opens the games page; only "against you / with me" starts a chat duel.
+- `utils/chatEngine/coop.ts` (new) + `chatBus` snapshot: tic-tac-toe and connect four publish their board; the assistant can hint, say who is ahead, or play the move for you (via the `game` bus target).
+- Tests: `tests/jarvis.test.cjs` (registered in run-all). Assistant knowledge, changelog updated.
+- Not run through `next build`; Studio.tsx, Editor.tsx and the two game components are only syntax-checked. Not tested on real phones.

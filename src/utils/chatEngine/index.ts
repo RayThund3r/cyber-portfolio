@@ -28,6 +28,10 @@ import {
 } from './types';
 import { evaluateInputSafety } from './evaluator';
 import { detectMultiCommand, detectSiteCommand } from './siteCommands';
+import { planJarvis } from './jarvis';
+import { tryCoop } from './coop';
+import { getGameSnap } from '@/lib/chatBus';
+import { duelIntent, duelMenu, readDuel, startDuel, stepDuel, type DuelResult } from './duel';
 import { detectNavigation, navReply } from './navigation';
 import { tryRecap, tryTour } from './tour';
 import { handleSystemQuery } from './systemHandlers';
@@ -54,7 +58,7 @@ import { tryWorld } from './world';
 import { diagnose } from './fileAdvice';
 import { buildMessages } from './promptBuilder';
 import { generateLocal, isLocalLLMReady, labelForModel, getLLMState } from './localLLM';
-import { browserDeps as siteBuildDeps, trySiteBuild } from './siteBuild';
+import { browserDeps as siteBuildDeps, readSb, trySiteBuild } from './siteBuild';
 import { cloudLabel, generateCloud, generateRemote, isCloudReady, isRemoteLLMConfigured, markCloudDown } from './remoteLLM';
 import { FALLBACK_SUGGESTIONS } from './siteConfig';
 import { rewriteQuery, isExplainer } from './queryRewrite';
@@ -227,6 +231,26 @@ async function route(
     });
   }
 
+  // 1a1. Playing against the assistant in the chat (tic-tac-toe, connect four, rock paper scissors, number guessing, hangman).
+  //      A running duel gets first look at each message; a new one starts only when the visitor asks to play against the assistant.
+  if (!readSb(memory)) {
+    const duel = readDuel(memory); let dr: DuelResult | null = null;
+    if (duel.st) dr = stepDuel(raw, duel.st, duel.score);
+    if (!dr) { const di = duelIntent(raw); if (di) dr = di.game ? startDuel(di.game, di.level, duel.score) : duelMenu(); }
+    if (dr) {
+      return finish(memory, raw, dr.reply, 'system', {
+        topic: 'SMALLTALK',
+        suggestions: dr.suggestions,
+        guided: !!dr.state,
+        learn: { duel: dr.state || undefined, duelScore: dr.score || duel.score },
+      });
+    }
+  }
+
+  // 1a1b. Teamwork on the games page: hint / "who is winning" / "play it for me" while a board game is open.
+  const coop = tryCoop(raw, options.gameSnap ?? getGameSnap());
+  if (coop) return finish(memory, raw, coop.reply, 'system', { topic: 'SMALLTALK', suggestions: coop.suggestions, command: coop.command });
+
   // 1a2. "Build me a website": a short conversation that ends in a saved draft site and a link to its editor.
   //      Rule-based end to end (the AI only adds optional wording), so it works with the model off or its limit used up.
   const built = await trySiteBuild(raw, mode, memory, options.siteBuildDeps || siteBuildDeps, options.signal);
@@ -285,6 +309,17 @@ async function route(
   // 3c-1. Questions about this website itself: exact facts, decided before general advice or an AI model can guess.
   const selfQ = trySelfQuestion(raw, { pathname: options.pathname, memory });
   if (selfQ) return finish(memory, raw, mode === 'EXPERT' ? selfQ.expert : selfQ.human, 'knowledge', { topic: 'PORTFOLIO', matchedEntryId: selfQ.id, suggestions: selfQ.suggestions });
+
+  // 2-J. Do-it requests for the builders ("make me a sale poster in gold and export it as PDF", "make it green" inside the website
+  //       builder). Decided only from what the visitor typed; every value is checked against the builder's own lists.
+  const jv = planJarvis(raw, { pathname: options.pathname });
+  if (jv) {
+    return finish(memory, raw, jv.reply, 'system', {
+      topic: 'SYSTEM',
+      command: { type: 'jarvis', target: jv.target, path: jv.path, actions: jv.actions, label: jv.label },
+      suggestions: jv.target === 'studio' ? ['Export as PNG', 'Add a star', 'Undo that'] : ['Undo that', 'Dark mode'],
+    });
+  }
 
   // 2a. Two requests in one message ("show branding projects and then book a repair"): only when BOTH
   //     halves are clear site commands, so ordinary sentences containing "and" are never split.

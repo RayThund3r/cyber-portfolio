@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as T from '@/lib/games/tictactoe';
+import { publishSnap } from '@/lib/chatBus';
+import { registerJarvis } from '@/lib/jarvis/bus';
 import { Banner, Btn, Panel, Pill, Record, Segmented, useDefer, useRecord } from './ui';
 
 export default function TicTacToeGame() {
@@ -39,6 +41,12 @@ export default function TicTacToeGame() {
   const reset = (m: 'X' | 'O' = mark) => { setBoard(Array(9).fill('') as T.Mark[]); setTurn('X'); setThinking(false); setHint(-1); counted.current = false; setMark(m); };
   const click = (i: number) => { if (over || thinking || turn !== mark || board[i]) return; setBoard((b) => b.map((v, k) => (k === i ? mark : v)) as T.Mark[]); setTurn(ai); setHint(-1); };
   const askHint = () => { if (over || turn !== mark) return; const sc = T.moveScores(board.slice(), mark); const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0]; if (best) setHint(Number(best[0])); };
+
+  // Teamwork with the assistant: it can see the board (to coach) and place a mark for the visitor when asked.
+  useEffect(() => { publishSnap({ game: 'tictactoe', board: board.map((v) => v), you: mark, yourTurn: !over && !thinking && turn === mark, over }); }, [board, mark, turn, over, thinking]);
+  useEffect(() => () => publishSnap(null), []);
+  const clickRef = useRef(click); clickRef.current = click;
+  useEffect(() => registerJarvis('game', (a) => { if (a.do === 'move' && typeof a.cell === 'number' && a.cell >= 0 && a.cell < 9) clickRef.current(a.cell); }), []);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">

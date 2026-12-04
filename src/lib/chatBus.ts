@@ -116,3 +116,10 @@ export function chatSay(text: string) {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<{ text: string }>(CHAT_SAY_EVENT, { detail: { text } }));
 }
+
+/* --------------------------- live board snapshot (teamwork) --------------------------- */
+// Board games publish their position so the assistant can coach ("what is my best move?") or play a move for the visitor.
+export interface GameSnap { game: 'tictactoe' | 'connect4'; board: Array<number | string>; you: number | string; yourTurn: boolean; over: boolean; ts: number }
+interface SnapState { __gameSnap?: GameSnap | null }
+export function publishSnap(s: Omit<GameSnap, 'ts'> | null) { if (typeof window === 'undefined') return; (window as unknown as SnapState).__gameSnap = s ? { ...s, ts: Date.now() } : null; }
+export function getGameSnap(): GameSnap | null { if (typeof window === 'undefined') return null; const s = (window as unknown as SnapState).__gameSnap ?? null; return s && Date.now() - s.ts < 10 * 60 * 1000 ? s : null; }

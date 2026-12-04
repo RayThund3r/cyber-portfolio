@@ -60,6 +60,8 @@ export type SiteCommand =
   | { type: 'terminal'; cmd?: string; label: string }
   /** A screen effect (confetti, snow, barrel roll...). Harmless and purely visual. */
   | { type: 'fx'; fx: import('../../lib/events/calendar').FxName; label: string }
+  /** Hands small validated actions to an open builder (design studio / website builder); the executor opens it first when needed. */
+  | { type: 'jarvis'; target: import('../../lib/jarvis/bus').JarvisTarget; path: string; actions: import('../../lib/jarvis/bus').JarvisAction[]; label: string }
   | { type: 'close-chat'; label: string };
 
 export interface ConversationTurn {
@@ -151,6 +153,8 @@ export interface EngineOptions {
   pathname?: string;
   /** The game being played right now (published by the games page), so "any tips?" answers for that game. */
   game?: import('@/lib/chatBus').GameContext | null;
+  /** The live board of tic-tac-toe / connect four, when one is open (lets the assistant coach or play a move). */
+  gameSnap?: import('@/lib/chatBus').GameSnap | null;
   /** Owner-added web games (from /api/games) so "what games are there?" can mention them. */
   extGames?: Array<{ title: string; description?: string }>;
   /** The owner's world-events settings (Admin → Events), so the assistant knows about custom events. */

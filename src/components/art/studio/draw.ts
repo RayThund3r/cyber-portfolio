@@ -41,6 +41,13 @@ function polyPath(c: CanvasRenderingContext2D, l: Layer) {
   for (let i = 0; i < steps; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / steps; const k = l.star && i % 2 ? 0.45 : 1; const x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k; if (i) c.lineTo(x, y); else c.moveTo(x, y); }
   c.closePath();
 }
+export const MASKS: Record<string, { sides: number; star?: boolean }> = { hexagon: { sides: 6 }, star: { sides: 5, star: true }, diamond: { sides: 4 }, triangle: { sides: 3 } };
+function maskPath(c: CanvasRenderingContext2D, l: Layer) {
+  if (l.mask === 'circle') { c.beginPath(); c.ellipse(l.x + l.w / 2, l.y + l.h / 2, l.w / 2, l.h / 2, 0, 0, Math.PI * 2); return; }
+  const m = MASKS[l.mask ?? '']; if (!m) { roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); return; }
+  polyPath(c, { ...l, sides: m.sides, star: m.star });
+}
+function dashFor(c: CanvasRenderingContext2D, l: Layer, w: number) { c.setLineDash(l.dash === 'dashed' ? [w * 3, w * 2] : l.dash === 'dotted' ? [w * 0.1, w * 2] : []); if (l.dash === 'dotted') c.lineCap = 'round'; }
 function shapePath(c: CanvasRenderingContext2D, l: Layer) {
   if (l.kind === 'ellipse') { c.beginPath(); c.ellipse(l.x + l.w / 2, l.y + l.h / 2, Math.max(0.5, l.w / 2), Math.max(0.5, l.h / 2), 0, 0, Math.PI * 2); }
   else if (l.kind === 'poly') polyPath(c, l);
@@ -53,6 +60,22 @@ function fillFor(c: CanvasRenderingContext2D, l: Layer, pal: Palette, b: { x: nu
   g.addColorStop(0, a); g.addColorStop(1, colorOf(l.fill2, pal)); return g;
 }
 const filterOf = (l: Layer) => { const f = l.filters; if (!f) return 'none'; const p: string[] = []; if (f.bright != null && f.bright !== 100) p.push(`brightness(${f.bright}%)`); if (f.contrast != null && f.contrast !== 100) p.push(`contrast(${f.contrast}%)`); if (f.sat != null && f.sat !== 100) p.push(`saturate(${f.sat}%)`); if (f.gray) p.push(`grayscale(${f.gray}%)`); if (f.sepia) p.push(`sepia(${f.sepia}%)`); if (f.hue) p.push(`hue-rotate(${f.hue}deg)`); if (f.blur) p.push(`blur(${f.blur}px)`); return p.length ? p.join(' ') : 'none'; };
+
+/** Text bent along a circle: positive curve arches up like a rainbow, negative sags down like a smile. */
+function drawCurved(c: CanvasRenderingContext2D, l: Layer, fill: string | CanvasGradient, K: number) {
+  const size = l.size ?? 40; const text = wrapText(l, measure).join(' '); const cv = Math.max(-100, Math.min(100, l.curve ?? 0)); const up = cv > 0;
+  c.fillStyle = fill; c.font = fontCss(l); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+  const sp = (l.spacing ?? 0) * size; const widths = [...text].map((ch) => measure(ch, { ...l, spacing: 0 }) + sp); const total = widths.reduce((a, b) => a + b, 0) - sp;
+  const theta = (Math.abs(cv) / 100) * Math.PI * 1.7; const R = total / Math.max(0.05, theta); const cx = l.x + l.w / 2;
+  if (l.shadow) { c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = size * 0.18 * K; c.shadowOffsetY = size * 0.06 * K; }
+  const cy = up ? l.y + size + R : l.y + (l.h || size * 1.2) - size - R + size; let acc = 0;
+  [...text].forEach((ch, i) => {
+    const mid = acc + widths[i] / 2 - sp / 2 * 0; acc += widths[i]; const a = (mid - total / 2) / R; // angle from the top (or bottom)
+    c.save();
+    if (up) { c.translate(cx + Math.sin(a) * R, cy - Math.cos(a) * R); c.rotate(a); } else { c.translate(cx + Math.sin(a) * R, cy + Math.cos(a) * R); c.rotate(-a); }
+    c.fillText(ch, -widths[i] / 2 + sp / 2, up ? 0 : size * 0.8); c.restore();
+  });
+}
 
 function paintBg(c: CanvasRenderingContext2D, doc: Doc, pal: Palette, editor: boolean) {
   const { w, h } = doc; const st = doc.bgStyle ?? 'solid'; const u = Math.min(w, h); const base = doc.bgColor || pal.bg;
@@ -77,7 +100,7 @@ export function handlePoints(l: Layer, k: number): { id: Handle; x: number; y: n
   return loc.map(([id, x, y]) => ({ id, x: cx + x * cos - y * sin, y: cy + x * sin + y * cos }));
 }
 
-export interface Overlay { selected?: string | null; guideX?: number | null; guideY?: number | null; px?: number; grid?: boolean; stroke?: { pts: number[]; w: number; color: string } | null }
+export interface Overlay { extra?: string[]; marquee?: { x0: number; y0: number; x1: number; y1: number } | null; pen?: { pts: number[]; closing: boolean } | null; selected?: string | null; guideX?: number | null; guideY?: number | null; px?: number; grid?: boolean; stroke?: { pts: number[]; w: number; color: string } | null }
 
 export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: Overlay = {}) {
   const pal = paletteOf(doc.palette); const editor = !!ov.px; const K = Math.max(0.0001, c.getTransform().a); // device pixels per document unit
@@ -95,7 +118,7 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
     const sw = l.strokeW ?? 0; const hasStroke = !!l.stroke && sw > 0;
     if (l.kind === 'rect' || l.kind === 'ellipse' || l.kind === 'poly') {
       shapePath(c, l); c.fillStyle = fillFor(c, l, pal, b); c.fill();
-      if (hasStroke) { c.shadowColor = 'transparent'; c.lineWidth = sw; c.lineJoin = 'round'; c.strokeStyle = colorOf(l.stroke!, pal); c.stroke(); }
+      if (hasStroke) { c.shadowColor = 'transparent'; c.lineWidth = sw; c.lineJoin = 'round'; c.strokeStyle = colorOf(l.stroke!, pal); dashFor(c, l, sw); c.stroke(); c.setLineDash([]); }
     } else if (l.kind === 'icon') {
       const ic = ICONS[l.icon ?? 'star'] ?? ICONS.star; const k = Math.min(l.w, l.h) / 24;
       c.save(); c.translate(l.x + (l.w - 24 * k) / 2, l.y + (l.h - 24 * k) / 2); c.scale(k, k);
@@ -104,13 +127,20 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
       else { c.strokeStyle = fillFor(c, l, pal, { x: 0, y: 0, w: 24, h: 24 }); c.lineWidth = l.strokeW && !l.stroke ? l.strokeW / k : 2; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(p); }
       c.restore();
     } else if (l.kind === 'draw') {
-      const pts = l.pts ?? []; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = Math.max(1, l.strokeW ?? 8); c.strokeStyle = fillFor(c, l, pal, b); c.fillStyle = c.strokeStyle;
+      const pts = l.pts ?? []; c.lineCap = 'round'; c.lineJoin = 'round'; const fs = fillFor(c, l, pal, b);
       const P = (i: number) => [l.x + pts[i] * l.w, l.y + pts[i + 1] * l.h];
-      if (pts.length === 2) { const [x, y] = P(0); c.beginPath(); c.arc(x, y, c.lineWidth / 2, 0, Math.PI * 2); c.fill(); }
-      else if (pts.length >= 4) { c.beginPath(); let [x0, y0] = P(0); c.moveTo(x0, y0); for (let i = 2; i < pts.length - 2; i += 2) { const [x1, y1] = P(i), [x2, y2] = P(i + 2); c.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2); } const [xe, ye] = P(pts.length - 2); c.lineTo(xe, ye); c.stroke(); }
+      const trace = () => { c.beginPath(); const [x0, y0] = P(0); c.moveTo(x0, y0);
+        if (l.smooth === false) { for (let i = 2; i < pts.length; i += 2) { const [x, y] = P(i); c.lineTo(x, y); } }
+        else { for (let i = 2; i < pts.length - 2; i += 2) { const [x1, y1] = P(i), [x2, y2] = P(i + 2); c.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2); } const [xe, ye] = P(pts.length - 2); c.lineTo(xe, ye); }
+        if (l.closed) c.closePath(); };
+      if (pts.length === 2) { const [x, y] = P(0); c.fillStyle = fs; c.beginPath(); c.arc(x, y, Math.max(1, l.strokeW ?? 8) / 2, 0, Math.PI * 2); c.fill(); }
+      else if (pts.length >= 4) {
+        if (l.filled && l.closed) { trace(); c.fillStyle = fs; c.fill(); if (hasStroke) { c.shadowColor = 'transparent'; c.lineWidth = sw; c.strokeStyle = colorOf(l.stroke!, pal); dashFor(c, l, sw); c.stroke(); c.setLineDash([]); } }
+        else { trace(); c.lineWidth = Math.max(1, l.strokeW ?? 8); c.strokeStyle = fs; dashFor(c, l, c.lineWidth); c.stroke(); c.setLineDash([]); }
+      }
     } else if (l.kind === 'image') {
       const im = l.img ? imgs.get(l.img) : undefined;
-      c.save(); roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.clip();
+      c.save(); if (l.mask) { maskPath(c, l); } else roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.clip();
       if (im && im.naturalWidth) { // cover-fit, then zoomed and moved by the person
         const s = Math.max(l.w / im.naturalWidth, l.h / im.naturalHeight) * Math.max(1, l.imgZoom ?? 1); const w = im.naturalWidth * s, h = im.naturalHeight * s;
         c.drawImage(im, l.x + (l.w - w) / 2 + (l.imgX ?? 0) * ((w - l.w) / 2), l.y + (l.h - h) / 2 + (l.imgY ?? 0) * ((h - l.h) / 2), w, h);
@@ -119,10 +149,11 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
         c.fillStyle = pal.ink; c.globalAlpha = 0.5; c.font = `600 ${Math.min(l.w, l.h) * 0.07}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Tap here, then add a photo', l.x + l.w / 2, l.y + l.h / 2);
       }
       c.restore();
-      if (hasStroke) { c.shadowColor = 'transparent'; roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.lineWidth = sw * 2; c.save(); roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.clip(); c.strokeStyle = colorOf(l.stroke!, pal); c.stroke(); c.restore(); }
+      if (hasStroke) { c.shadowColor = 'transparent'; c.lineWidth = sw * 2; c.save(); if (l.mask) maskPath(c, l); else roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.clip(); c.strokeStyle = colorOf(l.stroke!, pal); dashFor(c, l, sw); c.stroke(); c.restore(); }
     } else if (l.kind === 'text') {
       const size = l.size ?? 40; c.fillStyle = fillFor(c, l, pal, b); c.font = fontCss(l); c.textBaseline = 'top'; c.textAlign = l.align ?? 'left';
       (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(l.spacing ?? 0) * size}px`;
+      if (l.curve) { drawCurved(c, l, fillFor(c, l, pal, b), K); c.restore(); continue; }
       const lines = wrapText(l, measure); const lh = size * (l.lh ?? 1.15); const ax = l.align === 'center' ? l.x + l.w / 2 : l.align === 'right' ? l.x + l.w : l.x;
       if (l.shadow) { c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = size * 0.18 * K; c.shadowOffsetY = size * 0.06 * K; }
       lines.forEach((ln, i) => {
@@ -140,6 +171,9 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
     if (ov.grid) { c.save(); c.strokeStyle = 'rgba(120,200,255,0.22)'; c.lineWidth = 1 * k; const step = Math.min(doc.w, doc.h) / 10; c.beginPath(); for (let x = step; x < doc.w; x += step) { c.moveTo(x, 0); c.lineTo(x, doc.h); } for (let y = step; y < doc.h; y += step) { c.moveTo(0, y); c.lineTo(doc.w, y); } c.stroke(); c.restore(); }
     if (ov.guideX != null || ov.guideY != null) { c.save(); c.strokeStyle = '#f0abfc'; c.lineWidth = 1.5 * k; c.setLineDash([6 * k, 5 * k]); c.beginPath(); if (ov.guideX != null) { c.moveTo(ov.guideX, 0); c.lineTo(ov.guideX, doc.h); } if (ov.guideY != null) { c.moveTo(0, ov.guideY); c.lineTo(doc.w, ov.guideY); } c.stroke(); c.restore(); }
     if (ov.stroke && ov.stroke.pts.length >= 2) { const s = ov.stroke; c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = s.w; c.strokeStyle = s.color; c.fillStyle = s.color; if (s.pts.length === 2) { c.beginPath(); c.arc(s.pts[0], s.pts[1], s.w / 2, 0, Math.PI * 2); c.fill(); } else { c.beginPath(); c.moveTo(s.pts[0], s.pts[1]); for (let i = 2; i < s.pts.length - 2; i += 2) c.quadraticCurveTo(s.pts[i], s.pts[i + 1], (s.pts[i] + s.pts[i + 2]) / 2, (s.pts[i + 1] + s.pts[i + 3]) / 2); c.lineTo(s.pts[s.pts.length - 2], s.pts[s.pts.length - 1]); c.stroke(); } c.restore(); }
+    for (const id of ov.extra ?? []) { const o = doc.layers.find((l) => l.id === id); if (!o || o.hidden) continue; const bb = layerBox(o); c.save(); c.translate(bb.x + bb.w / 2, bb.y + bb.h / 2); c.rotate(((o.rot || 0) * Math.PI) / 180); c.strokeStyle = '#22d3ee'; c.lineWidth = 1.5 * k; c.setLineDash([5 * k, 4 * k]); c.strokeRect(-bb.w / 2, -bb.h / 2, bb.w, bb.h); c.restore(); }
+    if (ov.marquee) { const m = ov.marquee; c.save(); c.fillStyle = 'rgba(34,211,238,0.12)'; c.strokeStyle = '#22d3ee'; c.lineWidth = 1 * k; c.fillRect(Math.min(m.x0, m.x1), Math.min(m.y0, m.y1), Math.abs(m.x1 - m.x0), Math.abs(m.y1 - m.y0)); c.strokeRect(Math.min(m.x0, m.x1), Math.min(m.y0, m.y1), Math.abs(m.x1 - m.x0), Math.abs(m.y1 - m.y0)); c.restore(); }
+    if (ov.pen && ov.pen.pts.length >= 2) { const p = ov.pen.pts; c.save(); c.strokeStyle = '#22d3ee'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); for (let i = 0; i < p.length; i += 2) { c.beginPath(); c.arc(p[i], p[i + 1], (i === 0 ? 7 : 4.5) * k, 0, Math.PI * 2); c.fillStyle = i === 0 ? (ov.pen.closing ? '#22d3ee' : '#fff') : '#fff'; c.fill(); c.stroke(); } c.restore(); }
     const sel = doc.layers.find((l) => l.id === ov.selected);
     if (sel && !sel.hidden) {
       const b = layerBox(sel); c.save();

@@ -13,7 +13,7 @@ export const SITE_PAGES: SitePage[] = [
   { path: '/portfolio', label: 'Portfolio', what: 'the project archive, with filters and search; each project has its own detail page' },
   { path: '/services', label: 'Services', what: 'what I offer, fixed-price packages, prices and before-and-after Recent work' },
   { path: '/art', label: 'Art', what: 'the design gallery: zoom, search, save favourites, ask for something similar' },
-  { path: '/art/studio', label: 'Design studio', what: 'a free design studio that works like a mix of Illustrator and Photoshop for beginners and pros: sizes and looks, 50 fonts, shapes, stars, icons, gradients, borders, shadows, blend modes, photo filters and cropping, a freehand brush, layers, alignment and guides, zoom, plain-language coaching, saved designs, and export to PNG or JPG with a transparent option' },
+  { path: '/art/studio', label: 'Design studio', what: 'a free design studio that works like a mix of Illustrator and Photoshop for beginners and pros: sizes and looks, 50 fonts, shapes, stars, icons, gradients, borders, shadows, blend modes, photo filters and cropping, a freehand brush, a pen tool, curved text, photo shape crops, multi-select with align and spacing, SVG and PDF export, layers, alignment and guides, zoom, plain-language coaching, saved designs, and export to PNG or JPG with a transparent option' },
   { path: '/contact', label: 'Contact', what: 'book a repair or send a design or website request, with optional photos' },
   { path: '/track', label: 'Track', what: 'follow a request with its reference, print the estimate and pay by mobile money' },
   { path: '/builder', label: 'Builder', what: 'pick a template, edit it, preview it, order it and download the finished website' },

@@ -25,8 +25,10 @@ export interface Layer {
   flipX?: boolean; flipY?: boolean; locked?: boolean; blend?: Blend; filters?: Filters;
   // poly: number of corners, or a star with that many points
   sides?: number; star?: boolean;
-  // draw: freehand strokes as points between 0 and 1 inside the layer's box
-  pts?: number[];
+  // draw: freehand strokes and pen paths as points between 0 and 1 inside the layer's box; closed paths can be filled
+  pts?: number[]; closed?: boolean; filled?: boolean; smooth?: boolean;
+  /** border style, curved text (-100 to 100) and a shape cut-out for photos */
+  dash?: 'solid' | 'dashed' | 'dotted'; curve?: number; mask?: 'circle' | 'hexagon' | 'star' | 'diamond' | 'triangle';
   // photo framing: zoom from 1, and how far it is moved (-1 to 1)
   imgZoom?: number; imgX?: number; imgY?: number;
   // icon: key into ICONS
@@ -65,6 +67,12 @@ export const PALETTES: Palette[] = [
   { id: 'mint', name: 'Fresh', bg: '#ecfdf5', ink: '#064e3b', accent: '#059669', soft: '#c9f2dd' },
   { id: 'candy', name: 'Candy', bg: '#fff1f5', ink: '#4a0d2a', accent: '#be185d', soft: '#ffd3e3' },
   { id: 'mono', name: 'Mono', bg: '#ffffff', ink: '#0a0a0a', accent: '#0a0a0a', soft: '#e5e5e5' },
+  { id: 'ocean', name: 'Ocean', bg: '#062b3f', ink: '#e6f7ff', accent: '#4cc9f0', soft: '#0d4663' },
+  { id: 'gold', name: 'Midnight gold', bg: '#0c0c0f', ink: '#f7f1e3', accent: '#d4af37', soft: '#1d1d24' },
+  { id: 'blush', name: 'Blush', bg: '#fdf0ee', ink: '#3b1d2a', accent: '#e0567a', soft: '#f8d7d2' },
+  { id: 'sand', name: 'Sand', bg: '#efe3cf', ink: '#2f2417', accent: '#0f766e', soft: '#dcc9a8' },
+  { id: 'lilac', name: 'Lilac', bg: '#f3eeff', ink: '#2a1b4d', accent: '#7c3aed', soft: '#ddd0fb' },
+  { id: 'coral', name: 'Coral', bg: '#1b1f3b', ink: '#fff5f0', accent: '#ff6b6b', soft: '#2e3463' },
 ];
 export const paletteOf = (id: string) => PALETTES.find((p) => p.id === id) ?? PALETTES[0];
 
@@ -122,6 +130,32 @@ export const ICONS: Record<string, IconDef> = {
   cart: { name: 'Cart', fill: false, d: 'M3 4h2.5l2 11h10l2-8H7M9 20h.1M17 20h.1' },
   gift: { name: 'Gift', fill: false, d: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2.5 0-4-3-1.5-3.5S12 7 12 7zM12 7c2.5 0 4-3 1.5-3.5S12 7 12 7z' },
 };
+
+Object.assign(ICONS, {
+  wrench: { name: 'Wrench', fill: false, d: 'M14.700 6.300a4 4 0 0 0 5 5L21 12.600l-8.400 8.400a2.100 2.100 0 0 1-3-3L18 9.600l-1.300-1.300a4 4 0 0 1-2-2zM4 20' },
+  laptop: { name: 'Laptop', fill: false, d: 'M5 6h14v9H5zM2.500 18h19' },
+  mobile: { name: 'Mobile', fill: false, d: 'M8 2.500h8a1.500 1.500 0 0 1 1.500 1.500v16a1.500 1.500 0 0 1-1.500 1.500H8A1.500 1.500 0 0 1 6.500 20V4A1.500 1.500 0 0 1 8 2.500zM11 18.500h2' },
+  mail: { name: 'Mail', fill: false, d: 'M3 6h18v12H3zM3 7l9 6 9-6' },
+  globe: { name: 'Globe', fill: false, d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
+  clock: { name: 'Clock', fill: false, d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2' },
+  tag: { name: 'Price tag', fill: false, d: 'M3 12V4h8l10 10-8 8L3 12zM7.500 8.500h.1' },
+  percent: { name: 'Percent', fill: false, d: 'M19 5 5 19M7 5.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM17 15.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z' },
+  music: { name: 'Music', fill: false, d: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' },
+  home: { name: 'Home', fill: false, d: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6' },
+  user: { name: 'Person', fill: false, d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6 8-6s8 2 8 6' },
+  wifi: { name: 'Wi-Fi', fill: false, d: 'M2 9a15 15 0 0 1 20 0M5.500 12.500a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.500h.1' },
+  battery: { name: 'Battery', fill: false, d: 'M3 8h15v8H3zM21 11v2M6 11v2' },
+  rocket: { name: 'Rocket', fill: false, d: 'M12 2c4 2 6 6 5 12l-3 2h-4l-3-2C6 8 8 4 12 2zM9 18l-2 4 3-1M15 18l2 4-3-1M12 9.500h.1' },
+  trophy: { name: 'Trophy', fill: false, d: 'M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8M9.500 18h5' },
+  thumb: { name: 'Thumbs up', fill: false, d: 'M7 11v9H3v-9h4zM7 11l4-8c2 0 3 1 3 3v3h5.500a1.500 1.500 0 0 1 1.500 1.700l-1.200 7A2 2 0 0 1 17.800 20H7' },
+  lock: { name: 'Lock', fill: false, d: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3' },
+  circleCheck: { name: 'Tick circle', fill: false, d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.500l3 3 5-6' },
+  plusSign: { name: 'Plus', fill: false, d: 'M12 5v14M5 12h14' },
+  cross: { name: 'Cross', fill: false, d: 'M6 6l12 12M18 6 6 18' },
+  quote: { name: 'Quote', fill: true, d: 'M4 17V11a5 5 0 0 1 5-5v3a2 2 0 0 0-2 2h2v6H4zM14 17V11a5 5 0 0 1 5-5v3a2 2 0 0 0-2 2h2v6h-5z' },
+  moon: { name: 'Moon', fill: true, d: 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z' },
+  sun: { name: 'Sun', fill: false, d: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800' },
+} as Record<string, IconDef>);
 
 export const colorOf = (p: Paint, pal: Palette): string => ('hex' in p ? p.hex : pal[p.role]);
 
@@ -276,6 +310,33 @@ export const LOOKS: Look[] = [
       txt('WE ARE HIRING', m * 1.5, h * (wide ? 0.2 : 0.18), w - m * 3, w * (wide ? 0.07 : 0.11), { fill: R('accent'), caps: true }),
       txt('Phone repair technician. Send your CV or call us.', m * 1.5, h * (wide ? 0.44 : 0.4), w - m * 3, w * (wide ? 0.035 : 0.05), { font: 'clean', bold: false, lh: 1.3 }),
       txt('Apply by Friday', m, h * (wide ? 0.84 : 0.78), w - m * 2, w * (wide ? 0.034 : 0.05), { font: 'clean' }),
+    ];
+  } },
+  { id: 'stamp', name: 'Round stamp', note: 'A logo with curved text', palette: 'gold', make: (w, h) => {
+    const u = Math.min(w, h); const s = u * 0.74; const x = (w - s) / 2, y = (h - s) / 2;
+    return [
+      base({ kind: 'ellipse', x, y, w: s, h: s, fill: R('soft'), stroke: R('accent'), strokeW: u * 0.012, name: 'badge' }),
+      base({ kind: 'icon', icon: 'wrench', x: w / 2 - s * 0.16, y: h / 2 - s * 0.2, w: s * 0.32, h: s * 0.32, fill: R('accent') }),
+      txt('YOUR BUSINESS NAME', x + s * 0.06, y + s * 0.05, s * 0.88, s * 0.085, { font: 'clean', caps: true, spacing: 0.12, curve: 70, align: 'center', fill: R('ink'), h: s * 0.3 } as Partial<Layer>),
+      txt('QUALITY SINCE 2020', x + s * 0.06, y + s * 0.77, s * 0.88, s * 0.06, { font: 'clean', caps: true, spacing: 0.14, align: 'center', fill: R('accent') }),
+    ];
+  } },
+  { id: 'review', name: 'Customer review', note: 'Five stars and a quote', palette: 'lilac', make: (w, h) => {
+    const m = w * 0.1; const u = Math.min(w, h); const st = u * 0.09;
+    return [
+      ...[0, 1, 2, 3, 4].map((i) => base({ kind: 'poly', sides: 5, star: true, x: m + i * st * 1.25, y: h * 0.16, w: st, h: st, fill: R('accent') })),
+      txt('Fast, honest and my phone works like new. I recommend them to everyone.', m, h * 0.3, w - m * 2, u * 0.065, { font: 'serif', lh: 1.25 }),
+      txt('A happy customer', m, h * 0.78, w - m * 2, u * 0.035, { font: 'clean', bold: false, fill: R('accent') }),
+    ];
+  } },
+  { id: 'repair', name: 'Repair ad', note: 'Phone and computer repair offer', palette: 'ocean', bg: 'grid', make: (w, h) => {
+    const m = w * 0.08; const wide = w > h * 1.6; const u = Math.min(w, h);
+    return [
+      base({ kind: 'icon', icon: 'mobile', x: w - m - u * (wide ? 0.3 : 0.28), y: h * 0.1, w: u * (wide ? 0.3 : 0.28), h: u * (wide ? 0.3 : 0.28), fill: R('accent'), shadow: true }),
+      txt('BROKEN SCREEN?', m, h * (wide ? 0.16 : 0.34), w * (wide ? 0.6 : 0.84), w * (wide ? 0.07 : 0.1), { fill: R('accent'), caps: true }),
+      txt('Same-day phone and laptop repair', m, h * (wide ? 0.4 : 0.5), w * (wide ? 0.6 : 0.84), w * (wide ? 0.05 : 0.07), { font: 'clean', bold: false, lh: 1.2 }),
+      base({ kind: 'rect', x: m, y: h * (wide ? 0.72 : 0.78), w: w * (wide ? 0.34 : 0.7), h: h * (wide ? 0.14 : 0.08), radius: 999, fill: R('accent'), name: 'button' }),
+      txt('Call or WhatsApp today', m + w * 0.03, h * (wide ? 0.75 : 0.795), w * (wide ? 0.3 : 0.64), w * (wide ? 0.026 : 0.04), { fill: R('bg'), font: 'clean' }),
     ];
   } },
 ];
