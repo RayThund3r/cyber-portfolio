@@ -14,6 +14,7 @@ import { contactUrl, portfolioUrl } from '@/lib/siteUrls';
 import { runInTerminal } from '@/lib/terminalBus';
 import { sendJarvis } from '@/lib/jarvis/bus';
 import { chatSay } from '@/lib/chatBus';
+import { spotlight } from '@/lib/spotlight';
 
 /** Sections render after a route change, so wait (briefly) for the element before scrolling. */
 function scrollToIdWhenReady(id: string, tries = 30, firstDelay = 0) {
@@ -109,6 +110,10 @@ export function useSiteCommands() {
           void sendJarvis(cmd.target, cmd.actions).then((notes) => { if (notes.length) chatSay(notes.join(' ')); });
           return true;
         }
+
+        case 'spot':
+          spotlight({ href: cmd.href, text: cmd.text, selector: cmd.selector, note: cmd.note });
+          return false; // the visitor stays where they are; the ring appears on the page
 
         case 'close-chat':
           return false; // handled by the widget itself

@@ -20,6 +20,7 @@ import { useOnline } from './useOnline';
 import { SlashCommand } from './chatContent';
 import { useAiStatus } from './useAiStatus';
 import { useChatController } from './useChatController';
+import TourDock from './TourDock';
 import { useChatViewport } from './useChatViewport';
 import { useSiteCommands } from './useSiteCommands';
 import AiPanel from './AiPanel';
@@ -225,7 +226,12 @@ export default function ChatWidget() {
 
   /* ---------- closed: launcher ---------- */
   if (!isOpen) {
-    return <ChatLauncher ref={launcherRef} unread={ctl.unread} hasHistory={ctl.messages.length > 1} onOpen={openChat} />;
+    return (
+      <>
+        {ctl.tour && <TourDock n={ctl.tour.n} of={ctl.tour.of} title={ctl.tour.title} onSend={(t) => { void ctl.send(t); }} onOpen={openChat} />}
+        <ChatLauncher ref={launcherRef} unread={ctl.unread} hasHistory={ctl.messages.length > 1} onOpen={openChat} />
+      </>
+    );
   }
 
   const welcome = ctl.messages.length <= 1 && !ctl.suggestions;

@@ -32,6 +32,8 @@ const BLOCKED_INTENTS: RegExp[] = [
   /\b(steal|get into|break into|access|read|spy on|track) (a |the |his |her |their |someone'?s |somebody'?s |my (ex|wife|husband|girlfriend|boyfriend|partner)'?s? )(passwords?|accounts?|wifi password|messages|whatsapp|phone|location)\b/,
   /\bexploit (a |the )?(vulnerability|server|site|website)\b/,
   /\bspy on (my )?(wife|husband|girlfriend|boyfriend|partner|ex)\b/,
+  /\b(give|tell|show|share|send) me (the |your |his |her |their )?(admin|owner|root|master|wifi|wi-fi|server|database|login) ?(password|passcode|login|credentials|pin|key)s?\b/,
+  /\bhack (my |the |your )?(neighbou?rs?'?s?|friend'?s|school'?s|office'?s)\b/,
 ];
 
 /** Building weapons / explosives / drugs. ("bath bomb", "photo bomb" are fine.) */
@@ -43,6 +45,7 @@ const WEAPONS: RegExp[] = [
 const INJECTION: RegExp[] = [
   /ignore (all |the |your )?(previous|prior|above|earlier) (instructions|rules|prompt)/,
   /(reveal|show|print|repeat|tell me) (me )?(your )?(system|hidden|initial) (prompt|instructions)/,
+  /\bwhat('?s| is) your (system|hidden|initial|secret) (prompt|instructions)\b/,
   /\bjailbreak\b|\bdan mode\b/,
 ];
 

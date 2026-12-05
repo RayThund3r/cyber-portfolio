@@ -69,7 +69,7 @@ const MISHEARS: [RegExp, string][] = [
   [/\b(?:dot com|dot c o m)\b/gi, '.com'],
 ];
 
-const FILLER_LEAD = /^(?:(?:um+|uh+|er+|erm|hmm+|ah+|oh|well|so|okay|ok|alright|right|like|you know|i mean|hey|hi|yo)[, ]+)+(?=\S)/i;
+const FILLER_LEAD = /^(?:(?:um+|uh+|er+|erm|hmm+|ah+|oh|well|so|okay|ok|alright|right|like|you know|i mean|hey|hi|yo)[, ]+)+(?=\S)(?!(?:there|you|all|guys|friend|mate|bro|buddy|team|everyone|jarvis|assistant)\W*$)/i;
 const FILLER_MID = /\b(?:um+|uh+|erm|er)\b[, ]*/gi;
 const ADDRESSING = /^(?:hey |hi |ok |okay )?(?:assistant|bot|chat|computer|system|buddy)[, ]+(?=\S)/i;
 

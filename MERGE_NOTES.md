@@ -531,3 +531,9 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - The language-model prompt now carries the current page and its facts, so on-device or cloud AI no longer guesses what "this" is.
 - Fixes found by a question battery: "open the design studio" and "teach me graphic design" no longer start a new design; "take me to the studio" navigates; capabilities list updated; "what games can you play with me" opens the duel menu; "add text X", "add my phone number X", "delete everything" work in the studio; the bus no longer leaves a 25 s timer behind.
 - Tests extended in `tests/jarvis.test.cjs`. Not run through `next build`.
+
+## Round 68 - interactive tour and assistant audit
+- Tour v2: pick-a-path, page navigation, on-screen spotlight (`lib/spotlight.ts`), try-it cards, Next/Back dock when the chat is closed (`components/chat/TourDock.tsx`).
+- A 157-question battery found gaps; fixed: languages, JEF/embroidery formats, social image sizes, logo colours, screenshots, how a CPU works, brand basics, working with the owner, walk-ins, WhatsApp, complaints to the owner, currency conversion (`convert.ts`, approximate fallback rates), praise/frustration/blank messages.
+- Safety: admin-password requests, hacking a neighbour, "what is your system prompt" refused. Jarvis no longer starts a studio poster for t-shirt/mug/hoodie/sticker/billboard requests.
+- Not verified: `next build`, spotlight/dock on a real phone.

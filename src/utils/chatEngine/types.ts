@@ -62,6 +62,8 @@ export type SiteCommand =
   | { type: 'fx'; fx: import('../../lib/events/calendar').FxName; label: string }
   /** Hands small validated actions to an open builder (design studio / website builder); the executor opens it first when needed. */
   | { type: 'jarvis'; target: import('../../lib/jarvis/bus').JarvisTarget; path: string; actions: import('../../lib/jarvis/bus').JarvisAction[]; label: string }
+  /** Points at something on the page with a glowing ring and a short note (used by the guided tour). */
+  | { type: 'spot'; href?: string; text?: string; selector?: string; note?: string; label: string }
   | { type: 'close-chat'; label: string };
 
 export interface ConversationTurn {

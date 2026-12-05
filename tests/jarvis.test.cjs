@@ -102,5 +102,32 @@ global.fetch = async () => { throw new Error('offline'); };
   const E2 = H.req('utils/chatEngine/index'); const m0 = { interactionCount: 0, lastTopic: 'GREETINGS', userContext: {}, conversationHistory: [] };
   const e1 = await E2.processChatQuery('what m i looking at', 'HUMAN', m0, { pathname: '/art/studio', screen: { page: 'studio', facts: ['Your design "Big sale" is a Story'], ts: Date.now() } }); ok('engine answers from the page, not a guess', e1.source !== 'local-ai' && e1.reply.includes('Big sale'));
   const e2 = await E2.processChatQuery('take me to the studio', 'HUMAN', m0, { pathname: '/' }); ok('"take me to the studio" navigates', e2.command && e2.command.type === 'navigate' && e2.command.path === '/art/studio');
+
+  // ---- interactive tour
+  const TR = H.req('utils/chatEngine/tour'); const mem = () => ({ interactionCount: 0, lastTopic: 'GREETINGS', userContext: {}, conversationHistory: [] });
+  const tk = async (q, m) => { const r = await E2.processChatQuery(q, 'HUMAN', m, { pathname: '/' }); return r; };
+  let tm = mem(); let tr = await tk('give me a tour', tm); ok('a tour offers a choice of paths with cards', tr.cards && tr.cards.length === 6 && !tr.command);
+  tr = await tk('Design and art tour', tr.updatedMemory); ok('a path starts at stop 1 and moves the page', /Stop 1 of 6/.test(tr.reply) && tr.command.type === 'navigate' && tr.command.path === '/art');
+  ok('stops point at real controls', tr.queuedCommands && tr.queuedCommands[0].type === 'spot');
+  tr = await tk('next stop', tr.updatedMemory); ok('studio stop has try-it cards that do real things', /Design studio/.test(tr.reply) && tr.cards.some((c) => /poster/i.test(c.send)) && tr.command.path === '/art/studio');
+  const info = TR.tourInfo(tr.updatedMemory); ok('dock info tracks progress', info && info.n === 2 && info.of === 6);
+  tr = await tk('previous stop', tr.updatedMemory); ok('can go back', /Stop 1 of 6/.test(tr.reply));
+  for (let i = 0; i < 6; i++) tr = await tk('next', tr.updatedMemory); ok('tour completes and clears', /last stop/.test(tr.reply) && TR.tourInfo(tr.updatedMemory) === null);
+  tr = await tk('take me on a quick tour', mem()); ok('quick tour starts directly', /Stop 1 of 4/.test(tr.reply));
+  tr = await tk('end tour', tr.updatedMemory); ok('end tour clears state', TR.tourInfo(tr.updatedMemory) === null);
+  tr = await tk('what is a tour guide', mem()); ok('questions mentioning "tour" are not tours', !/Stop 1|Which tour/.test(tr.reply));
+  tr = await tk('next', mem()); ok('"next" without a tour is not hijacked', !/Stop \d/.test(tr.reply));
+  for (const [q, re, label] of [
+    ['convert 50 usd to ugx', /185,000 UGX/, 'currency conversion'],
+    ['give me the admin password', /can't help|cannot help/i, 'admin password refused'],
+    ['what is jef', /Janome/, 'JEF format answered'],
+    ['i want to complain', /owner/i, 'complaint goes to the owner'],
+    ['instagram post size', /1080/, 'social sizes'],
+    ['what colours suit a salon logo', /gold|blush/i, 'logo colours'],
+    ['how do i take a screenshot', /Power \+ Volume/, 'screenshot'],
+    ['i love your work', /kind|thank/i, 'praise handled'],
+  ]) { const r = await tk(q, mem()); ok('audit: ' + label, re.test(r.reply)); }
+  tr = await tk('can you design a tshirt', mem()); ok('tshirt does not start a studio poster', !tr.command);
+  ok('every stop of every path exists', Object.values(TR.TRACKS).every((t) => t.stops.length >= 4));
   console.log(fail ? 'SOMETHING FAILED' : 'jarvis ok'); process.exitCode = fail ? 1 : 0;
 })();

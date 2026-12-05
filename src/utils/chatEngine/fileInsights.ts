@@ -144,6 +144,7 @@ const HANDOFF_PATTERNS: RegExp[] = [
   /\b(message|email|e-mail|notify|tell|contact|reach|ask)\b.{0,10}\b(the )?(owner|technician|human|real person|admin)\b/,
   /\b(leave|drop)\b.{0,10}\b(a )?(message|note)\b/,
   /\b(talk|speak) (to|with) (a |the )?(human|person|owner|real|someone)\b/,
+  /\bi (want|need|would like|'d like) to (make a |file a |lodge a |raise a )?(complain|complaint)\b|\bi have a complaint\b|\bcomplaint (about|against)\b/,
 ];
 const SEND_BARE = /^(please )?(send|forward|share) (this|it|that|them|these|those|the files?|my files?|the chat|this chat|the conversation)( please)?$/;
 

@@ -30,6 +30,7 @@ import { evaluateInputSafety } from './evaluator';
 import { detectMultiCommand, detectSiteCommand } from './siteCommands';
 import { planJarvis } from './jarvis';
 import { tryCoop } from './coop';
+import { tryConvert } from './convert';
 import { guideFor, tryPageGuide } from './pageGuide';
 import { getScreen } from '@/lib/jarvis/screen';
 import { getGameSnap } from '@/lib/chatBus';
@@ -300,6 +301,8 @@ async function route(
     return finish(memory, raw, mode === 'EXPERT' ? tour.expert : tour.human, 'system', {
       topic: 'SYSTEM',
       command: tour.command,
+      queuedCommands: tour.queued,
+      cards: tour.cards,
       suggestions: tour.suggestions,
       learn: tour.learn,
     });
@@ -311,6 +314,8 @@ async function route(
   // 3c-1. Questions about this website itself: exact facts, decided before general advice or an AI model can guess.
   // 3c-0. "What am I looking at?", "what can I do here?", "how do I export?": answered from the guide of the page the visitor is on,
   //        plus live facts the page publishes (the open design, the site being edited), never guessed by a language model.
+  const cv = tryConvert(raw);
+  if (cv) return finish(memory, raw, cv.reply, 'knowledge', { topic: 'PRICING_RATES', suggestions: ['Get a quote', 'Pricing'] });
   const pg = tryPageGuide(raw, { pathname: options.pathname, screen: options.screen ?? getScreen() });
   if (pg) return finish(memory, raw, pg.reply, 'knowledge', { topic: 'PORTFOLIO', matchedEntryId: pg.id, suggestions: pg.suggestions });
   const selfQ = trySelfQuestion(raw, { pathname: options.pathname, memory });

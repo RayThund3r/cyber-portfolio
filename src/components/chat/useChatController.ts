@@ -11,6 +11,7 @@
 'use client';
 
 import { tap } from '@/lib/haptics';
+import { tourInfo } from '@/utils/chatEngine/tour';
 import { CHAT_SAY_EVENT, getGameContext, getGameSnap } from '@/lib/chatBus';
 import { cachedEventsCfg, loadEventsCfg } from '@/lib/events/useWorldEvents';
 
@@ -408,6 +409,7 @@ export function useChatController({ pathname, isOpen, isMobile, runCommand, requ
 
   /** What guided flow (if any) is running, for the header pill. */
   const flow = readState(memory).flow?.id;
+  const tour = tourInfo(memory);
   /** The assistant's worked-out summary of the job (device, problem, project…), or '' when there isn't one yet. */
   const brief = handoffNoteFor(readState(memory));
 
@@ -423,6 +425,7 @@ export function useChatController({ pathname, isOpen, isMobile, runCommand, requ
     unread,
     toast,
     flow,
+    tour,
     maxInput: MAX_INPUT,
     send,
     stop,

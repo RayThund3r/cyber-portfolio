@@ -65,7 +65,7 @@ function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
   if (/\b(clear|empty|wipe|delete|remove|erase|start over|reset)\b.*\b(canvas|design|everything|all of it|the lot|the whole (design|thing))\b|^start over$/.test(q)) return [{ a: { do: 'clear' }, say: 'cleared the canvas (undo brings it back)' }];
 
   // Starting a design: "make a poster", "create a sale flyer for my salon", "design a logo"
-  if (/^(?:(?:please|pls|jarvis|hey|ok|okay|just|now|then|also|can you|could you|would you|will you|i want you to|i need you to|i want to|i wanna|i need to|i'd like to|id like to|let's|lets|go ahead and)[\s,]+)*(?:make|create|design|start|build|prepare|whip up|generate|draft)\b/.test(q) && /\b(a|an|me|my|new|some|the)\b/.test(q) && !/\b(website|web ?site|webpage|landing page|app)\b/.test(q)) {
+  if (/^(?:(?:please|pls|jarvis|hey|ok|okay|just|now|then|also|can you|could you|would you|will you|i want you to|i need you to|i want to|i wanna|i need to|i'd like to|id like to|let's|lets|go ahead and)[\s,]+)*(?:make|create|design|start|build|prepare|whip up|generate|draft)\b/.test(q) && /\b(a|an|me|my|new|some|the)\b/.test(q) && !/\b(website|web ?site|webpage|landing page|app)\b/.test(q) && !/\b(t-?shirts?|mugs?|hoodies?|stickers?|billboards?|sign ?boards?|packaging|uniforms?|caps?|banners? stands?|roll-?ups?)\b/.test(q)) {
     const f = formatOf(q), l = lookOf(q);
     if (f || (l && STUDIO_NOUN.test(q)) || /\b(design|artwork)\b/.test(q)) {
       push({ do: 'new', format: f || 'post', look: l || 'clean' }, `started a ${FORMATS.find((x) => x.id === (f || 'post'))?.name?.toLowerCase() || 'design'}${l ? ` with the ${LOOKS.find((x) => x.id === l)?.name?.toLowerCase()} look` : ''}`);
