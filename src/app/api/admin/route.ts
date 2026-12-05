@@ -172,7 +172,7 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
           if ('adminNotes' in body) x.adminNotes = clean(body.adminNotes, 2000);
           if (body?.paymentId && ['CONFIRMED', 'REJECTED'].includes(body?.paymentStatus)) {
             const p = x.payments.find((q) => q.id === body.paymentId);
-            if (p) {
+            if (p && p.status !== body.paymentStatus) {
               p.status = body.paymentStatus;
               const tpl = x.kind === 'template';
               if (tpl && p.status === 'CONFIRMED') x.status = 'COMPLETED';
@@ -184,6 +184,7 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
           if ((status && status !== before) || note) x.history.push({ at: new Date().toISOString(), status: x.status, note: note || undefined });
         });
         if (!t) return bad('Ticket not found.', 404);
+        if (body?.paymentId && ['CONFIRMED', 'REJECTED'].includes(body?.paymentStatus)) { const pp = t.payments.find((q) => q.id === body.paymentId); if (pp) await audit(req, `payment-${String(body.paymentStatus).toLowerCase()}:${t.id}:${pp.txId}`, true); }
         if (body?.notify !== false && ((status && status !== before) || note)) void notifyCustomer(t.email, t.id, t.status, note);
         return ok({ ticket: { ...t, wa: t.phone ? toWaNumber(t.phone) : '' } });
       }
@@ -309,6 +310,15 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
         await clearAudit(req);
         return ok({ audit: (await readAudit()).slice(0, 15) });
 
+      // Panic switch: hide the public site, stop taking payments and software orders, and sign every device out. Undo by signing in and turning maintenance mode off.
+      case 'lockdown': {
+        const cur = await getSiteSettings();
+        await saveSiteSettings({ ...cur, maintenance: { ...cur.maintenance, enabled: true }, features: { ...cur.features, marketplace: false } });
+        await publishChange();
+        await audit(req, 'LOCKDOWN', true);
+        await logoutEverywhere();
+        return ok({ ok: true });
+      }
       case 'logoutAll':
         await logoutEverywhere();
         await audit(req, 'logout-all', true);

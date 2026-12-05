@@ -83,8 +83,9 @@ export async function submitPayment(id: string, network: Order['network'], txId:
 }
 export async function decideOrder(id: string, status: 'paid' | 'rejected', note = ''): Promise<Order | null> {
   let out: Order | null = null;
-  await update<Order[]>(ORDERS, [], (all) => { const o = all.find((x) => x.id === id); if (!o) return; o.status = status; o.note = note.slice(0, 200) || (status === 'paid' ? 'Confirmed.' : 'Payment could not be verified.'); if (status === 'paid') { o.paidAt = new Date().toISOString(); o.auto = false; } out = o; });
-  if (out && status === 'paid') await deliverEmail(out).catch(() => undefined);
+  let changed = false;
+  await update<Order[]>(ORDERS, [], (all) => { const o = all.find((x) => x.id === id); if (!o) return; if (o.status === status) { out = o; return; } if (status === 'paid' && o.amountUGX > 0 && !o.txId) { out = o; return; } changed = true; o.status = status; o.note = note.slice(0, 200) || (status === 'paid' ? 'Confirmed.' : 'Payment could not be verified.'); if (status === 'paid') { o.paidAt = new Date().toISOString(); o.auto = false; } out = o; });
+  if (out && changed && status === 'paid') await deliverEmail(out).catch(() => undefined);
   return out;
 }
 export async function deleteOrder(id: string) { await update<Order[]>(ORDERS, [], (all) => { const i = all.findIndex((o) => o.id === id); if (i >= 0) all.splice(i, 1); }); }

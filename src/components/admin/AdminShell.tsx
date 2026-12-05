@@ -187,7 +187,7 @@ function Frame({ children }: { children: ReactNode }) {
                   <span className={`h-2 w-2 flex-none rounded-full ${me?.store !== 'memory' ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} />
                   <span className="flex-1 font-medium">{me?.store === 'memory' ? 'Temporary storage' : 'Permanent storage'}</span><span className="underline decoration-dotted">{me?.store !== 'memory' ? 'ok' : 'fix'}</span>
                 </Link>
-                <Link href="/" target="_blank" className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-zinc-400 transition hover:bg-zinc-900 hover:text-accent"><Icon name="external" size={14} />View live site</Link>
+                <Link href="/" target="_blank" rel="noopener" className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-zinc-400 transition hover:bg-zinc-900 hover:text-accent"><Icon name="external" size={14} />View live site</Link>
               </div>
             </aside>
             <div className="flex min-w-0 flex-1 flex-col">

@@ -547,3 +547,13 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Not verified: `next build`, Studio dash/no-selection messages in a real browser.
 - Studio chat follow-ups: "change the background color" asks which look and offers chips; bare "gradient/dots/grid/stripes/solid" and "solid blue" apply. The on-device AI is now told it cannot change the design itself on studio/builder/games pages (it had claimed to set a gradient that never happened).
 - tests/legacy is no longer shipped. If your repo still has hard.test.ts, r8.test.ts and regress.test.ts in tests/legacy, delete them (a zip merge cannot).
+
+## Round 70 - payments precision and security
+- A transaction ID can now be claimed once across repair/design deposits, website-template orders and software orders (`server/payguard.ts`). Made-up IDs (AAAAAA, 123456, "test") are never auto-accepted.
+- Simultaneous identical submissions record once (re-checked inside the locked update). At most 3 payments can wait for checking on one request.
+- Reference-number walking is blocked per contact (phone/email) as well as per reference, for tickets and software orders.
+- Admin: confirming a payment asks for a confirmation showing the transaction and the expected amount; the editor shows the deposit due. Software orders cannot be confirmed without a transaction ID; confirming twice no longer re-emails or moves the paid date. Every confirm/reject is written to the audit log (Security page).
+- New test file `tests/payments.test.cjs` (19 checks), added to run-all.
+- Not changed: the page Content-Security-Policy still leaves script rules to Next (a nonce policy cannot be tested without a build). UI visual polish was NOT attempted this round because pages cannot be rendered in this workspace.
+- Lock down button (Admin > Insights > Recent admin activity): puts the site in maintenance mode, switches the software marketplace off, pauses /api/pay (503), and signs every device out. To reopen: sign in, Settings, switch maintenance off (and the marketplace back on). Logged as LOCKDOWN in the audit log.
+- Small form touches: transaction-ID fields no longer autocorrect or show suggestions and capitalise themselves; contact name field gets autocomplete; internal new-tab links get rel="noopener".

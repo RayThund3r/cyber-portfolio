@@ -284,7 +284,7 @@ function TrackInner() {
                 <div className="flex gap-3 text-sm text-zinc-300"><span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-300">3</span><span>Enter the transaction ID from the confirmation SMS:</span></div>
                 <form onSubmit={submitPayment} className="flex flex-col gap-2 sm:flex-row">
                   <select value={network} onChange={(e) => setNetwork(e.target.value as any)} className={`${field} sm:w-36`} aria-label="Network"><option value="MTN">MTN</option><option value="AIRTEL">Airtel</option><option value="OTHER">Other</option></select>
-                  <input className={field} placeholder="Transaction ID" value={txId} onChange={(e) => setTxId(e.target.value)} aria-label="Transaction ID" autoComplete="off" />
+                  <input className={field} placeholder="Transaction ID" value={txId} onChange={(e) => setTxId(e.target.value.toUpperCase())} aria-label="Transaction ID" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="send" />
                   <button disabled={paying || !txId.trim()} className="min-h-11 cursor-pointer whitespace-nowrap rounded-xl bg-amber-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">{paying ? 'Sending…' : 'I have paid'}</button>
                 </form>
                 {payMsg && <p role="status" className={`rounded-xl border px-3 py-2 text-xs ${payMsg.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-rose-500/30 bg-rose-500/10 text-rose-300'}`}>{payMsg.text}</p>}

@@ -9,6 +9,7 @@ import { guessBlocked, guessNoted } from '@/server/guard';
 import { alertOwnerPayment, createOrder, deliverEmail, findOrder, joinWaitlist, listProducts, ownsOrder, publicProducts, submitPayment } from '@/server/market';
 import { buyable, publicProduct, visible, type Order } from '@/lib/market';
 import { judgeMessage } from '@/lib/spamFilter';
+import { fakeLookingTx, txUsedElsewhere } from '@/server/payguard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,8 +26,10 @@ export async function GET(req: Request) {
     if (rateLimit(`mkt-get:${clientIp(req)}`, 60, 10 * 60_000)) return NextResponse.json({ error: 'Too many requests.' }, { status: 429 });
     const email = clean(u.searchParams.get('email'), 254);
     if (await guessBlocked(`guess:${id}`, 10, 3600_000)) return NextResponse.json({ error: 'Too many attempts. Try again in an hour.' }, { status: 429 });
+    const ek = `guess-e:${email.toLowerCase()}`;
+    if (email && await guessBlocked(ek, 20, 3600_000)) return NextResponse.json({ error: 'Too many attempts. Try again in an hour.' }, { status: 429 });
     const o = await findOrder(clean(id, 20).toUpperCase());
-    if (!o || !ownsOrder(o, email)) { await guessNoted(`guess:${id}`, 10, 3600_000); return NextResponse.json({ error: 'Order not found. Check the order number and the email you used.' }, { status: 404 }); }
+    if (!o || !ownsOrder(o, email)) { await guessNoted(`guess:${id}`, 10, 3600_000); await guessNoted(ek, 20, 3600_000); return NextResponse.json({ error: 'Order not found. Check the order number and the email you used.' }, { status: 404 }); }
     return NextResponse.json({ order: view(o), pay: o.status === 'paid' ? null : await getPayDetails() });
   }
   return NextResponse.json({ products: (await publicProducts()).map(publicProduct) });
@@ -66,13 +69,16 @@ export async function POST(req: Request) {
   if (action === 'pay') {
     const id = clean(b?.order, 20).toUpperCase();
     if (await guessBlocked(`guess:${id}`, 10, 3600_000)) return NextResponse.json({ error: 'Too many attempts for this order. Try again in an hour.' }, { status: 429 });
+    const ek = `guess-e:${email}`;
+    if (email && await guessBlocked(ek, 20, 3600_000)) return NextResponse.json({ error: 'Too many attempts. Try again in an hour.' }, { status: 429 });
     const o = await findOrder(id);
-    if (!o || !ownsOrder(o, email)) { await guessNoted(`guess:${id}`, 10, 3600_000); return NextResponse.json({ error: 'Order not found.' }, { status: 404 }); }
+    if (!o || !ownsOrder(o, email)) { await guessNoted(`guess:${id}`, 10, 3600_000); await guessNoted(ek, 20, 3600_000); return NextResponse.json({ error: 'Order not found.' }, { status: 404 }); }
     const network = ['MTN', 'AIRTEL', 'OTHER'].includes(b?.network) ? b.network : 'OTHER';
     const txId = clean(b?.txId, 30).toUpperCase();
     if (!/^[A-Z0-9._-]{6,30}$/.test(txId)) return NextResponse.json({ error: 'Enter the transaction ID from your payment confirmation SMS (6 to 30 letters or numbers).' }, { status: 400 });
+    if (o.status !== 'paid' && await txUsedElsewhere(txId, { order: o.id })) return NextResponse.json({ error: 'That transaction ID has already been used on another order. Check the ID in your payment SMS, or message us.' }, { status: 409 });
     const auto = await getAutomation().catch(() => null);
-    const r = await submitPayment(o.id, network, txId, auto?.payments.trustMarketUpToUGX || 0);
+    const r = await submitPayment(o.id, network, txId, fakeLookingTx(txId) ? 0 : auto?.payments.trustMarketUpToUGX || 0);
     if (r.error || !r.order) return NextResponse.json({ error: r.error || 'Could not record the payment.' }, { status: 409 });
     if (o.status !== 'paid') { await alertOwnerPayment(r.order, !!r.trusted).catch(() => undefined); if (r.order.status === 'paid') await deliverEmail(r.order).catch(() => undefined); }
     return NextResponse.json({ order: view(r.order) });

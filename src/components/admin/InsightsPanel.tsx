@@ -35,6 +35,7 @@ export default function InsightsPanel() {
       <Card title="Recent admin activity" icon="shield"
         right={<div className="flex gap-1.5">
           <AButton small onClick={async () => { if (await ask('Sign out every device, including this one?', { danger: true })) { await api('logoutAll'); location.reload(); } }}>Sign out everywhere</AButton>
+          <AButton small danger onClick={async () => { if (await ask('Lock everything down? The public site goes into maintenance mode, payments and software orders stop, and every device is signed out (including this one). To reopen, sign in again and switch maintenance mode off in Settings.', { danger: true })) { await api('lockdown'); location.reload(); } }}>Lock down</AButton>
           <AButton small danger onClick={async () => { if (await ask('Clear the sign-in log? One entry will remain saying it was cleared.', { danger: true })) { await api('clearAudit'); location.reload(); } }}>Clear log</AButton>
         </div>} pad={false}>
         {s.audit?.length ? (

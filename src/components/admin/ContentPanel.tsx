@@ -211,7 +211,7 @@ export default function ContentPanel() {
                   <div className="flex flex-wrap items-center gap-3">
                     <Field label="Date"><input type="date" className={`${box} !w-auto`} value={g.date} onChange={(e) => gd(g.id, { date: e.target.value })} /></Field>
                     <Switch on={g.published} set={(v) => gd(g.id, { published: v, date: v && !g.date ? today() : g.date })} label="Published" />
-                    {guideSlugLocked(g.id) && g.published && <Link href={`/guides/${g.id}`} target="_blank" className="ml-auto text-xs text-accent hover:underline">View live ↗</Link>}
+                    {guideSlugLocked(g.id) && g.published && <Link href={`/guides/${g.id}`} target="_blank" rel="noopener" className="ml-auto text-xs text-accent hover:underline">View live ↗</Link>}
                   </div>
                   {!guideSlugLocked(g.id) && <p className="text-[11px] text-zinc-500">The web address is made from the title when you save: <span className="font-mono">/guides/{slugify(g.title) || '…'}</span></p>}
                 </div>

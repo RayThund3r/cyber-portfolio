@@ -422,6 +422,8 @@ function ContactInner() {
                   <input
                     type="text"
                     required
+                    autoComplete="name"
+                    enterKeyHint="next"
                     value={formData.name}
                     onChange={(e) => handleChange('name', e.target.value)}
                     placeholder="Enter your full name"

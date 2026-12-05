@@ -42,7 +42,7 @@ export function OrderCard({ order, pay, email, onChange }: { order: OrderView; p
         : <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-200">No number is set for {net === 'MTN' ? 'MTN' : 'Airtel'} yet. Try the other network or contact us.</p>}
       {pay?.note && <p className="text-xs text-zinc-400">{pay.note}</p>}
       <label className="block text-xs text-zinc-400">Transaction ID from the confirmation SMS
-        <input value={tx} onChange={(e) => setTx(e.target.value.toUpperCase())} required minLength={6} maxLength={30} placeholder="e.g. 8A3K2LM9QX" autoCapitalize="characters" className={`${field} mt-1 font-mono tracking-wide`} /></label>
+        <input value={tx} onChange={(e) => setTx(e.target.value.toUpperCase())} required minLength={6} maxLength={30} placeholder="e.g. 8A3K2LM9QX" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" className={`${field} mt-1 font-mono tracking-wide`} /></label>
       {err && <p role="alert" className="text-xs text-rose-300">{err}</p>}
       <button disabled={busy || tx.trim().length < 6} className={cta}>{busy ? 'Sending' : 'I have paid, send my download'}</button>
       <p className="text-[11px] leading-relaxed text-zinc-500">Order {order.id}. Your link is emailed to you as soon as the payment is confirmed.</p>

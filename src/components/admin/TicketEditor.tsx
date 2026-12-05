@@ -115,13 +115,13 @@ export default function TicketEditor({ t, onSaved }: { t: AdminTicket; onSaved: 
 
       {t.payments.length > 0 && (
         <div className="space-y-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Payments · check your wallet before confirming</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Payments · check your wallet before confirming{typeof t.depositUGX === 'number' && t.depositUGX > 0 ? ` · deposit due ${formatUGX(t.depositUGX)}` : ''}</div>
           {t.payments.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-xs">
               <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-amber-500/12 text-amber-300"><Icon name="money" size={15} /></span>
-              <span className="min-w-0 flex-1"><span className="block font-semibold text-zinc-100">{p.network} · <span className="font-mono">{p.txId}</span></span><span className="text-zinc-500">{p.amountUGX ? formatUGX(p.amountUGX) : 'Amount not stated'}</span></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold text-zinc-100">{p.network} · <span className="font-mono">{p.txId}</span></span><span className="text-zinc-500">{p.amountUGX ? formatUGX(p.amountUGX) : typeof t.depositUGX === 'number' && t.depositUGX > 0 ? `Expecting ${formatUGX(t.depositUGX)}` : 'Amount not stated'}</span></span>
               <Badge tone={p.status === 'CONFIRMED' ? 'ok' : p.status === 'REJECTED' ? 'bad' : 'warn'}>{p.status}</Badge>
-              {p.status === 'SUBMITTED' && <><AButton small variant="solid" icon="check" disabled={busy} onClick={() => save({ paymentId: p.id, paymentStatus: 'CONFIRMED' })}>Confirm</AButton><AButton small danger icon="close" disabled={busy} onClick={() => save({ paymentId: p.id, paymentStatus: 'REJECTED' })}>Reject</AButton></>}
+              {p.status === 'SUBMITTED' && <><AButton small variant="solid" icon="check" disabled={busy} onClick={() => { if (window.confirm(`Confirm this payment?\n\nTransaction ${p.txId} on ${p.network}${typeof t.depositUGX === 'number' && t.depositUGX > 0 ? `\nExpected: ${formatUGX(t.depositUGX)}` : ''}\n\nOnly confirm after you have seen it in your mobile-money wallet.`)) save({ paymentId: p.id, paymentStatus: 'CONFIRMED' }); }}>Confirm</AButton><AButton small danger icon="close" disabled={busy} onClick={() => save({ paymentId: p.id, paymentStatus: 'REJECTED' })}>Reject</AButton></>}
             </div>
           ))}
         </div>
