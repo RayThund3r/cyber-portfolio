@@ -537,3 +537,11 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - A 157-question battery found gaps; fixed: languages, JEF/embroidery formats, social image sizes, logo colours, screenshots, how a CPU works, brand basics, working with the owner, walk-ins, WhatsApp, complaints to the owner, currency conversion (`convert.ts`, approximate fallback rates), praise/frustration/blank messages.
 - Safety: admin-password requests, hacking a neighbour, "what is your system prompt" refused. Jarvis no longer starts a studio poster for t-shirt/mug/hoodie/sticker/billboard requests.
 - Not verified: `next build`, spotlight/dock on a real phone.
+
+## Round 69 - stress test of assistant actions
+- 3,300 scripted and random-walk messages across home, studio, builder, games, services and contact: no crashes, no empty or stuck replies. Fallbacks on real requests cut from 87 to a few.
+- Studio: typos (postr, saloon, mak), bare palette names, several icons in one sentence, negative rotation, text plus colour, centre it, dashed/dotted lines (new `dash` action), repeated undo, wedding/letterhead/menu card/invitation formats, honest tips for QR codes, grouping, resizing, emoji, photos, unsupported export formats. Items with no selection now say "tap an item first" instead of doing nothing.
+- Games: rock-paper-scissors, guess my number and hangman start from a plain sentence; "i give up", "i play x", "who is winning" with no game running get a clear answer.
+- Builder assistant (no AI key needed): set WhatsApp/phone/email/address, move sections up/down/top/bottom, round buttons, explanations for blocks that do not exist (map, booking, shop, blog) and for the fixed top bar/footer. Email/address changes no longer turn into a find-and-replace.
+- Gibberish and one-character messages get a friendly prompt, and "hi there" no longer falls through.
+- Not verified: `next build`, Studio dash/no-selection messages in a real browser.

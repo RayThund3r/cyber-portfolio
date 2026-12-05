@@ -28,7 +28,7 @@ import {
 } from './types';
 import { evaluateInputSafety } from './evaluator';
 import { detectMultiCommand, detectSiteCommand } from './siteCommands';
-import { planJarvis } from './jarvis';
+import { planJarvis, studioTip } from './jarvis';
 import { tryCoop } from './coop';
 import { tryConvert } from './convert';
 import { guideFor, tryPageGuide } from './pageGuide';
@@ -251,7 +251,7 @@ async function route(
   }
 
   // 1a1b. Teamwork on the games page: hint / "who is winning" / "play it for me" while a board game is open.
-  const coop = tryCoop(raw, options.gameSnap ?? getGameSnap());
+  const coop = tryCoop(raw, options.gameSnap ?? getGameSnap(), /^\/games(\/|$)/.test(options.pathname || ''));
   if (coop) return finish(memory, raw, coop.reply, 'system', { topic: 'SMALLTALK', suggestions: coop.suggestions, command: coop.command });
 
   // 1a2. "Build me a website": a short conversation that ends in a saved draft site and a link to its editor.
@@ -331,6 +331,9 @@ async function route(
       suggestions: jv.target === 'studio' ? ['Export as PNG', 'Add a star', 'Undo that'] : ['Undo that', 'Dark mode'],
     });
   }
+
+  const tip = jv ? null : studioTip(raw, { pathname: options.pathname });
+  if (tip) return finish(memory, raw, tip, 'knowledge', { topic: 'DESIGN_BRANDING', suggestions: ['Make me a poster', 'What can you do here?'] });
 
   // 2a. Two requests in one message ("show branding projects and then book a repair"): only when BOTH
   //     halves are clear site commands, so ordinary sentences containing "and" are never split.
@@ -710,6 +713,10 @@ async function route(
     });
   }
 
+  { const t = raw.trim(); const letters = t.replace(/[^A-Za-z]/g, ''); const single = !/\s/.test(t);
+    const gibberish = !letters.length || (single && (letters.length < 2 || !/[aeiou]/i.test(letters) || /(.)\1{4,}/.test(letters) || letters.length > 25) && !/^(sql|css|html|pdf|jpg|png|svg|dns|vpn|ssd|hdd|ram|cpu|gpu|bios|usb|wifi|wi-fi|imei|ugx|nl|rg)$/i.test(letters));
+    if (gibberish && mode !== 'EXPERT') return finish(memory, raw, "I could not read that as a question. Tell me in a few words what you need, for example *my phone screen is cracked*, *make me a poster* or *how much for a logo*.", 'rules', { suggestions: FALLBACK_SUGGESTIONS.slice(0, 4) });
+  }
   const lookedUp = lookupFailed ? "I tried looking that up but couldn't find a reliable answer. " : '';
   // Questions about the BUSINESS itself (prices, discounts, schools, bulk, hours...) that the knowledge base
   // can't answer: say so plainly and offer to ask the owner, instead of a generic menu.

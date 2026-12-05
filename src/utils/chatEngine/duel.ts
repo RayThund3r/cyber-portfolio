@@ -41,9 +41,12 @@ export function duelIntent(raw: string): DuelIntent | null {
   if (QUESTION.test(q)) return null;
   const game = gameIn(q); const level = levelIn(q);
   if (game === 'think') return { game, level, menu: false };
+  if (/^(i )?(choose|pick|throw|play|go with|say) (rock|paper|scissors)$/.test(q)) return { game: 'rps', level, menu: false };
+  if (/^can you beat me\b|^(bet )?you can'?t beat me\b|^(let'?s|lets) see (who|if you)\b/.test(q)) return { game: null, level, menu: true };
+  if ((game === 'guess' || game === 'rps' || game === 'hang') && q.split(' ').length <= 5) return { game, level, menu: false };
   if (!PLAY.test(q) && !/^(rock|paper|scissors)\b/.test(q)) return null;
   const withMe = WITH_ME.test(q) || /\b(me|you)\b/.test(q) && /\b(challenge|duel|fight|battle|beat|face|spar|vs\.?|versus)\b/.test(q);
-  if (game) return withMe || /\bhere\b|\bchat\b/.test(q) ? { game, level, menu: false } : null;
+  if (game) return withMe || /\bhere\b|\bchat\b/.test(q) || game === 'rps' || game === 'guess' || game === 'hang' ? { game, level, menu: false } : null;
   if (/\b(with me|against me|you and me|let'?s play (?:a )?game|play (?:a )?game|challenge me|duel me|fight me|face me|play something|game with you|game against you|vs\.? you|versus you|wanna play|want to play|up for a game|your game)\b/.test(q) && !/\b(site|website|games? page|arcade)\b/.test(q)) return { game: null, level, menu: true };
   return null;
 }

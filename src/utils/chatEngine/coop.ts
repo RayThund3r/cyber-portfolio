@@ -28,8 +28,12 @@ function c4Best(snap: GameSnap) {
   const r = C.bestColumn(arr, you, 8, { noise: 0, timeMs: 500 }); const col = C.validCols(arr).includes(r.col) ? r.col : C.validCols(arr)[0]; return { col, score: r.score };
 }
 
-export function tryCoop(raw: string, snap: GameSnap | null | undefined): CoopResult | null {
-  if (!snap || snap.over) return null; const intent = coopIntent(raw); if (!intent) return null;
+export function tryCoop(raw: string, snap: GameSnap | null | undefined, onGames = false): CoopResult | null {
+  if (!snap || snap.over) {
+    if (onGames && (coopIntent(raw) || /^(i give up|i quit|i surrender|i play [xo]|i win|i lost|i lose)\b/.test(raw.toLowerCase().trim()))) return { reply: 'No game is running right now. Start tic-tac-toe or connect four on this page, then ask me for a hint or to play a move for you. Or say "play tic tac toe against you" and we can play right here in the chat.', suggestions: ['Play tic tac toe against you', 'Play connect four against you'] };
+    return null;
+  }
+  const intent = coopIntent(raw); if (!intent) return null;
   const sug = ['Hint', 'Who is winning?', 'Play it for me'];
   if (!snap.yourTurn && intent !== 'eval') return { reply: 'It is not your turn yet. Give the AI a second, then ask me again.', suggestions: sug };
   if (snap.game === 'tictactoe') {

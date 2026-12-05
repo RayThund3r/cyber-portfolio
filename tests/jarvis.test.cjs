@@ -128,6 +128,35 @@ global.fetch = async () => { throw new Error('offline'); };
     ['i love your work', /kind|thank/i, 'praise handled'],
   ]) { const r = await tk(q, mem()); ok('audit: ' + label, re.test(r.reply)); }
   tr = await tk('can you design a tshirt', mem()); ok('tshirt does not start a studio poster', !tr.command);
+  const SP = '/art/studio';
+  const acts = (q, p = SP) => { const r = plan(q, p); return r ? r.actions : null; };
+  ok('stress: typos still make a poster', (acts('mak a postr for my saloon') || [])[0]?.do === 'new');
+  ok('stress: bare palette name applies', (acts('make a poster for my salon in gold') || []).some((a) => a.do === 'palette' && a.id === 'gold'));
+  ok('stress: two icons in one sentence', (acts('add a heart icon and a phone icon') || []).filter((a) => a.do === 'icon').length === 2);
+  ok('stress: apostrophe names keep case', (acts("make a logo for Ray's Repairs") || []).some((a) => a.text === "Ray's Repairs"));
+  ok('stress: negative rotation', (acts('rotate it -45') || [])[0]?.deg === -45);
+  ok('stress: rotate left', (acts('rotate it 30 to the left') || [])[0]?.deg === -30);
+  ok('stress: repeated undo', (acts('undo undo undo') || []).length === 3);
+  ok('stress: text with colour', (() => { const a = acts('add the text hello world in cyan') || []; return a[0]?.text === 'hello world' && a[1]?.do === 'color'; })());
+  ok('stress: centre it', (acts('center it') || [])[0]?.how === 'centre');
+  ok('stress: dashed', (acts('add a dashed border') || [])[0]?.do === 'dash');
+  ok('stress: background bare', (acts('background to #ff00ff') || [])[0]?.hex === '#ff00ff');
+  ok('stress: unsupported export gets a tip', /PNG, JPG, SVG and PDF/.test(J.studioTip('export as docx', { pathname: SP }) || ''));
+  ok('stress: qr tip', /QR/.test(J.studioTip('add a QR code', { pathname: SP }) || ''));
+  ok('stress: builder publish tip', /Publish/.test(J.studioTip('publish it', { pathname: '/builder/edit' }) || ''));
+  for (const [q, re, label] of [
+    ['guess my number', /1 to 100/, 'guess game starts'],
+    ['lets play rock paper scissors', /Rock paper scissors/i, 'rps starts'],
+    ['i give up', /No game is running/, 'give up with no game'],
+    ['i play x', /No game is running/, 'i play x with no game'],
+  ]) { const r = await E2.processChatQuery(q, 'HUMAN', mem(), { pathname: '/games' }); ok('stress: ' + label, re.test(r.reply)); }
+  { const r = await E2.processChatQuery('1', 'HUMAN', mem(), { pathname: '/' }); ok('stress: junk gets a friendly prompt', /could not read that/.test(r.reply)); }
+  { const r = await E2.processChatQuery('hi there', 'HUMAN', mem(), { pathname: '/' }); ok('stress: hi there greets', /help|need|mind/i.test(r.reply) && !/couldn't find/.test(r.reply)); }
+  const LA = H.req('lib/builder/ops'), SC = H.req('lib/builder/schema');
+  { const c = SC.defaultConfig(); const r = LA.localAssistant('set whatsapp to 0752225156', c); const a = LA.applyOps(c, r.ops); ok('stress: builder whatsapp', a.config.sections.find((x) => x.type === 'contact').data.whatsapp === '256752225156');
+    const r2 = LA.localAssistant('change email to a@b.com', c); ok('stress: builder email is not a find-replace', r2.ops.length === 1 && r2.ops[0].op === 'setSection');
+    const r3 = LA.localAssistant('move the services up', c); const a3 = LA.applyOps(c, r3.ops); ok('stress: builder move section', a3.applied.length === 1);
+    ok('stress: builder footer removal explained', /fixed parts/.test(LA.localAssistant('remove the footer', c).message)); }
   ok('every stop of every path exists', Object.values(TR.TRACKS).every((t) => t.stops.length >= 4));
   console.log(fail ? 'SOMETHING FAILED' : 'jarvis ok'); process.exitCode = fail ? 1 : 0;
 })();

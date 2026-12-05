@@ -260,12 +260,12 @@ export function localAssistant(prompt: string, cfg: SiteConfig): { message: stri
   const font = q.match(/\b(modern|elegant|tech|friendly|bold|classic|system)\b\s*(?:font|fonts|typography)|(?:font|fonts|typography)\s*(?:to|:)?\s*(modern|elegant|tech|friendly|bold|classic|system)\b/);
   if (font) { const id = font[1] || font[2]; if (FONT_PAIRS.some((f) => f.id === id)) { ops.push({ op: 'setTheme', values: { fontPair: id } }); say.push(`switched to the ${id} fonts`); } }
   if (/\b(square|sharp)\b.*\bcorners?\b/.test(q)) { ops.push({ op: 'setTheme', values: { radius: 'none' } }); say.push('made corners square'); }
-  else if (/\b(round(ed)?|soft)\b.*\bcorners?\b|\bpill\b/.test(q)) { ops.push({ op: 'setTheme', values: { radius: /pill/.test(q) ? 'pill' : 'lg' } }); say.push('rounded the corners'); }
+  else if (/\b(round(ed)?|soft)\b.*\b(corners?|buttons?|edges?)\b|\bbuttons?\b.*\bround(ed)?\b|\bpill\b/.test(q)) { ops.push({ op: 'setTheme', values: { radius: /pill/.test(q) ? 'pill' : 'lg' } }); say.push('rounded the corners'); }
   if (/\b(turn off|disable|no|remove|stop)\b.*\banimations?\b/.test(q)) { ops.push({ op: 'setTheme', values: { animations: false } }); say.push('turned animations off'); }
   else if (/\b(turn on|enable|add)\b.*\banimations?\b/.test(q)) { ops.push({ op: 'setTheme', values: { animations: true } }); say.push('turned animations on'); }
 
   const rep = text.match(/\b(?:replace|change)\s+["“']?(.{2,60}?)["”']?\s+(?:with|to|by)\s+["“']?(.{1,80}?)["”']?\s*(?:everywhere|on (?:the|my) (?:site|page|website))?\s*$/i);
-  if (rep && !/\b(headline|title|colou?r|theme|font)\b/i.test(rep[1])) { ops.push({ op: 'replaceText', find: rep[1], replace: rep[2] }); say.push(`replaced “${rep[1]}” with “${rep[2]}” everywhere`); }
+  if (rep && !/\b(headline|title|colou?r|theme|font|e-?mail|address|location|phone|whatsapp|number|name)\b/i.test(rep[1])) { ops.push({ op: 'replaceText', find: rep[1], replace: rep[2] }); say.push(`replaced “${rep[1]}” with “${rep[2]}” everywhere`); }
   const secType = (s: string) => NAME_TO_TYPE.find(([re]) => re.test(s))?.[1];
   const add = q.match(/\b(?:add|insert|create|include)\b\s+(?:a|an|the|some)?\s*([a-z /]+?)\s*(?:section|block|area)?\s*$/);
   if (add && secType(add[1])) { ops.push({ op: 'addSection', type: secType(add[1]) }); say.push(`added a ${secType(add[1])} section`); }
@@ -273,6 +273,36 @@ export function localAssistant(prompt: string, cfg: SiteConfig): { message: stri
   if (rem && secType(rem[1]) && !add) { ops.push({ op: 'removeSection', type: secType(rem[1]) }); say.push(`removed the ${secType(rem[1])} section`); }
   const hide = q.match(/\b(hide|show)\b\s+(?:the\s+)?([a-z /]+?)\s*(?:section|block|area)?\s*$/);
   if (hide && secType(hide[2])) { ops.push({ op: 'toggleSection', type: secType(hide[2]), visible: hide[1] === 'show' }); say.push(`${hide[1] === 'show' ? 'showed' : 'hid'} the ${secType(hide[2])} section`); }
+
+  // Contact details: "set whatsapp to 0752225156", "add my phone number 0752225156", "change email to a@b.com", "change address to ..."
+  const contactSec = cfg.sections.find((s) => s.type === 'contact');
+  const digits = (v: string) => v.replace(/[^\d+]/g, '');
+  const ph = text.match(/\b(whatsapp|phone|mobile|call|tel(?:ephone)?)\b[^\d+]{0,30}(\+?[\d][\d ()-]{6,18})/i);
+  if (ph && contactSec) {
+    const d = digits(ph[2]); const wa = /whatsapp/i.test(ph[1]);
+    const intl = d.startsWith('+') ? d.slice(1) : d.startsWith('0') ? '256' + d.slice(1) : d;
+    if (d.replace(/\D/g, '').length >= 7) { ops.push({ op: 'setSection', id: contactSec.id, values: wa ? { whatsapp: intl.replace(/\D/g, ''), phone: ph[2].trim() } : { phone: ph[2].trim() } }); say.push(wa ? 'set the WhatsApp number' : 'set the phone number'); }
+  }
+  const em = text.match(/\b(?:email|e-mail)\b[^@\n]{0,25}?([\w.+-]+@[\w-]+\.[\w.-]+)/i);
+  if (em && contactSec) { ops.push({ op: 'setSection', id: contactSec.id, values: { email: em[1] } }); say.push('set the email address'); }
+  const ad2 = text.match(/\b(?:address|location)\s+(?:is|to|as)\s+["“]?(.{3,120}?)["”]?\s*$/i);
+  if (ad2 && contactSec) { ops.push({ op: 'setSection', id: contactSec.id, values: { address: ad2[1] } }); say.push('set the address'); }
+  // Moving sections: "move the services up", "move pricing to the top", "move gallery down"
+  const mv = q.match(/\bmove\b\s+(?:the\s+)?([a-z /]+?)\s*(?:section|block|area)?\s+(up|down|to the top|to the bottom|higher|lower)\b/);
+  if (mv && secType(mv[1])) {
+    const t = secType(mv[1]) as SectionType; const bodyS = cfg.sections.filter((x) => x.type !== 'navbar' && x.type !== 'footer'); const i = bodyS.findIndex((x) => x.type === t);
+    if (i >= 0) { const to = /top/.test(mv[2]) ? 0 : /bottom/.test(mv[2]) ? bodyS.length - 1 : /up|higher/.test(mv[2]) ? i - 1 : i + 1; ops.push({ op: 'moveSection', type: t, toIndex: Math.max(0, Math.min(bodyS.length - 1, to)) }); say.push(`moved the ${t} section ${/top|up|higher/.test(mv[2]) ? 'up' : 'down'}`); }
+  }
+  // Honest answers for blocks and changes the simple editor cannot make.
+  if (!ops.length) {
+    if (/\b(remove|delete|hide)\b.*\b(footer|navbar|nav bar|menu bar|navigation)\b/.test(q)) return { message: 'The top bar and the footer are fixed parts of every site, so they cannot be removed. You can change their text and links in their own settings.', ops: [] };
+    if (/\b(map|video|blog|shop|store|newsletter|booking|booking form|calendar|chat|live chat|login|payment|checkout)\b/.test(q) && /\b(add|insert|create|include|want|need|put)\b/.test(q)) {
+      if (/\b(map)\b/.test(q)) return { message: 'A map goes inside the **Contact** section: open it and paste a Google Maps embed link into the map field. Say “add a contact section” if you do not have one yet.', ops: [] };
+      if (/\b(booking|calendar)\b/.test(q)) return { message: 'There is no booking calendar block yet. The **Contact** form works well for booking requests: ask visitors to include the date and service. Say “add a contact section” to add it.', ops: [] };
+      if (/\b(shop|store|payment|checkout|login)\b/.test(q)) return { message: 'Online payments, shops and logins need a full web app, which the owner builds separately. This builder makes information sites. For a shop, add **pricing** and a **WhatsApp** contact so customers can order by message.', ops: [] };
+      return { message: 'That block is not in the builder yet. Available blocks: hero, about, services, stats, gallery, reviews, pricing, team, FAQ, banner, text, custom HTML and contact. Tell me which one you want.', ops: [] };
+    }
+  }
 
   if (!ops.length) {
     return {

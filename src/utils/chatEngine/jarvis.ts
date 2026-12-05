@@ -17,13 +17,13 @@ const HEX = /#([0-9a-f]{6}|[0-9a-f]{3})\b/i;
 const colourIn = (s: string): string | null => { const h = s.match(HEX); if (h) return h[0].length === 4 ? '#' + [...h[1]].map((c) => c + c).join('') : h[0]; const c = s.match(COLOUR_RE); return c ? COLOURS[c[1]] : null; };
 
 const FORMAT_WORDS: [RegExp, string][] = [
-  [/\b(instagram|insta|facebook|social|square)\b.*\b(post)\b|\b(post|square)\b/, 'post'], [/\b(story|stories|reel|status|tiktok)\b/, 'story'], [/\b(poster)\b/, 'poster'], [/\b(flyer|flier|leaflet|handbill)\b/, 'flyer'],
-  [/\b(banner|cover|header|facebook cover|linkedin)\b/, 'banner'], [/\b(thumbnail|thumb|youtube)\b/, 'thumb'], [/\b(business card|visiting card|id card|card)\b/, 'card'], [/\b(logo|emblem|badge logo)\b/, 'logo'],
+  [/\b(instagram|insta|facebook|social|square)\b.*\b(post)\b|\b(post|square)\b/, 'post'], [/\b(story|stories|reel|status|tiktok)\b/, 'story'], [/\b(poster)\b/, 'poster'], [/\b(flyer|flier|leaflet|handbill|letterhead|invitation|invite|brochure)\b/, 'flyer'],
+  [/\b(banner|cover|header|facebook cover|linkedin)\b/, 'banner'], [/\b(thumbnail|thumb|youtube)\b/, 'thumb'], [/\b(business card|visiting card|id card|menu card|card)\b/, 'card'], [/\b(logo|emblem|badge logo)\b/, 'logo'],
 ];
 const LOOK_WORDS: [RegExp, string][] = [
-  [/\b(sale|discount|offer|special)\b/, 'sale'], [/\b(menu|price list|prices)\b/, 'menu'], [/\bbadge\b/, 'badge'], [/\b(event|party|concert|launch|invitation|invite)\b/, 'event'], [/\bquote\b/, 'quote'],
+  [/\b(sale|discount|offer|special)\b/, 'sale'], [/\b(menu|price list|prices)\b/, 'menu'], [/\bbadge\b/, 'badge'], [/\b(event|party|concert|launch|invitation|invite|wedding|birthday|graduation|church|funeral)\b/, 'event'], [/\bquote\b/, 'quote'],
   [/\b(promo|promotion|advert|ad)\b/, 'promo'], [/\b(hiring|vacancy|job|we are hiring|recruit)\b/, 'hiring'], [/\b(stamp|seal)\b/, 'stamp'], [/\b(review|testimonial)\b/, 'review'], [/\b(repair|fix)\b/, 'repair'],
-  [/\b(photo|picture|image)\b/, 'photo'], [/\b(split)\b/, 'split'], [/\b(circle)\b/, 'circle'], [/\b(clean|simple|minimal)\b/, 'clean'],
+  [/\b(photo|picture|image)\b/, 'photo'], [/\b(split)\b/, 'split'], [/\b(circle)\b/, 'circle'], [/\b(clean|simple|minimal|letterhead|retro|vintage|classic)\b/, 'clean'],
 ];
 const SHAPES: [RegExp, string][] = [[/\bstars?\b/, 'star'], [/\b(burst|starburst|sticker)\b/, 'burst'], [/\b(circle|round shape|dot)\b/, 'ellipse'], [/\b(rounded (square|box|rectangle)|rounded)\b/, 'round'], [/\b(square|box|rectangle|block)\b/, 'rect'], [/\btriangle\b/, 'triangle'], [/\bhexagon\b/, 'hexagon'], [/\bpentagon\b/, 'pentagon'], [/\bdiamond\b/, 'diamond'], [/\b(line|divider|rule)\b/, 'line'], [/\b(button|pill)\b/, 'pill']];
 const ICON_ALIASES: Record<string, string> = { telephone: 'phone', call: 'phone', mobile: 'mobile', phone: 'phone', email: 'mail', envelope: 'mail', location: 'pin', map: 'pin', love: 'heart', like: 'thumb', flash: 'bolt', lightning: 'bolt', money: 'tag', discount: 'percent', house: 'home', web: 'globe', internet: 'globe', time: 'clock', gift: 'gift', trophy: 'trophy', crown: 'crown', fire: 'fire', rocket: 'rocket', tool: 'wrench', spanner: 'wrench', computer: 'laptop' };
@@ -65,13 +65,13 @@ function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
   if (/\b(clear|empty|wipe|delete|remove|erase|start over|reset)\b.*\b(canvas|design|everything|all of it|the lot|the whole (design|thing))\b|^start over$/.test(q)) return [{ a: { do: 'clear' }, say: 'cleared the canvas (undo brings it back)' }];
 
   // Starting a design: "make a poster", "create a sale flyer for my salon", "design a logo"
-  if (/^(?:(?:please|pls|jarvis|hey|ok|okay|just|now|then|also|can you|could you|would you|will you|i want you to|i need you to|i want to|i wanna|i need to|i'd like to|id like to|let's|lets|go ahead and)[\s,]+)*(?:make|create|design|start|build|prepare|whip up|generate|draft)\b/.test(q) && /\b(a|an|me|my|new|some|the)\b/.test(q) && !/\b(website|web ?site|webpage|landing page|app)\b/.test(q) && !/\b(t-?shirts?|mugs?|hoodies?|stickers?|billboards?|sign ?boards?|packaging|uniforms?|caps?|banners? stands?|roll-?ups?)\b/.test(q)) {
+  if (/^(?:(?:please|pls|jarvis|hey|ok|okay|just|now|then|also|can you|could you|would you|will you|i want you to|i need you to|i want to|i wanna|i need to|i'd like to|id like to|let's|lets|go ahead and)[\s,]+)*(?:make|create|design|start|build|prepare|whip up|generate|draft)\b/.test(q) && (/\b(a|an|me|my|new|some|the)\b/.test(q) || !!formatOf(q)) && !/\b(website|web ?site|webpage|landing page|app)\b/.test(q) && !/\b(t-?shirts?|mugs?|hoodies?|stickers?|billboards?|sign ?boards?|packaging|uniforms?|caps?|banners? stands?|roll-?ups?)\b/.test(q)) {
     const f = formatOf(q), l = lookOf(q);
     if (f || (l && STUDIO_NOUN.test(q)) || /\b(design|artwork)\b/.test(q)) {
       push({ do: 'new', format: f || 'post', look: l || 'clean' }, `started a ${FORMATS.find((x) => x.id === (f || 'post'))?.name?.toLowerCase() || 'design'}${l ? ` with the ${LOOKS.find((x) => x.id === l)?.name?.toLowerCase()} look` : ''}`);
-      const pal = paletteOf(q) || (q.match(/\b(in|with|using)\s+([a-z]+)\s+(?:colou?rs?|theme|palette)\b/)?.[2] ?? null); if (pal && PALETTES.some((p) => p.id === pal)) push({ do: 'palette', id: pal }, `used the ${pal} colours`);
+      const pal = paletteOf(q) || (q.match(/\b(in|with|using)\s+([a-z]+)\s+(?:colou?rs?|theme|palette)\b/)?.[2] ?? null) || (q.match(new RegExp(`\\b(?:in|with|using)\\s+(${PALETTES.map((x) => x.id).join('|')})\\b`))?.[1] ?? null); if (pal && PALETTES.some((p) => p.id === pal)) push({ do: 'palette', id: pal }, `used the ${pal} colours`);
       const t = quoted(raw); if (t) push({ do: 'headline', text: t }, `set the headline to "${t}"`);
-      else { const fo = raw.match(/\bfor\s+(?:my\s+|our\s+|the\s+)?([A-Za-z0-9&' ]{2,40}?)(?:\s+(?:with|in|using|and|saying)\b|[.,!?]|$)/); if (fo && !/^(me|us|a|an|my|our)$/i.test(fo[1].trim())) { const nmT = fo[1].trim().replace(/\b\w/g, (m) => m.toUpperCase()); push({ do: 'headline', text: nmT }, `set the headline to "${nmT}"`); }; }
+      else { const fo = raw.match(/\bfor\s+(?:my\s+|our\s+|the\s+)?([A-Za-z0-9&' ]{2,40}?)(?:\s+(?:with|in|using|and|saying)\b|[.,!?]|$)/); if (fo && !/^(me|us|a|an|my|our)$/i.test(fo[1].trim())) { const nmT = fo[1].trim().replace(/(^|\s)\w/g, (m) => m.toUpperCase()); push({ do: 'headline', text: nmT }, `set the headline to "${nmT}"`); }; }
       return out;
     }
   }
@@ -85,8 +85,9 @@ function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
 
   const ad = /\b(add|put|insert|place|write|type|include|drop)\b/.test(q);
   if (ad && /\b(text|words?|headline|title|heading|caption|label|line|slogan|tagline|note)\b|\bwrite\b/.test(q)) {
-    const t = quoted(raw) || unquotedText(c);
-    if (t) { const big = /\b(headline|title|heading|big|large)\b/.test(q); push({ do: 'text', text: t, size: big ? 'big' : /\b(small|tiny|caption|fine print)\b/.test(q) ? 'small' : 'mid' }, `added the words "${t}"`); return out; }
+    let t = quoted(raw) || unquotedText(c); let tcol: string | null = null;
+    if (t) { const cm = t.match(new RegExp(`^(.{2,}?)\\s+in\\s+(${Object.keys(COLOURS).join('|')})$`, 'i')); if (cm && !/["“]/.test(raw)) { t = cm[1]; tcol = COLOURS[cm[2].toLowerCase()]; } }
+    if (t) { const big = /\b(headline|title|heading|big|large)\b/.test(q); push({ do: 'text', text: t, size: big ? 'big' : /\b(small|tiny|caption|fine print)\b/.test(q) ? 'small' : 'mid' }, `added the words "${t}"`); if (tcol) push({ do: 'color', hex: tcol }, 'coloured it'); return out; }
   }
   if (ad && /\b(icon|symbol|emoji)\b|\b(add|put)\s+(?:a|an)\s+(\w+)\s+icon\b/.test(q)) {
     const word = Object.keys({ ...ICONS, ...ICON_ALIASES }).find((k) => new RegExp(`\\b${k}\\b`).test(q));
@@ -106,7 +107,7 @@ function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
   }
 
   const pal = paletteOf(q); if (pal && /\b(use|apply|switch|change|set|try|go|make)\b/.test(q)) return [{ a: { do: 'palette', id: pal }, say: `switched to the ${pal} colours` }];
-  const lk = /\b(look|style|template|layout)\b/.test(q) ? lookOf(q) : null; if (lk && /\b(use|apply|switch|change|try|go|set)\b/.test(q)) return [{ a: { do: 'look', id: lk }, say: `applied the ${lk} look` }];
+  const lk = /\b(look|style|template|layout)\b/.test(q) ? lookOf(q) : null; if (lk && /\b(use|apply|switch|change|try|go|set|make)\b/.test(q)) return [{ a: { do: 'look', id: lk }, say: `applied the ${lk} look` }];
 
   if (/\b(font|typeface|lettering)\b/.test(q) || (/\b(use|set|switch|change|make)\b/.test(q) && fontIn(q) && /\b(text|words|headline|it|everything)\b/.test(q))) {
     const k = fontIn(q); if (k) return [{ a: { do: 'font', key: k, all: /\b(all|every|everything|whole)\b/.test(q) }, say: `set the font to ${FONTS[k].name}` }];
@@ -115,15 +116,21 @@ function clause(c: string, raw: string): { a: JarvisAction; say: string }[] {
   if (/\b(bigger|larger|enlarge|increase|grow|scale up)\b/.test(q)) return [{ a: { do: 'size', dir: 1 }, say: 'made it bigger' }];
   if (/\b(smaller|shrink|reduce|decrease|scale down|tinier)\b/.test(q)) return [{ a: { do: 'size', dir: -1 }, say: 'made it smaller' }];
   if (/\b(bold|italic|underline|shadow|outline|uppercase|caps)\b/.test(q) && /\b(make|add|turn|set|put)\b/.test(q)) { const w = q.match(/\b(bold|italic|underline|shadow|outline|uppercase|caps)\b/)![1]; return [{ a: { do: 'style', what: w === 'uppercase' ? 'caps' : w }, say: `toggled ${w}` }]; }
+  if (/^(?:please\s+)?(?:centre|center|middle)\s+(?:it|this|that|the (?:text|title|headline|logo|shape|item))\b/.test(q)) return [{ a: { do: 'align', how: 'centre' }, say: 'centred it' }];
+  if (/\b(dashed|dotted)\b/.test(q) && /\b(make|add|use|set|turn|border|line|outline|stroke)\b/.test(q)) { const st = /dotted/.test(q) ? 'dotted' : 'dashed'; return [{ a: { do: 'dash', style: st }, say: `made it ${st}` }]; }
+  if (/\b(solid)\b/.test(q) && /\b(line|border|outline|stroke)\b/.test(q)) return [{ a: { do: 'dash', style: 'solid' }, say: 'made the line solid' }];
   const al = q.match(/\b(?:align|move|put|push|place|send)\b.*\b(left|right|cent(?:er|re)|middle|top|bottom)\b/); if (al) return [{ a: { do: 'align', how: al[1] === 'center' || al[1] === 'centre' ? 'centre' : al[1] }, say: `moved it to the ${al[1]}` }];
   if (/\b(front|forward|on top)\b/.test(q) && /\b(bring|move|put|send)\b/.test(q)) return [{ a: { do: 'order', dir: 1 }, say: 'brought it forward' }];
   if (/\b(back|behind|backward)\b/.test(q) && /\b(send|move|put)\b/.test(q)) return [{ a: { do: 'order', dir: -1 }, say: 'sent it back' }];
   if (/\bflip\b/.test(q)) return [{ a: { do: 'flip', axis: /vertical|upside/.test(q) ? 'y' : 'x' }, say: 'flipped it' }];
-  if (/\b(rotate|turn|tilt)\b.*\b(\d{1,3})\b/.test(q)) { const n = parseInt(q.match(/\b(\d{1,3})\b/)![1], 10); return [{ a: { do: 'rotate', deg: Math.min(180, n) }, say: `rotated it ${n} degrees` }]; }
+  if (/\b(rotate|turn|tilt)\b.*\d{1,3}/.test(q)) { const mm = q.match(/(-|minus\s+)?\b(\d{1,3})\b/)!; const n = Math.min(180, parseInt(mm[2], 10)) * (mm[1] || /\b(left|anti-?clockwise|counter)\b/.test(q) ? -1 : 1); return [{ a: { do: 'rotate', deg: n }, say: `rotated it ${Math.abs(n)} degrees${n < 0 ? ' to the left' : ''}` }]; }
   const col = colourIn(q);
   if (col && /\b(make|turn|colou?r|paint|fill|change|set)\b/.test(q) && !/\bbackground\b/.test(q)) return [{ a: { do: 'color', hex: col }, say: `coloured it ${q.match(COLOUR_RE)?.[1] || col}` }];
   return out;
 }
+
+const TYPOS: [RegExp, string][] = [[/\b(postr|poster?s|postar|poste|pster)\b/gi, 'poster'], [/\b(saloon|saloons)\b/gi, 'salon'], [/\bmak\b/gi, 'make'], [/\b(flyer?s|flier|fliers|flyr)\b/gi, 'flyer'], [/\b(logoo|lgo|logos)\b/gi, 'logo'], [/\b(desing|desgin|dsign)\b/gi, 'design'], [/\b(exprot|exoprt|expot)\b/gi, 'export']];
+export const fixTypos = (s: string) => TYPOS.reduce((t, [re, to]) => t.replace(re, to), s);
 
 /** Splits "make a poster, add a star and export as pdf" into clauses (never inside quotes). */
 function clauses(raw: string): string[] {
@@ -139,17 +146,19 @@ function clauses(raw: string): string[] {
 }
 
 export function planStudio(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null {
-  const q = raw.toLowerCase().replace(/\s+/g, ' ').trim();
+  const q = fixTypos(raw.toLowerCase().replace(/\s+/g, ' ').trim());
+  const rep = q.match(/^(?:undo[\s,]*){2,}$/); if (rep && (ctx.pathname || '').startsWith('/art/studio')) { const n = Math.min(10, q.split(/[\s,]+/).filter(Boolean).length); return { target: 'studio', path: '/art/studio', actions: Array.from({ length: n }, () => ({ do: 'undo' })), reply: `Undid the last ${n} changes.`, label: 'DESIGN STUDIO' }; }
   if (!q || q.length > 400 || QUESTION.test(q) || /\?\s*$/.test(q) && !/^(can|could|will|would) you\b/.test(q)) return null;
   const onStudio = (ctx.pathname || '').startsWith('/art/studio');
-  if (!EDIT_VERB.test(q)) return null;
+  if (!EDIT_VERB.test(q) && !/^(?:background|bg)\s+(?:to|is|=)\s+/.test(q)) return null;
   if (/\b(teach|learn|lesson|lessons|course|tutorial|study|explain|guide me|tips?|advice|ideas?|inspiration|examples?|what is|difference between)\b/.test(q)) return null; // asking to be taught, not asking for a design
   if (/^(?:please |pls |can you |could you |hey |ok )*(open|go to|goto|take me|bring me|show me|visit|navigate|launch)\b/.test(q) && !/\b(and|then)\b.*\b(add|make|change|export|set)\b/.test(q)) return null; // that is navigation
   if (!onStudio && !STUDIO_NOUN.test(q)) return null;
   if (/\b(website|web ?site|webpage|landing page|online (shop|store))\b/.test(q) && !onStudio) return null; // that is the site-builder conversation
   const stripped = raw.replace(/^(?:hey|hi|ok|okay|please|pls|jarvis|can you|could you|would you|will you|i want you to|i need you to|i want to|i'd like to|id like to|let's|lets)[\s,]+/i, '').replace(/^(?:please|pls)\s+/i, '');
   const got: { a: JarvisAction; say: string }[] = [];
-  for (const c of clauses(stripped)) got.push(...clause(c, c));
+  let lastAdd = false;
+  for (let c of clauses(fixTypos(stripped))) { if (lastAdd && /^(?:a|an|the|some|another)\s/i.test(c) && !EDIT_VERB.test(c.toLowerCase())) c = 'add ' + c; if (/^(?:background|bg)\s+(?:to|is|=)\s+/i.test(c)) c = 'set ' + c; lastAdd = /^(?:add|put|insert|place|include)\b/i.test(c); got.push(...clause(c, c)); }
   if (!got.length) return null;
   const say = got.map((g) => g.say); const last = say.length > 1 ? `${say.slice(0, -1).join(', ')} and ${say[say.length - 1]}` : say[0];
   return { target: 'studio', path: '/art/studio', actions: got.map((g) => g.a), reply: `On it. I ${last}.`, label: 'DESIGN STUDIO' };
@@ -160,6 +169,7 @@ export function planBuilder(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null
   const p = ctx.pathname || ''; if (!/^\/builder\/edit(\/|$)/.test(p)) return null;
   const q = raw.toLowerCase().replace(/\s+/g, ' ').trim();
   if (!q || q.length > 400 || QUESTION.test(q)) return null;
+  const rep = q.match(/^(?:undo[\s,]*){2,}$/); if (rep) { const n = Math.min(10, q.split(/[\s,]+/).filter(Boolean).length); return { target: 'builder', path: p, actions: Array.from({ length: n }, () => ({ do: 'undo' })), reply: `Undid the last ${n} changes.`, label: 'WEBSITE BUILDER' }; }
   if (/^(undo|go back|revert)\b/.test(q)) return { target: 'builder', path: p, actions: [{ do: 'undo' }], reply: 'Undoing the last change.', label: 'WEBSITE BUILDER' };
   if (/^redo\b/.test(q)) return { target: 'builder', path: p, actions: [{ do: 'redo' }], reply: 'Redoing it.', label: 'WEBSITE BUILDER' };
   if (!/\b(make|change|set|update|add|remove|delete|hide|show|rename|call|replace|turn|switch|use|apply|put|colou?r|dark mode|light mode)\b/.test(q)) return null;
@@ -168,3 +178,21 @@ export function planBuilder(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null
 }
 
 export function planJarvis(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null { return planBuilder(raw, ctx) || planStudio(raw, ctx); }
+
+
+/** Honest, specific answers for studio requests that need a person's hands (no command exists), so they never hit the generic fallback. */
+export function studioTip(raw: string, ctx: JarvisCtx = {}): string | null {
+  if (/^\/builder\/edit/.test(ctx.pathname || '')) { const b = raw.toLowerCase(); return /\b(publish|go live|put (it|this) online|make it live|launch)\b/.test(b) && b.length < 80 && !/\?/.test(b) ? 'Press **Publish** at the top of the editor. It saves your site and gives you a link you can share. You can keep editing and publish again any time.' : null; }
+  if (!(ctx.pathname || '').startsWith('/art/studio')) return null;
+  const q = raw.toLowerCase().replace(/\s+/g, ' ').trim(); if (!q || q.length > 200 || QUESTION.test(q)) return null;
+  if (/\b(export|download|save|give me|convert)\b/.test(q) && /\b(docx?|word|ppt|pptx|psd|ai|eps|gif|mp4|webp|figma|xd|canva)\b/.test(q)) return 'The studio exports **PNG, JPG, SVG and PDF**. SVG opens in Illustrator, Figma and Canva, and PDF is best for printing. Say "export as svg" or "export as pdf".';
+  if (/\bqr\b|\bbar ?code\b/.test(q)) return 'The studio cannot generate QR codes yet. Make one with any free QR site, save it as an image, then use **Add > Photo** in the studio to place it and resize it.';
+  if (/\b(group|ungroup)\b/.test(q)) return 'To work on several items at once, **shift-click** them (or drag a box around them). Then you can move, align, colour or delete them together from the panel that appears.';
+  if (/\b(resize|change (the )?(size|canvas)|make it a4|a4|a5|a3)\b/.test(q)) return 'The canvas size is set by the format. For A4 or A5 print, start a **Poster** or **Flyer** (A4 ratio). Say "make a poster" and I will start one, or pick a size under **New design**.';
+  if (/\bemoji\b/.test(q)) return 'Emoji are not in the studio, but the **Icons** tab has hundreds of clean vector icons (heart, star, phone, bolt, pin and more). Say "add a heart icon" and I will place one.';
+  if (/\b(photo|picture|image|upload)\b/.test(q) && /\b(add|put|insert|upload|place)\b/.test(q)) return 'Use **Add > Photo** to pick a picture from your device. Once it is placed, I can resize, flip, rotate or move it for you.';
+  if (/\b(lock|unlock)\b/.test(q)) return 'Select the item and press the **lock** button in its panel. A locked item cannot be moved by accident.';
+  if (/\b(zoom)\b/.test(q)) return 'Use the zoom buttons above the canvas, or pinch on a phone. Zoom only changes your view, not the design.';
+  if (/\b(shadow|glow|blur|gradient)\b/.test(q) && /\b(add|make|put|apply)\b/.test(q)) return 'Select the item and open its **Effects** controls for shadow and glow. For a gradient background say "use a gradient background".';
+  return null;
+}
