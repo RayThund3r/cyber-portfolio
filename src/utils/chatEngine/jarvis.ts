@@ -147,6 +147,12 @@ function clauses(raw: string): string[] {
 
 export function planStudio(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null {
   const q = fixTypos(raw.toLowerCase().replace(/\s+/g, ' ').trim());
+  if ((ctx.pathname || '').startsWith('/art/studio')) {
+    const bare = q.match(/^(?:a |the |use |try |go with |with )?(gradient|dots|grid|stripes|solid|plain)(?: (?:one|background|bg|please|pls))?[.!]*$/);
+    if (bare) { const st = bare[1] === 'plain' ? 'solid' : bare[1]; return { target: 'studio', path: '/art/studio', actions: [{ do: 'bgstyle', style: st }], reply: `On it. I used a ${st} background.`, label: 'DESIGN STUDIO' }; }
+    const sol = q.match(/^(?:a |the |use |go with )?(?:solid|plain)\s+([a-z]+|#[0-9a-f]{3,6})(?: background| bg)?[.!]*$/); const sc = sol ? colourIn(sol[1]) : null;
+    if (sc) return { target: 'studio', path: '/art/studio', actions: [{ do: 'bgstyle', style: 'solid' }, { do: 'bg', hex: sc }], reply: `On it. I set a solid ${sol![1]} background.`, label: 'DESIGN STUDIO' };
+  }
   const rep = q.match(/^(?:undo[\s,]*){2,}$/); if (rep && (ctx.pathname || '').startsWith('/art/studio')) { const n = Math.min(10, q.split(/[\s,]+/).filter(Boolean).length); return { target: 'studio', path: '/art/studio', actions: Array.from({ length: n }, () => ({ do: 'undo' })), reply: `Undid the last ${n} changes.`, label: 'DESIGN STUDIO' }; }
   if (!q || q.length > 400 || QUESTION.test(q) || /\?\s*$/.test(q) && !/^(can|could|will|would) you\b/.test(q)) return null;
   const onStudio = (ctx.pathname || '').startsWith('/art/studio');
@@ -186,6 +192,7 @@ export function studioTip(raw: string, ctx: JarvisCtx = {}): string | null {
   if (!(ctx.pathname || '').startsWith('/art/studio')) return null;
   const q = raw.toLowerCase().replace(/\s+/g, ' ').trim(); if (!q || q.length > 200 || QUESTION.test(q)) return null;
   if (/\b(export|download|save|give me|convert)\b/.test(q) && /\b(docx?|word|ppt|pptx|psd|ai|eps|gif|mp4|webp|figma|xd|canva)\b/.test(q)) return 'The studio exports **PNG, JPG, SVG and PDF**. SVG opens in Illustrator, Figma and Canva, and PDF is best for printing. Say "export as svg" or "export as pdf".';
+  if (/\b(change|set|pick|choose|make)\b.*\b(background|bg)\b(?!.*(blue|red|green|gold|black|white|pink|purple|orange|yellow|teal|cyan|navy|#))/.test(q) && !/\b(gradient|dots|grid|stripes|transparent)\b/.test(q)) return 'Which look do you want for the background? Say a colour ("make the background blue"), or a style: gradient, dots, grid, stripes, or transparent.';
   if (/\bqr\b|\bbar ?code\b/.test(q)) return 'The studio cannot generate QR codes yet. Make one with any free QR site, save it as an image, then use **Add > Photo** in the studio to place it and resize it.';
   if (/\b(group|ungroup)\b/.test(q)) return 'To work on several items at once, **shift-click** them (or drag a box around them). Then you can move, align, colour or delete them together from the panel that appears.';
   if (/\b(resize|change (the )?(size|canvas)|make it a4|a4|a5|a3)\b/.test(q)) return 'The canvas size is set by the format. For A4 or A5 print, start a **Poster** or **Flyer** (A4 ratio). Say "make a poster" and I will start one, or pick a size under **New design**.';

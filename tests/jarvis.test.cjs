@@ -157,6 +157,10 @@ global.fetch = async () => { throw new Error('offline'); };
     const r2 = LA.localAssistant('change email to a@b.com', c); ok('stress: builder email is not a find-replace', r2.ops.length === 1 && r2.ops[0].op === 'setSection');
     const r3 = LA.localAssistant('move the services up', c); const a3 = LA.applyOps(c, r3.ops); ok('stress: builder move section', a3.applied.length === 1);
     ok('stress: builder footer removal explained', /fixed parts/.test(LA.localAssistant('remove the footer', c).message)); }
+  ok('stress: bare gradient on the studio', (acts('gradient') || [])[0]?.style === 'gradient');
+  ok('stress: solid blue', (acts('solid blue') || []).some((a) => a.do === 'bg'));
+  ok('stress: bare gradient off the studio is not an action', !acts('gradient', '/'));
+  { const r = await E2.processChatQuery('change the background color', 'HUMAN', mem(), { pathname: SP }); ok('stress: asks which background', /Which look/.test(r.reply) && r.suggestions.some((x) => /gradient/i.test(x))); }
   ok('every stop of every path exists', Object.values(TR.TRACKS).every((t) => t.stops.length >= 4));
   console.log(fail ? 'SOMETHING FAILED' : 'jarvis ok'); process.exitCode = fail ? 1 : 0;
 })();

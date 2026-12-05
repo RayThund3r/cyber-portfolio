@@ -333,7 +333,7 @@ async function route(
   }
 
   const tip = jv ? null : studioTip(raw, { pathname: options.pathname });
-  if (tip) return finish(memory, raw, tip, 'knowledge', { topic: 'DESIGN_BRANDING', suggestions: ['Make me a poster', 'What can you do here?'] });
+  if (tip) return finish(memory, raw, tip, 'knowledge', { topic: 'DESIGN_BRANDING', suggestions: /background/i.test(tip) ? ['Make the background blue', 'Use a gradient background', 'Dots background', 'Transparent background'] : ['Make me a poster', 'What can you do here?'] });
 
   // 2a. Two requests in one message ("show branding projects and then book a repair"): only when BOTH
   //     halves are clear site commands, so ordinary sentences containing "and" are never split.
@@ -593,7 +593,7 @@ async function route(
     // card numbers / passwords / API keys / ID numbers masked first because that text leaves the visitor's browser.
     const fileOpts = isLocalLLMReady() ? { budget: 2500 } : { budget: 10_000, redact: true };
     const pgd = guideFor(options.pathname); const scr = options.screen ?? getScreen();
-    const pageContext = pgd ? `${pgd.name} page: ${pgd.summary}${scr && scr.page === pgd.id ? '\n' + scr.facts.join('\n') : ''}`.slice(0, 900) : undefined;
+    const pageContext = pgd ? `${pgd.name} page: ${pgd.summary}${scr && scr.page === pgd.id ? '\n' + scr.facts.join('\n') : ''}${pgd.id === 'studio' || pgd.id === 'builder' || pgd.id === 'games' ? '\nIMPORTANT: you cannot change the design, site or game yourself in this reply. Never say you set, changed, added or applied anything. If the visitor wants a change, tell them the exact short sentence to type, for example "make the background blue" or "add a star".' : ''}`.slice(0, 1100) : undefined;
     const messages = buildMessages({ input: raw, mode, memory, hits, webContext, files, fileOpts, pageContext });
     let partial = '';
     const onToken = (t: string) => {

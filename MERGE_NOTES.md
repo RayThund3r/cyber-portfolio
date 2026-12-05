@@ -545,3 +545,5 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Builder assistant (no AI key needed): set WhatsApp/phone/email/address, move sections up/down/top/bottom, round buttons, explanations for blocks that do not exist (map, booking, shop, blog) and for the fixed top bar/footer. Email/address changes no longer turn into a find-and-replace.
 - Gibberish and one-character messages get a friendly prompt, and "hi there" no longer falls through.
 - Not verified: `next build`, Studio dash/no-selection messages in a real browser.
+- Studio chat follow-ups: "change the background color" asks which look and offers chips; bare "gradient/dots/grid/stripes/solid" and "solid blue" apply. The on-device AI is now told it cannot change the design itself on studio/builder/games pages (it had claimed to set a gradient that never happened).
+- tests/legacy is no longer shipped. If your repo still has hard.test.ts, r8.test.ts and regress.test.ts in tests/legacy, delete them (a zip merge cannot).
