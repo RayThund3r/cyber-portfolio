@@ -163,7 +163,7 @@ export default function VoiceMode({ vc, messages, isThinking, onClose }: { vc: V
               </button>
             </>
           )}
-          <p className="mt-3 text-[10px] leading-snug text-zinc-600">I listen in the language above and answer in English. In Chrome your browser’s speech service processes the audio. Settings stay on this device.</p>
+          <p className="mt-3 text-[11px] leading-snug text-zinc-500">I listen in the language above and answer in English. In Chrome your browser’s speech service processes the audio. Settings stay on this device.</p>
         </div>
       )}
     </div>

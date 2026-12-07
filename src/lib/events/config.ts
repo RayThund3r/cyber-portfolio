@@ -19,8 +19,8 @@ export interface CustomEvent {
   yearly?: boolean;
   href?: string;
 }
-export interface EventsConfig { enabled: boolean; fx: boolean; off: string[]; custom: CustomEvent[] }
-export const DEFAULT_EVENTS_CFG: EventsConfig = { enabled: true, fx: true, off: [], custom: [] };
+export interface EventsConfig { enabled: boolean; fx: boolean; off: string[]; /** ids of built-in days that need approval and have been approved */ approved: string[]; custom: CustomEvent[] }
+export const DEFAULT_EVENTS_CFG: EventsConfig = { enabled: true, fx: true, off: [], approved: [], custom: [] };
 export const MAX_CUSTOM = 40;
 
 const FX: FxName[] = ['confetti', 'snow', 'hearts', 'lanterns', 'stars', 'leaves', 'rain', 'none'];
@@ -32,7 +32,8 @@ const safeHref = (s: unknown): string => { const v = clean(s, 200); return /^\/[
 
 export function sanitizeEventsCfg(raw: unknown): EventsConfig {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const off = Array.isArray(o.off) ? o.off.map((x) => clean(x, 40)).filter(Boolean).slice(0, 80) : [];
+  const off = Array.isArray(o.off) ? o.off.map((x) => clean(x, 40)).filter(Boolean).slice(0, 200) : [];
+  const approved = Array.isArray(o.approved) ? o.approved.map((x) => clean(x, 40)).filter(Boolean).slice(0, 200) : [];
   const custom: CustomEvent[] = [];
   const seen = new Set<string>();
   for (const c of Array.isArray(o.custom) ? o.custom : []) {
@@ -51,7 +52,7 @@ export function sanitizeEventsCfg(raw: unknown): EventsConfig {
     });
     if (custom.length >= MAX_CUSTOM) break;
   }
-  return { enabled: o.enabled !== false, fx: o.fx !== false, off, custom };
+  return { enabled: o.enabled !== false, fx: o.fx !== false, off, approved, custom };
 }
 
 const dayNum = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d);
@@ -77,5 +78,5 @@ export function activeCustom(cfg: EventsConfig, now: Date = new Date()): WorldEv
 /** Everything the site should react to right now, most important first (owner custom events win). */
 export function eventsNow(cfg: EventsConfig = DEFAULT_EVENTS_CFG, now: Date = new Date()): WorldEvent[] {
   if (!cfg.enabled) return [];
-  return [...activeCustom(cfg, now), ...activeEvents(now, cfg.off)];
+  return [...activeCustom(cfg, now), ...activeEvents(now, cfg.off, cfg.approved)];
 }

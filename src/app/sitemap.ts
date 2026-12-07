@@ -7,7 +7,7 @@ import { allGuides } from '@/lib/builtinGuides';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const settings = await getSiteSettings().catch(() => null) ?? { features: { marketplace: false } };
-  const pages = ['', '/portfolio', '/art', '/art/studio', '/services', '/remote', '/builder', '/contact', '/guides', ...(settings.features.marketplace ? ['/software'] : []), '/track', '/privacy'].map((p) => ({
+  const pages = ['', '/portfolio', '/art', '/art/studio', '/services', '/remote', '/builder', '/contact', '/guides', '/games', ...(settings.features.marketplace ? ['/software'] : []), '/privacy'].map((p) => ({
     url: `${SITE.url}${p}`, lastModified: now, changeFrequency: 'monthly' as const, priority: p === '' ? 1 : 0.7,
   }));
   const projects = (await getProjects()).map((p) => ({

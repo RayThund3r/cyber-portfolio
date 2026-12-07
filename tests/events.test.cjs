@@ -1,0 +1,23 @@
+// World calendar: US + Uganda days resolve to the right dates; days that need approval stay hidden until approved.
+const H = require('./server-setup.cjs');
+let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' ' + x : '')); if (!c) fail++; };
+const C = H.req('lib/events/calendar'), CF = H.req('lib/events/config');
+const on = (y, m, d, cfg) => CF.eventsNow(cfg || CF.DEFAULT_EVENTS_CFG, new Date(y, m - 1, d, 12)).map((e) => e.id);
+ok('thanksgiving 2026 is 26 Nov', on(2026, 11, 26).includes('us-thanksgiving'));
+ok('thanksgiving not on 19 Nov', !on(2026, 11, 19).includes('us-thanksgiving'));
+ok('memorial day 2026 is 25 May (last Monday)', on(2026, 5, 25).includes('us-memorial'));
+ok('MLK day 2027 is 18 Jan', on(2027, 1, 18).includes('us-mlk'));
+ok('mothers day 2026 is 10 May', on(2026, 5, 10).includes('ug-mothers'));
+ok('independence day US shows by default', on(2026, 7, 4).includes('us-july4'));
+ok('easter monday 2026 is 6 Apr', on(2026, 4, 6).includes('easter-monday'));
+ok('black friday hidden until approved', !on(2026, 11, 27).includes('us-blackfriday'));
+ok('black friday shows after approval', on(2026, 11, 27, { ...CF.DEFAULT_EVENTS_CFG, approved: ['us-blackfriday'] }).includes('us-blackfriday'));
+ok('approved but switched off stays hidden', !on(2026, 11, 27, { ...CF.DEFAULT_EVENTS_CFG, approved: ['us-blackfriday'], off: ['us-blackfriday'] }).includes('us-blackfriday'));
+ok('9/11 needs approval', !on(2026, 9, 11).includes('us-patriot'));
+ok('upcoming hides unapproved', !C.upcomingEvents(new Date(2026, 8, 1), 80).some((e) => e.review));
+ok('sanitize keeps approved list', CF.sanitizeEventsCfg({ approved: ['a', '<b>'] }).approved.length === 2);
+ok('sanitize defaults approved to empty', CF.sanitizeEventsCfg({}).approved.length === 0);
+ok('every event id is unique', new Set(C.EVENTS.map((e) => e.id)).size === C.EVENTS.length);
+ok('solemn events never carry effects', C.EVENTS.filter((e) => e.tone === 'solemn').every((e) => e.fx === 'none'));
+ok('many events now', C.EVENTS.length >= 70, String(C.EVENTS.length));
+console.log(fail ? 'events FAILED' : 'events ok'); process.exit(fail ? 1 : 0);

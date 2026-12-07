@@ -10,9 +10,17 @@ import { openChat } from '@/lib/chatBus';
 import { hasWhatsApp, whatsappLink } from '@/utils/chatEngine/siteConfig';
 import { BRING_LIST, REPAIR_FACTS, REPAIR_NOTES, REPAIR_STEPS, REPAIR_TYPES } from '@/data/repairShowcaseData';
 import Icon from '@/components/ui/Icon';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
+import { publicPlace } from '@/lib/siteSettings';
+import { SITE } from '@/utils/chatEngine/siteConfig';
 
 export default function RepairShowcase() {
   const wa = hasWhatsApp() ? whatsappLink('Hi, I need a repair. ') : '';
+  // the place (and opening hours) come from Admin > Settings, so changing them there changes this page too
+  const { business, features } = useSiteSettings();
+  const place = publicPlace(business.address, features.exactAddress) || SITE.location.replace(/, Uganda$/, '');
+  const facts = REPAIR_FACTS.map((f) => (f.label === 'Location' ? { ...f, value: place } : f));
+  if (business.hours) facts.splice(Math.max(0, facts.length - 1), 0, { label: 'Opening hours', value: business.hours });
 
   return (
     <section aria-labelledby="repair-lab-title" data-reveal className="mt-14 sm:mt-20">
@@ -27,8 +35,8 @@ export default function RepairShowcase() {
       </div>
 
       {/* Quick facts */}
-      <dl className="mb-8 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        {REPAIR_FACTS.map((f) => (
+      <dl className={`mb-8 grid grid-cols-2 gap-2 sm:gap-3 ${facts.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+        {facts.map((f) => (
           <div key={f.label} className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-3.5 py-3">
             <dt className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{f.label}</dt>
             <dd className="mt-1 text-sm font-semibold text-zinc-100">{f.value}</dd>

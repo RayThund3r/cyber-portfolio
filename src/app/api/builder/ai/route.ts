@@ -31,6 +31,9 @@ let bigInFlight = 0; // large request bodies being read right now on this server
 const bad = (error: string, status = 400, extra: Record<string, unknown> = {}) => NextResponse.json({ error, ...extra }, { status });
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** Provider error text is shown to the visitor: remove anything that looks like a key, token or address first. */
+const safeMsg = (m: unknown) => String(m).replace(/https?:\/\/\S+/g, '[link]').replace(/[A-Za-z0-9_\-]{24,}/g, '[hidden]').slice(0, 160);
+
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return bad('Request blocked.', 403);
   const ip = clientIp(req);
@@ -124,7 +127,7 @@ export async function POST(req: Request) {
     } catch (e: any) {
       await update<any>(`projects/${p.id}`, null, (d) => { if (d?.ai?.day === day && d.ai.n > 0) d.ai.n--; }).catch(() => {});
       if (e?.name === 'AbortError') return bad('The translation timed out. Try again.', 504);
-      return bad(e?.message ? String(e.message).slice(0, 160) : 'Translation failed.', 502);
+      return bad(e?.message ? safeMsg(e.message) : 'Translation failed.', 502);
     } finally { clearTimeout(timer); }
   }
 
@@ -167,6 +170,6 @@ export async function POST(req: Request) {
     if (e?.status === 401 || e?.status === 403) { await reportServerError('ai:auth', e); return bad('The AI connection is not authorised. The site owner needs to check the AI key.', 502); }
     if (e?.status === 429) return bad('The AI service is busy right now. Please try again in a minute.', 503);
     await reportServerError('ai:call', e);
-    return bad(e?.message ? `The AI had a problem: ${String(e.message).slice(0, 160)}` : 'The AI had a problem. Please try again.', 502);
+    return bad(e?.message ? `The AI had a problem: ${safeMsg(e.message)}` : 'The AI had a problem. Please try again.', 502);
   } finally { clearTimeout(timer); }
 }

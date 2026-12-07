@@ -51,9 +51,9 @@ export function AdminProviders({ children }: { children: ReactNode }) {
 /* ------------------------------ building blocks ------------------------------ */
 export function Card({ title, icon, right, children, className = '', pad = true }: { title?: string; icon?: IconName; right?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={`adm-rise rounded-2xl border border-zinc-800/80 bg-zinc-900/50 shadow-sm shadow-black/20 ${className}`}>
+    <section className={`adm-rise min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 shadow-sm shadow-black/20 ${className}`}>
       {(title || right) && (
-        <header className="flex items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-2.5">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-zinc-800/80 px-4 py-2.5">
           <h2 className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-300">{icon && <Icon name={icon} size={14} className="text-accent" />}{title}</h2>
           {right}
         </header>
@@ -125,7 +125,7 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
 
 export const inputCls = 'min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 font-mono text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-accent';
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
-  return <label className="block"><span className="mb-1 block text-xs font-medium text-zinc-400">{label}</span>{children}{hint && <span className="mt-1 block text-[11px] text-zinc-600">{hint}</span>}</label>;
+  return <label className="block min-w-0"><span className="mb-1 block text-xs font-medium text-zinc-400">{label}</span>{children}{hint && <span className="mt-1 block text-[11px] text-zinc-600">{hint}</span>}</label>;
 }
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: Array<{ id: T; label: string; badge?: number }> }) {

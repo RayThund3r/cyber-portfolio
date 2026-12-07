@@ -57,12 +57,12 @@ export function NodeFooter() {
   const { business, features } = useSiteSettings();
   const base = publicPlace(business.address, features.exactAddress) || SITE.location;
   if (features.visitorLocation === false) return (
-    <div className="mt-1 flex items-center justify-center gap-x-2 text-[10px] text-zinc-600 sm:justify-start"><Icon name="pin" size={11} className="text-accent/70" /><span>BASE: {base}</span></div>
+    <div className="mt-1 flex items-center justify-center gap-x-2 text-[11px] text-zinc-500 sm:justify-start"><Icon name="pin" size={11} className="text-accent/70" /><span>BASE: {base}</span></div>
   );
   const where = v.coords || v.approx;
   return (
     <div>
-      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px] text-zinc-600 sm:justify-start">
+      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] text-zinc-500 sm:justify-start">
         <Icon name="pin" size={11} className="text-accent/70" />
         <span title="Taken from your browser's time zone. It is not sent anywhere.">NODE: {where || base}{v.time ? ` · ${v.time}` : ''}</span>
         {v.canGps && !v.coords && (
@@ -71,7 +71,7 @@ export function NodeFooter() {
           </button>
         )}
       </div>
-      {where && <div className="mt-0.5 text-[10px] text-zinc-700">WORKSHOP: {base}</div>}
+      {where && <div className="mt-0.5 text-[11px] text-zinc-500">WORKSHOP: {base}</div>}
     </div>
   );
 }

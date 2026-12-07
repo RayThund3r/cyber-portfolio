@@ -9,7 +9,7 @@ import { normalize } from './text';
 
 export interface TalkAnswer { human: string; expert: string; fx?: FxName; suggestions?: string[] }
 
-const WORDS = /\b(independence|christmas|xmas|new year|easter|eid|ramadan|diwali|valentine|halloween|women'?s day|africa day|labou?r day|heroes day|martyrs|mandela|programmers? day|earth day|youth day|lunar new year|pi day|good friday|boxing day|mental health day|peace day)\b/;
+const WORDS = /\b(independence|thanksgiving|juneteenth|fourth of july|memorial day|veterans day|mother'?s day|father'?s day|maulid|christmas|xmas|new year|easter|eid|ramadan|diwali|valentine|halloween|women'?s day|africa day|labou?r day|heroes day|martyrs|mandela|programmers? day|earth day|youth day|lunar new year|pi day|good friday|boxing day|mental health day|peace day)\b/;
 const WISH = /^(?:a |wishing you a )?(?:very |blessed |joyous )?(?:happy|merry|blessed|joyful|have a (?:great|lovely|blessed|happy))\b|\b(?:eid|ramadan) (?:mubarak|kareem)\b|^season'?s greetings\b/;
 
 const day = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -28,7 +28,7 @@ export function tryWorldTalk(raw: string, cfg: EventsConfig = DEFAULT_EVENTS_CFG
 
   if (/^(?:is it |is today |is there )?(?:a |any )?(?:holiday|holidays|event|events|special day|celebration)(?: today| now)?\??$|^(?:what'?s|whats) (?:special |happening |on )?today\??$|^what(?:'?s| is) (?:the )?(?:occasion|event|holiday)(?: today)?\??$|^any (?:holiday|holidays|events?|celebrations?) (?:today|now|on)\??$/.test(q) || /^(?:is it|is today) (?:a )?(?:public )?holiday\??$/.test(q)) {
     if (!today.length) {
-      const nx = upcomingEvents(now, 1, cfg.off)[0];
+      const nx = upcomingEvents(now, 1, cfg.off, cfg.approved)[0];
       const tail = nx ? ` Next up: **${nx.name}** on ${day(nx.start)}.` : '';
       return { human: `Nothing special on the calendar today, just a good day to build things.${tail}`, expert: `CAL // No event today.${nx ? ` Next: ${nx.name} (${nx.start}).` : ''}`, suggestions: ['What is coming up?'] };
     }
@@ -37,7 +37,7 @@ export function tryWorldTalk(raw: string, cfg: EventsConfig = DEFAULT_EVENTS_CFG
   }
 
   if (/^(?:what'?s|whats|what is) (?:coming up|next|the next (?:holiday|event))\??$|^(?:upcoming|next) (?:holidays?|events?)\??$|^(?:what )?(?:holidays|events) (?:are )?(?:coming|next|upcoming)\??$/.test(q)) {
-    const list = upcomingEvents(now, 5, cfg.off);
+    const list = upcomingEvents(now, 5, cfg.off, cfg.approved);
     if (!list.length) return { human: 'Nothing on the calendar right now.', expert: 'CAL // Empty.' };
     const lines = list.map((e) => `- **${e.name}** (${day(e.start)})${e.approx ? ', date may vary' : ''}`).join('\n');
     return { human: `Coming up:\n${lines}\n\nThe site marks these with a little ribbon and a surprise or two.`, expert: `CAL // upcoming\n${lines}`, suggestions: ['Any holiday today?'] };

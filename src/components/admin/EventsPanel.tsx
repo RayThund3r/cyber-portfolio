@@ -12,7 +12,7 @@ import { ask } from '@/lib/dialog';
 const FX_OPTS: FxName[] = ['none', 'confetti', 'snow', 'hearts', 'lanterns', 'stars', 'leaves', 'rain'];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const blank = (): CustomEvent => ({ id: '', name: '', ribbon: '', say: '', tone: 'celebrate', fx: 'confetti', from: today(), to: today() });
-const SCOPES: Record<string, string> = { uganda: 'Uganda', africa: 'Africa', world: 'World', faith: 'Faith', seasonal: 'Seasonal', tech: 'Tech & fun' };
+const SCOPES: Record<string, string> = { uganda: 'Uganda', africa: 'Africa', world: 'World', faith: 'Faith', seasonal: 'Seasonal', tech: 'Tech & fun', us: 'United States' };
 
 export default function EventsPanel() {
   const toast = useToast();
@@ -35,7 +35,7 @@ export default function EventsPanel() {
   const sim = useMemo(() => { const d = new Date(simDate + 'T12:00:00'); return Number.isNaN(d.getTime()) ? new Date() : d; }, [simDate]);
   const current = cfg || DEFAULT_EVENTS_CFG;
   const onThatDay = useMemo(() => eventsNow(current, sim), [current, sim]);
-  const coming = useMemo(() => upcomingEvents(sim, 6, current.off), [current.off, sim]);
+  const coming = useMemo(() => upcomingEvents(sim, 6, current.off, current.approved), [current.off, current.approved, sim]);
   const grouped = useMemo(() => { const g: Record<string, typeof EVENTS> = {}; for (const e of EVENTS) (g[e.scope] ||= []).push(e); return g; }, []);
 
   const valid = form.name.trim().length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(form.from) && /^\d{4}-\d{2}-\d{2}$/.test(form.to || form.from);
@@ -45,6 +45,8 @@ export default function EventsPanel() {
     const custom = editing ? cfg.custom.map((c) => (c.id === form.id ? item : c)) : [...cfg.custom, item];
     if (await persist({ ...cfg, custom }, editing ? 'Event updated' : 'Event added. It is live now.')) { setForm(blank()); setEditing(false); }
   }
+  const pending = useMemo(() => EVENTS.filter((e) => e.review && !(cfg?.approved || []).includes(e.id)), [cfg]);
+  const setApproved = (ids: string[], yes: boolean) => { if (!cfg) return; const set = new Set(cfg.approved || []); for (const id of ids) { if (yes) set.add(id); else set.delete(id); } void persist({ ...cfg, approved: [...set] }, yes ? (ids.length > 1 ? 'All approved' : 'Approved. It is live on its day.') : 'Hidden again'); };
   const toggleOff = (id: string, on: boolean) => { if (!cfg) return; const off = on ? cfg.off.filter((x) => x !== id) : [...cfg.off, id]; void persist({ ...cfg, off }, on ? 'Enabled' : 'Hidden'); };
 
   if (res.error && !cfg) return <ErrorBox text={res.error} retry={res.reload} />;
@@ -113,6 +115,23 @@ export default function EventsPanel() {
           <p className="mt-2 text-[11px] text-zinc-600">~ moon-based dates can differ by a day.</p>
         </Card>
 
+        <Card title={`Waiting for your approval (${pending.length})`} icon="bell">
+          <p className="mb-2 text-xs text-zinc-500">These days are added for you but stay hidden until you approve them. Approve only the ones you want the site to mark.</p>
+          {pending.length === 0 ? <p className="text-sm text-zinc-500">Everything has been reviewed.</p> : (
+            <>
+              <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
+                {pending.map((e) => (
+                  <li key={e.id} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-zinc-900/60">
+                    <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">{e.name}<span className="ml-1.5 text-[11px] text-zinc-600">{SCOPES[e.scope] || e.scope}</span></span>
+                    <AButton small icon="check" disabled={busy} onClick={() => setApproved([e.id], true)}>Approve</AButton>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2"><AButton small disabled={busy} onClick={() => setApproved(pending.map((e) => e.id), true)}>Approve all</AButton></div>
+            </>
+          )}
+        </Card>
+
         <Card title="Built-in days" icon="compass">
           <p className="mb-2 text-xs text-zinc-500">Switch off any you do not want the site to mark. Tap the eye to see how it looks on the live site.</p>
           <div className="space-y-3">
@@ -121,11 +140,12 @@ export default function EventsPanel() {
                 <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-accent">{SCOPES[scope] || scope}</p>
                 <ul className="space-y-1">
                   {list.map((e) => {
-                    const on = !cfg.off.includes(e.id);
+                    const awaiting = !!e.review && !(cfg.approved || []).includes(e.id);
+                    const on = !awaiting && !cfg.off.includes(e.id);
                     return (
                       <li key={e.id} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-zinc-900/60">
-                        <input type="checkbox" aria-label={`Show ${e.name}`} checked={on} disabled={busy} onChange={(ev) => toggleOff(e.id, ev.target.checked)} className="h-4 w-4 cursor-pointer accent-cyan-400" />
-                        <span className={`min-w-0 flex-1 truncate text-sm ${on ? 'text-zinc-200' : 'text-zinc-600 line-through'}`}>{e.name}</span>
+                        <input type="checkbox" aria-label={`Show ${e.name}`} checked={on} disabled={busy} onChange={(ev) => (e.review ? setApproved([e.id], ev.target.checked) : toggleOff(e.id, ev.target.checked))} className="h-4 w-4 cursor-pointer accent-cyan-400" />
+                        <span className={`min-w-0 flex-1 truncate text-sm ${on ? 'text-zinc-200' : 'text-zinc-600 line-through'}`}>{e.name}{awaiting && <span className="ml-1.5 text-[10px] text-amber-400">needs approval</span>}</span>
                         <a href={`/?event=${e.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Preview ${e.name} on the live site`} className="rounded p-1 text-zinc-500 hover:text-accent"><Icon name="eye" size={14} /></a>
                       </li>
                     );

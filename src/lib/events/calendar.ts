@@ -4,7 +4,7 @@
 import type { IconName } from '@/components/ui/Icon';
 
 export type FxName = 'confetti' | 'snow' | 'hearts' | 'lanterns' | 'stars' | 'leaves' | 'rain' | 'matrix' | 'barrel' | 'none';
-export type Scope = 'uganda' | 'africa' | 'world' | 'faith' | 'seasonal' | 'tech' | 'custom';
+export type Scope = 'uganda' | 'africa' | 'world' | 'faith' | 'seasonal' | 'tech' | 'us' | 'custom';
 export type Tone = 'celebrate' | 'solemn' | 'awareness';
 
 export interface WorldEvent {
@@ -24,9 +24,11 @@ export interface WorldEvent {
   href?: string;
   /** For moon-based dates the table is approximate. */
   approx?: boolean;
+  /** Needs the owner's approval in Admin → Events before the public site shows it. */
+  review?: boolean;
 }
 
-interface Rule { id: string; m?: number; d?: number; /** days the window lasts, starting at (m,d) minus `lead` */ span?: number; lead?: number; easter?: number; table?: Record<number, string>; nth?: { m: number; dow: number; n: number }; programmer?: boolean }
+interface Rule { id: string; m?: number; d?: number; /** days the window lasts, starting at (m,d) minus `lead` */ span?: number; lead?: number; easter?: number; table?: Record<number, string>; nth?: { m: number; dow: number; n: number; plus?: number }; programmer?: boolean }
 interface Def extends WorldEvent { rule: Rule }
 
 const D = (id: string, name: string, scope: Scope, tone: Tone, icon: IconName, fx: FxName, weight: number, ribbon: string, say: string, rule: Omit<Rule, 'id'>, extra: Partial<WorldEvent> = {}): Def =>
@@ -62,6 +64,61 @@ export const EVENTS: Def[] = [
   D('halloween', 'Halloween', 'seasonal', 'celebrate', 'terminal', 'matrix', 50, 'Spooky season. Beware of unplugged chargers.', 'Happy Halloween! The scariest thing in tech: "it worked yesterday".', { m: 10, d: 28, span: 4 }),
   D('christmas', 'Christmas', 'seasonal', 'celebrate', 'gift', 'snow', 92, 'Merry Christmas! Wishing you peace, joy and good food.', 'Merry Christmas! Wishing you peace, joy and a lot of good food.', { m: 12, d: 20, span: 7 }),
   D('boxing', 'Boxing Day', 'seasonal', 'celebrate', 'gift', 'none', 50, 'Boxing Day. Enjoy the rest, we are back soon.', 'Happy Boxing Day! Rest up.', { m: 12, d: 26 }),
+  // ---- More Uganda (public holidays show by default; the rest wait for approval) ----
+  D('easter-monday', 'Easter Monday', 'uganda', 'celebrate', 'gift', 'none', 60, 'Easter Monday, a public holiday in Uganda. Enjoy the long weekend.', 'It is Easter Monday, a public holiday in Uganda. Replies may be slower today.', { easter: 1 }),
+  D('ug-mothers', "Mother's Day", 'world', 'celebrate', 'heart', 'hearts', 55, "Happy Mother's Day to every mother, and to everyone who mothers.", "Happy Mother's Day! Call your mum if you can.", { nth: { m: 5, dow: 0, n: 2 } }),
+  D('ug-fathers', "Father's Day", 'world', 'celebrate', 'heart', 'none', 50, "Happy Father's Day to the dads and father figures.", "Happy Father's Day!", { nth: { m: 6, dow: 0, n: 3 } }),
+  D('world-refugee', 'World Refugee Day', 'world', 'awareness', 'heart', 'none', 45, 'World Refugee Day (20 June). Uganda hosts more refugees than almost any country in Africa.', 'It is World Refugee Day. Uganda is one of the largest refugee-hosting countries in Africa.', { m: 6, d: 20 }),
+  D('world-aids', 'World AIDS Day', 'world', 'awareness', 'heart', 'none', 45, 'World AIDS Day (1 December). Know your status, support each other.', 'It is World AIDS Day. Know your status and support each other.', { m: 12, d: 1 }),
+  D('human-rights', 'Human Rights Day', 'world', 'awareness', 'compass', 'none', 35, 'Human Rights Day (10 December).', 'It is Human Rights Day.', { m: 12, d: 10 }, { review: true }),
+  D('islamic-new-year', 'Islamic New Year', 'faith', 'awareness', 'star', 'none', 55, 'Happy Islamic New Year. A blessed start to the year.', 'Happy Islamic New Year! Wishing you a blessed year.', { table: { 2026: '06-16', 2027: '06-06', 2028: '05-26', 2029: '05-15', 2030: '05-05' } }, { approx: true, review: true }),
+  D('mawlid', 'Maulid (Mawlid an-Nabi)', 'faith', 'awareness', 'star', 'none', 55, 'Maulid. Wishing our Muslim friends a blessed day.', 'Wishing you a blessed Maulid.', { table: { 2026: '08-25', 2027: '08-14', 2028: '08-03', 2029: '07-23', 2030: '07-12' } }, { approx: true, review: true }),
+  D('ug-tarehe-sita', 'Tarehe Sita', 'uganda', 'awareness', 'flag', 'none', 30, 'Tarehe Sita (6 February), remembered by many Ugandans.', 'Today is Tarehe Sita (6 February).', { m: 2, d: 6 }, { review: true }),
+  D('ug-teachers', "World Teachers' Day", 'world', 'celebrate', 'spark', 'stars', 40, "World Teachers' Day (5 October). Thank a teacher today.", "Happy World Teachers' Day! Thank a teacher.", { m: 10, d: 5 }, { review: true }),
+  D('girl-child', 'International Day of the Girl', 'world', 'celebrate', 'spark', 'stars', 35, 'International Day of the Girl (11 October).', 'It is the International Day of the Girl.', { m: 10, d: 11 }, { review: true }),
+  D('un-day', 'United Nations Day', 'world', 'awareness', 'compass', 'none', 25, 'United Nations Day (24 October).', 'It is United Nations Day.', { m: 10, d: 24 }, { review: true }),
+  D('world-literacy', 'International Literacy Day', 'world', 'awareness', 'spark', 'none', 25, 'International Literacy Day (8 September).', 'It is International Literacy Day.', { m: 9, d: 8 }, { review: true }),
+  D('world-tourism', 'World Tourism Day', 'world', 'awareness', 'compass', 'none', 30, 'World Tourism Day (27 September). Uganda, the Pearl of Africa.', 'It is World Tourism Day. Uganda is the Pearl of Africa.', { m: 9, d: 27 }, { review: true }),
+  D('world-population', 'World Population Day', 'world', 'awareness', 'compass', 'none', 20, 'World Population Day (11 July).', 'It is World Population Day.', { m: 7, d: 11 }, { review: true }),
+  D('friendship', 'Friendship Day', 'world', 'celebrate', 'heart', 'hearts', 25, 'Friendship Day (30 July). Message a friend.', 'Happy Friendship Day! Message a friend.', { m: 7, d: 30 }, { review: true }),
+  D('humanitarian', 'World Humanitarian Day', 'world', 'awareness', 'heart', 'none', 25, 'World Humanitarian Day (19 August).', 'It is World Humanitarian Day.', { m: 8, d: 19 }, { review: true }),
+  D('disability-day', 'Day of Persons with Disabilities', 'world', 'awareness', 'heart', 'none', 30, 'International Day of Persons with Disabilities (3 December).', 'It is the International Day of Persons with Disabilities.', { m: 12, d: 3 }, { review: true }),
+  D('volunteer-day', 'International Volunteer Day', 'world', 'awareness', 'heart', 'none', 20, 'International Volunteer Day (5 December).', 'It is International Volunteer Day.', { m: 12, d: 5 }, { review: true }),
+  D('press-freedom', 'World Press Freedom Day', 'world', 'awareness', 'compass', 'none', 25, 'World Press Freedom Day (3 May).', 'It is World Press Freedom Day.', { m: 5, d: 3 }, { review: true }),
+  D('book-day', 'World Book Day', 'world', 'celebrate', 'spark', 'none', 25, 'World Book Day (23 April). Read something good.', 'Happy World Book Day! Read something good.', { m: 4, d: 23 }, { review: true }),
+  D('radio-day', 'World Radio Day', 'world', 'awareness', 'wifi', 'none', 20, 'World Radio Day (13 February).', 'It is World Radio Day.', { m: 2, d: 13 }, { review: true }),
+  D('st-patrick', "St Patrick's Day", 'seasonal', 'celebrate', 'spark', 'confetti', 30, "Happy St Patrick's Day.", "Happy St Patrick's Day!", { m: 3, d: 17 }, { review: true }),
+  D('april-fools', "April Fools' Day", 'seasonal', 'celebrate', 'spark', 'none', 25, "April Fools' Day. Trust nothing on the internet today, including this banner.", "Happy April Fools' Day! Nothing I say today is a joke. Probably.", { m: 4, d: 1 }, { review: true }),
+  D('kwanzaa', 'Kwanzaa', 'seasonal', 'celebrate', 'star', 'none', 35, 'Happy Kwanzaa (26 December to 1 January).', 'Happy Kwanzaa!', { m: 12, d: 26, span: 7 }, { review: true }),
+  // ---- Tech days (useful for a repair and design shop) ----
+  D('privacy-day', 'Data Privacy Day', 'tech', 'awareness', 'wifi', 'none', 30, 'Data Privacy Day (28 January). Update your passwords and phone.', 'It is Data Privacy Day. A good day to update your passwords and your phone.', { m: 1, d: 28 }),
+  D('safer-internet', 'Safer Internet Day', 'tech', 'awareness', 'wifi', 'none', 30, 'Safer Internet Day. Think before you click.', 'It is Safer Internet Day. Think before you click.', { nth: { m: 2, dow: 2, n: 2 } }),
+  D('backup-day', 'World Backup Day', 'tech', 'awareness', 'cpu', 'none', 35, 'World Backup Day (31 March). Back up your phone today.', 'It is World Backup Day! Back up your phone and laptop today. I can help you plan it.', { m: 3, d: 31 }),
+  D('password-day', 'World Password Day', 'tech', 'awareness', 'code', 'none', 30, 'World Password Day. Change that one you reuse everywhere.', 'It is World Password Day. Change the one you reuse everywhere.', { nth: { m: 5, dow: 4, n: 1 } }),
+  D('telecom-day', 'World Telecommunication Day', 'tech', 'awareness', 'wifi', 'none', 20, 'World Telecommunication and Information Society Day (17 May).', 'It is World Telecommunication Day.', { m: 5, d: 17 }, { review: true }),
+  D('ewaste-day', 'International E-Waste Day', 'tech', 'awareness', 'cpu', 'leaves', 40, 'International E-Waste Day (14 October). Repair it, do not bin it.', 'It is International E-Waste Day. Repairing a device keeps it out of the bin.', { m: 10, d: 14 }),
+  D('repair-day', 'Right to Repair Day', 'tech', 'awareness', 'wrench', 'none', 40, 'Right to Repair Day. Your device, your right to fix it.', 'It is Right to Repair Day. Your device, your right to fix it.', { nth: { m: 10, dow: 6, n: 3 } }),
+  D('ada-day', 'Ada Lovelace Day', 'tech', 'celebrate', 'code', 'none', 25, 'Ada Lovelace Day. Celebrating women in tech.', 'It is Ada Lovelace Day, celebrating women in science and tech.', { nth: { m: 10, dow: 2, n: 2 } }, { review: true }),
+  D('towel-day', 'Towel Day', 'tech', 'celebrate', 'spark', 'none', 15, 'Towel Day (25 May). Do not panic.', 'Happy Towel Day! Do not panic.', { m: 5, d: 25 }, { review: true }),
+  // ---- United States ----
+  D('us-mlk', 'Martin Luther King Jr. Day', 'us', 'solemn', 'heart', 'none', 60, 'Martin Luther King Jr. Day (US). A day on, not a day off.', 'It is Martin Luther King Jr. Day in the US.', { nth: { m: 1, dow: 1, n: 3 } }),
+  D('us-presidents', "Presidents' Day", 'us', 'awareness', 'flag', 'none', 40, "Presidents' Day (US public holiday). US orders may ship a day later.", "It is Presidents' Day in the US.", { nth: { m: 2, dow: 1, n: 3 } }),
+  D('us-memorial', 'Memorial Day', 'us', 'solemn', 'flag', 'none', 60, 'Memorial Day (US). Remembering those who died in service.', 'It is Memorial Day in the US, a day of remembrance.', { nth: { m: 5, dow: 1, n: -1 } }),
+  D('us-juneteenth', 'Juneteenth', 'us', 'celebrate', 'star', 'none', 55, 'Juneteenth (19 June, US). Celebrating freedom and emancipation.', 'Happy Juneteenth!', { m: 6, d: 19 }),
+  D('us-july4', 'Fourth of July', 'us', 'celebrate', 'flag', 'confetti', 80, 'Happy Fourth of July to our US friends.', 'Happy Fourth of July to our friends in the US!', { m: 7, d: 4 }),
+  D('us-labor', 'Labor Day (US)', 'us', 'celebrate', 'wrench', 'none', 55, 'Labor Day (US). Rest well, workers.', 'Happy Labor Day to our US friends!', { nth: { m: 9, dow: 1, n: 1 } }),
+  D('us-veterans', 'Veterans Day', 'us', 'solemn', 'flag', 'none', 55, 'Veterans Day (11 November, US). Thank you to those who served.', 'It is Veterans Day in the US. Thank you to those who served.', { m: 11, d: 11 }),
+  D('us-thanksgiving', 'Thanksgiving', 'us', 'celebrate', 'gift', 'leaves', 80, 'Happy Thanksgiving to our US friends.', 'Happy Thanksgiving to our friends in the US!', { nth: { m: 11, dow: 4, n: 4 } }),
+  D('us-blackfriday', 'Black Friday', 'us', 'celebrate', 'gift', 'none', 50, 'Black Friday. Fix the old one before you buy a new one.', 'It is Black Friday. Before buying a new phone, ask me if the old one can be fixed.', { nth: { m: 11, dow: 4, n: 4, plus: 1 } }, { review: true }),
+  D('us-cybermonday', 'Cyber Monday', 'us', 'celebrate', 'cpu', 'none', 40, 'Cyber Monday.', 'It is Cyber Monday.', { nth: { m: 11, dow: 4, n: 4, plus: 4 } }, { review: true }),
+  D('us-givingtuesday', 'Giving Tuesday', 'us', 'awareness', 'heart', 'none', 35, 'Giving Tuesday. Give something, big or small.', 'It is Giving Tuesday.', { nth: { m: 11, dow: 4, n: 4, plus: 5 } }, { review: true }),
+  D('us-superbowl', 'Super Bowl Sunday', 'us', 'celebrate', 'star', 'none', 30, 'Super Bowl Sunday (US).', 'It is Super Bowl Sunday in the US.', { nth: { m: 2, dow: 0, n: 2 } }, { review: true, approx: true }),
+  D('us-groundhog', 'Groundhog Day', 'us', 'celebrate', 'spark', 'none', 15, 'Groundhog Day (2 February).', 'It is Groundhog Day.', { m: 2, d: 2 }, { review: true }),
+  D('us-cinco', 'Cinco de Mayo', 'us', 'celebrate', 'spark', 'confetti', 25, 'Cinco de Mayo (5 May).', 'Happy Cinco de Mayo!', { m: 5, d: 5 }, { review: true }),
+  D('us-flag', 'Flag Day (US)', 'us', 'awareness', 'flag', 'none', 20, 'Flag Day (14 June, US).', 'It is Flag Day in the US.', { m: 6, d: 14 }, { review: true }),
+  D('us-patriot', 'Patriot Day', 'us', 'solemn', 'bell', 'none', 50, 'Patriot Day (11 September). Remembering 9/11.', 'Today the US remembers September 11.', { m: 9, d: 11 }, { review: true }),
+  D('us-pearl', 'Pearl Harbor Remembrance Day', 'us', 'solemn', 'bell', 'none', 35, 'Pearl Harbor Remembrance Day (7 December).', 'Today the US remembers Pearl Harbor.', { m: 12, d: 7 }, { review: true }),
+  D('us-taxday', 'Tax Day (US)', 'us', 'awareness', 'bell', 'none', 20, 'Tax Day (15 April, US).', 'It is Tax Day in the US.', { m: 4, d: 15 }, { review: true }),
   // ---- Tech & fun ----------------------------------------------------------
   D('pi-day', 'Pi Day', 'tech', 'celebrate', 'cpu', 'none', 30, 'Happy Pi Day (3.14159...). Slice responsibly.', 'Happy Pi Day! 3.14159265358979... I could go on, but you would stop reading.', { m: 3, d: 14 }),
   D('may-4', 'Star Wars Day', 'tech', 'celebrate', 'spark', 'stars', 30, 'May the 4th be with you.', 'May the 4th be with you!', { m: 5, d: 4 }),
@@ -85,6 +142,13 @@ export function easterDate(y: number): { m: number; d: number } {
 function startOf(r: Rule, y: number): number | null {
   if (r.easter !== undefined) { const e = easterDate(y); return utc(y, e.m, e.d) + r.easter * 864e5; }
   if (r.table) { const s = r.table[y]; if (!s) return null; const [m, d] = s.split('-').map(Number); return utc(y, m, d); }
+  if (r.nth) {
+    const { m, dow, n, plus = 0 } = r.nth;
+    let day: number;
+    if (n > 0) { const first = new Date(utc(y, m, 1)).getUTCDay(); day = 1 + ((dow - first + 7) % 7) + (n - 1) * 7; }
+    else { const ld = new Date(utc(y, m + 1, 0)).getUTCDate(); const lastDow = new Date(utc(y, m, ld)).getUTCDay(); day = ld - ((lastDow - dow + 7) % 7); }
+    return utc(y, m, day) + plus * 864e5;
+  }
   if (r.programmer) return utc(y, 1, 1) + 255 * 864e5; // day 256 of the year (13 Sep, or 12 Sep in a leap year)
   if (r.m && r.d) return utc(y, r.m, r.d) - (r.lead || 0) * 864e5;
   return null;
@@ -94,11 +158,11 @@ export interface Occurrence extends WorldEvent { start: string; end: string }
 const strip = ({ rule: _r, ...e }: Def): WorldEvent => e;
 
 /** Events whose window covers `now` (local calendar date of the visitor). Sorted most important first. */
-export function activeEvents(now: Date = new Date(), off: string[] = []): WorldEvent[] {
+export function activeEvents(now: Date = new Date(), off: string[] = [], approved: string[] = []): WorldEvent[] {
   const today = utc(now.getFullYear(), now.getMonth() + 1, now.getDate());
   const out: Def[] = [];
   for (const e of EVENTS) {
-    if (off.includes(e.id)) continue;
+    if (off.includes(e.id) || (e.review && !approved.includes(e.id))) continue;
     for (const y of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
       const s = startOf(e.rule, y); if (s === null) continue;
       const span = (e.rule.span || 1) + (e.rule.lead || 0);
@@ -109,11 +173,11 @@ export function activeEvents(now: Date = new Date(), off: string[] = []): WorldE
 }
 
 /** The next occurrences after today (for the admin "coming up" list). */
-export function upcomingEvents(now: Date = new Date(), count = 8, off: string[] = []): Occurrence[] {
+export function upcomingEvents(now: Date = new Date(), count = 8, off: string[] = [], approved: string[] = []): Occurrence[] {
   const today = utc(now.getFullYear(), now.getMonth() + 1, now.getDate());
   const list: Occurrence[] = [];
   for (const e of EVENTS) {
-    if (off.includes(e.id)) continue;
+    if (off.includes(e.id) || (e.review && !approved.includes(e.id))) continue;
     for (const y of [now.getFullYear(), now.getFullYear() + 1]) {
       const s = startOf(e.rule, y); if (s === null || s < today) continue;
       const span = (e.rule.span || 1) + (e.rule.lead || 0);

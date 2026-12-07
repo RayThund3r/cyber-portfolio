@@ -119,7 +119,7 @@ export default function AttachmentTray({
           <button type="button" disabled={busy} onClick={() => onReadText(pending.filter((f) => f.insight.kind === 'image' && !f.insight.text).slice(-1)[0].insight.id)} className="min-h-8 cursor-pointer rounded-full border border-zinc-600 bg-zinc-800 px-2.5 font-sans text-[11px] text-zinc-200 hover:border-accent/60 disabled:opacity-50">
             Read the text in this picture
           </button>
-          <span className="ml-2 font-mono text-[10px] text-zinc-600">Runs on your device; the first time it may download a small reading tool.</span>
+          <span className="ml-2 font-mono text-[11px] text-zinc-500">Runs on your device; the first time it may download a small reading tool.</span>
         </div>
       )}
       {asks.length > 0 && onAsk && (
@@ -137,7 +137,7 @@ export default function AttachmentTray({
           <button type="button" onClick={onDismissError} aria-label="Dismiss" className="cursor-pointer text-zinc-500 hover:text-zinc-200"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         </p>
       )}
-      {pending.length > 0 && <p className="pb-1 font-mono text-[10px] text-zinc-600">The assistant reads the text of attached files to answer you (sensitive numbers are masked). Don’t attach IDs or passwords.</p>}
+      {pending.length > 0 && <p className="pb-1 font-mono text-[11px] text-zinc-500">The assistant reads the text of attached files to answer you (sensitive numbers are masked). Don’t attach IDs or passwords.</p>}
       {previewing && <Preview f={previewing} onClose={() => setOpen(null)} />}
     </div>
   );

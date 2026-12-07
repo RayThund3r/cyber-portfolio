@@ -39,5 +39,9 @@ global.fetch = async () => { throw new Error('offline'); };
   const cur = await S.getSiteSettings(); await S.saveSiteSettings({ ...cur, maintenance: { ...cur.maintenance, enabled: true } });
   const paused = await pay({ ticket: A.id, contact: 'alice@example.com', network: 'MTN', txId: 'PAUSED12345' }); ok('payments pause during lockdown', paused.s === 503);
   await S.saveSiteSettings({ ...cur, maintenance: { ...cur.maintenance, enabled: false } });
+  { const G = H.req('lib/builder/generate'), SC2 = H.req('lib/builder/schema'); const out = G.buildSite(SC2.defaultConfig(), { mode: 'preview', assetSrc: () => '' }).html;
+    ok('builder page never uses document.write in its fallback loader (it blanked the whole canvas)', !/d\.write\(/.test(out) && /createElement\('script'\)/.test(out)); }
+  { const AR = H.req('server/art'); const png = 'data:image/png;base64,' + Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]).toString('base64'); const fake = 'data:image/png;base64,' + Buffer.from('<script>alert(1)</script>').toString('base64');
+    ok('art upload: a real PNG header is accepted', !!AR.parseImage(png, 1000)); ok('art upload: a renamed script is refused', AR.parseImage(fake, 1000) === null); }
   console.log(fail ? 'SOMETHING FAILED' : 'payments ok'); process.exitCode = fail ? 1 : 0;
 })();

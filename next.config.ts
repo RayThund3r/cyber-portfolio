@@ -46,7 +46,12 @@ const nextConfig: NextConfig = {
       {
         // Never let a browser or CDN keep API responses (tickets, admin data, studio sites).
         source: "/api/:path*",
-        headers: [{ key: "Cache-Control", value: "no-store" }],
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          // Other websites cannot embed or read these responses in their own pages.
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+        ],
       },
       {
         // Studio demo sites may be shown inside THIS site's own pages (portfolio preview), and nowhere else.
@@ -56,6 +61,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         ],
       },
     ];

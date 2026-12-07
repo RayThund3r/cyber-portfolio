@@ -234,8 +234,8 @@ export default function Showcase() {
         )}
 
         {/* toolbar */}
-        <section aria-label="Filter templates" className="sticky top-0 z-30 -mx-4 space-y-3 border-b border-zinc-800 bg-zinc-950/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
-          <div className="flex gap-2 overflow-x-auto sb-slim pb-2 -mb-1" role="tablist" aria-label="Categories">
+        <section aria-label="Filter templates" className="sticky top-0 z-30 -mx-4 space-y-3 border-b sm:static sm:z-auto border-zinc-800 bg-zinc-950/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible [mask-image:linear-gradient(to_right,#000_92%,transparent)] sm:[mask-image:none]" role="tablist" aria-label="Categories">
             {[{ id: 'all', label: 'All' }, ...CATEGORIES.filter((c) => counts[c.id])].map((c) => {
               const on = cat === c.id;
               return (

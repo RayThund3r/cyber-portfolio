@@ -24,7 +24,7 @@ const BS_BACKUP = {
 const BS_LOCAL = { css: '/vendor/bootstrap/bootstrap.min.css', js: '/vendor/bootstrap/bootstrap.bundle.min.js' };
 
 /** Tiny loader for "try the next source if this one fails" — kept as plain ES5 so it runs in every browser, in the editor and in downloaded sites. */
-const BS_LOADER = `<script>(function(w,d){w.__bsCss=function(l,i){var u=w.__bsU.css;if(i>=u.length){l.onerror=null;return}l.onerror=function(){w.__bsCss(l,i+1)};l.href=u[i]};w.__bsJs=function(i){var u=w.__bsU.js;if(i>=u.length)return;d.write('<script src="'+u[i]+'" onerror="__bsJs('+(i+1)+')"><\\/script>')}})(window,document)</script>`;
+const BS_LOADER = `<script>(function(w,d){w.__bsCss=function(l,i){var u=w.__bsU.css;if(i>=u.length){l.onerror=null;return}l.onerror=function(){w.__bsCss(l,i+1)};l.href=u[i]};w.__bsJs=function(i){var u=w.__bsU.js;if(i>=u.length)return;var s=d.createElement('script');s.src=u[i];s.onerror=function(){w.__bsJs(i+1)};(d.head||d.documentElement).appendChild(s)}})(window,document)</script>`;
 
 /** Safety net: only active while Bootstrap's own stylesheet has NOT loaded (every source blocked or offline). Keeps a classic site readable — a real menu bar,
  *  centred content, pictures that fit — instead of a bare bullet list. Switched off the moment Bootstrap arrives (the link adds class "bs-ok" to <html>). */

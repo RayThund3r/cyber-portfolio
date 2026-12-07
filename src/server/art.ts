@@ -40,10 +40,20 @@ export function cleanItem(input: unknown, prev?: ArtItem): ArtItem {
 
 export const listArt = (): Promise<ArtItem[]> => readJson<ArtItem[]>(LIST, []).then((l) => (Array.isArray(l) ? l : []));
 
+/** Does the data really start like the image type it claims? */
+export function reallyAnImage(type: string, b64: string): boolean {
+  const b = Buffer.from(b64.slice(0, 24), 'base64');
+  if (type === 'image/jpeg') return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (type === 'image/png') return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (type === 'image/webp') return b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP';
+  return false;
+}
+
 export function parseImage(dataUrl: unknown, max: number): { type: string; b64: string } | null {
   if (typeof dataUrl !== 'string' || dataUrl.length > max) return null;
   const m = DATA_URL.exec(dataUrl);
-  return m ? { type: m[1], b64: stripImageMeta(m[1], m[2]) } : null;
+  if (!m || !reallyAnImage(m[1], m[2])) return null; // a renamed file (a script or document claiming to be a picture) is refused
+  return { type: m[1], b64: stripImageMeta(m[1], m[2]) };
 }
 
 export async function getArtImage(id: string, thumb: boolean): Promise<{ type: string; bytes: Buffer } | null> {

@@ -557,3 +557,30 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Not changed: the page Content-Security-Policy still leaves script rules to Next (a nonce policy cannot be tested without a build). UI visual polish was NOT attempted this round because pages cannot be rendered in this workspace.
 - Lock down button (Admin > Insights > Recent admin activity): puts the site in maintenance mode, switches the software marketplace off, pauses /api/pay (503), and signs every device out. To reopen: sign in, Settings, switch maintenance off (and the marketplace back on). Logged as LOCKDOWN in the audit log.
 - Small form touches: transaction-ID fields no longer autocorrect or show suggestions and capitalise themselves; contact name field gets autocomplete; internal new-tab links get rel="noopener".
+
+## Round 71
+- Builder blank canvas: the Bootstrap fallback used document.write from an onerror handler, which wiped the preview page. Replaced with DOM script injection (verified in headless Chromium only).
+- Services page "Location" now follows Admin settings (business address, respecting the exact-address switch), falling back to the site default.
+- Templates page: toolbar no longer sticky on desktop; category chips scroll sideways on phones.
+- Uploads: art/repair image uploads now check the real file signature (magic bytes), not just the declared type; HEIC gets a clear message.
+- Events: about 55 US and Ugandan days added (82 total). Days marked `review` stay hidden until approved in Admin → Events ("Waiting for your approval", per-day Approve, Approve all). Added nth-weekday rules (e.g. Thanksgiving, Memorial Day). Config gains `approved`. Tests: tests/events.test.cjs.
+- Not verified with `next build`; UI changes not checked on real phones.
+
+## Round 72 (security review)
+- Reviewed: admin auth (scrypt, TOTP, lockout, signed httpOnly SameSite=Strict cookie), admin API gate (same-origin + auth on every mutating route), HTML sinks (all escaped or fixed strings), download links (https only), cron guard, public endpoints (no secrets, IP-only whoami). No exploitable hole found.
+- Added: Cross-Origin-Resource-Policy same-origin + X-Permitted-Cross-Domain-Policies none on /api, HSTS on /demo pages.
+- Still open: no script-src in the CSP (needs a real `next build` to test nonces); set CRON_SECRET in Vercel; rate limits are per server instance.
+
+## Round 73 (phased nitty-gritty audit)
+- Phase 1 (markup/accessibility): contact form labels now linked to their fields (htmlFor/id); small low-contrast 10px helper lines in chat/track/home raised to 11px and zinc-500. No img without alt, no unsafe target=_blank, no unlabelled icon buttons found.
+- Phase 2 (server): contact form now uses the capped body reader (a chunked request can no longer be read in full before the size check); builder AI error text is scrubbed of links and key-like strings before it reaches the visitor.
+- Phase 3 (SEO): /games had no page settings and inherited canonical "/" from the root; portfolio project pages inherited canonical "/portfolio". Added app/games/layout.tsx and app/portfolio/[id]/layout.tsx (per-project title, description, canonical). Sitemap: added /games, removed /track (robots blocks it). .env.example documents CRON_SECRET.
+
+## Round 74 (admin mobile width)
+- Cause (reproduced in headless Chromium at 360px): grid cells default to min-width:auto, so one card holding a long unbroken value (email, env var, id) grew to 697px and squeezed its neighbour to 32px, overflowing the panel. With the guard both cells are 162px and there is no overflow.
+- Fix: Card and Field get min-w-0; Card header wraps; admin-wide guard in globals.css (grid cells/sections/forms min-width 0, long words wrap, pre scrolls inside its box, date inputs stay in their column, horizontal clip on admin main); same grid guard on public main. Calendar header controls wrap.
+- Real phones not tested.
+
+## Round 75 (broad sweep)
+- Checked and clean: internal links vs real routes (36 routes, 0 dead), duplicate data ids, server code leaking into client files, unguarded JSON.parse of browser storage, error/not-found/loading pages (no stack or message shown), public repair/art ids (public by design).
+- Fixed: footer "NODE / WORKSHOP" lines were 10px zinc-600/700 (about 2:1 contrast); now 11px zinc-500.

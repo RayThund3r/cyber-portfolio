@@ -1,7 +1,7 @@
 // src/app/api/contact/route.ts
 import { NextResponse } from 'next/server';
 import { autoReplyFor } from '@/server/automation';
-import { esc, oneLine, clean, EMAIL_RE, PHONE_RE, clientIp, mailBudget, rateLimit, sameOrigin } from '@/server/util';
+import { esc, oneLine, clean, EMAIL_RE, PHONE_RE, clientIp, mailBudget, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
 import { resend, FROM, TO, BACKUP_TO, CAN_EMAIL_CUSTOMERS, trackLink, reportServerError, notifyOwner } from '@/server/mail';
 import { createTicket, newTicketId } from '@/server/store';
 import { validateSlot } from '@/server/booking';
@@ -79,14 +79,10 @@ export async function POST(request: Request) {
   const ip = clientIp(request);
   if (!sameOrigin(request)) return failure(403, 'Request blocked.');
 
-  if (Number(request.headers.get('content-length') || 0) > MAX_BODY_CHARS) return failure(413, 'Request too large.');
-  let body: any;
-  try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_CHARS) return failure(413, 'Request too large.');
-    body = JSON.parse(text);
-    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not an object');
-  } catch { return failure(400, 'Invalid request format.'); }
+  const parsed = await readJsonLimited(request, MAX_BODY_CHARS); // stops reading as soon as the limit is passed, even with no Content-Length
+  if (!parsed.ok) return failure(parsed.status === 413 ? 413 : 400, parsed.status === 413 ? 'Request too large.' : 'Invalid request format.');
+  const body: any = parsed.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return failure(400, 'Invalid request format.');
 
   // Honeypot — pretend success so bots move on.
   if (typeof body?.website === 'string' && body.website.trim()) return NextResponse.json({ success: true, ticket: newTicketId() });

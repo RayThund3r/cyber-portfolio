@@ -3,9 +3,10 @@
 export interface PreparedArt { image: string; thumb: string; w: number; h: number; note: string; color: string; tone: string }
 
 const load = (file: Blob): Promise<HTMLImageElement> => new Promise((res, rej) => {
+  const isHeic = /hei[cf]/i.test(file.type || '') || /\.hei[cf]$/i.test((file as File).name || '');
   const url = URL.createObjectURL(file); const img = new Image();
   img.onload = () => { URL.revokeObjectURL(url); res(img); };
-  img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That file could not be opened as a picture.')); };
+  img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(isHeic ? 'This browser cannot open HEIC photos. On iPhone, share the photo as JPG (or set Camera > Formats > Most Compatible) and try again.' : 'That file could not be opened as a picture.')); };
   img.src = url;
 });
 const toDataUrl = (b: Blob): Promise<string> => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('read')); r.readAsDataURL(b); });

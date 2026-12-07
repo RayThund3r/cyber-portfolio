@@ -136,7 +136,7 @@ export default function HandoffCard({ files, messages, prefill, expert, onCancel
           {state === 'sending' ? 'SENDING…' : 'SEND'}
         </button>
       </div>
-      <p className="font-mono text-[10px] text-zinc-600">Nothing is sent until you press SEND.</p>
+      <p className="font-mono text-[11px] text-zinc-500">Nothing is sent until you press SEND.</p>
     </form>
   );
 }

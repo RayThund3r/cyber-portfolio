@@ -257,7 +257,7 @@ export default function Composer(p: Props) {
       </div>
 
       {near && (
-        <div className="px-2 pt-1 text-right font-mono text-[10px] text-zinc-600">
+        <div className="px-2 pt-1 text-right font-mono text-[11px] text-zinc-500">
           <span className={p.value.length >= p.max ? 'text-amber-400' : ''}>{p.value.length}/{p.max}</span>
         </div>
       )}

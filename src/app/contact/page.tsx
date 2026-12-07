@@ -418,8 +418,9 @@ function ContactInner() {
             <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
                 <div>
-                  <label className={`block text-xs font-mono ${themeClasses.accent} mb-2`}>CLIENT_NAME *</label>
+                  <label htmlFor="cf-name" className={`block text-xs font-mono ${themeClasses.accent} mb-2`}>CLIENT_NAME *</label>
                   <input
+                    id="cf-name"
                     type="text"
                     required
                     autoComplete="name"
@@ -431,8 +432,9 @@ function ContactInner() {
                   />
                 </div>
                 <div>
-                  <label className={`block text-xs font-mono ${themeClasses.accent} mb-2`}>EMAIL_ADDRESS (or phone below)</label>
+                  <label htmlFor="cf-email" className={`block text-xs font-mono ${themeClasses.accent} mb-2`}>EMAIL_ADDRESS (or phone below)</label>
                   <input
+                    id="cf-email"
                     type="email"
                     autoComplete="email"
                     value={formData.email}
@@ -444,8 +446,9 @@ function ContactInner() {
               </div>
 
               <div>
-                <label className={`block text-xs font-mono ${themeClasses.accent} mb-2`}>PHONE_OR_WHATSAPP (or email above)</label>
+                <label htmlFor="cf-phone" className={`block text-xs font-mono ${themeClasses.accent} mb-2`}>PHONE_OR_WHATSAPP (or email above)</label>
                 <input
+                  id="cf-phone"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
@@ -458,7 +461,7 @@ function ContactInner() {
 
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className={`text-xs font-mono ${themeClasses.accent}`}>
+                  <label htmlFor="cf-msg" className={`text-xs font-mono ${themeClasses.accent}`}>
                     {formType === 'design' ? 'PROJECT_SCOPE & REQUIREMENTS *' : 'DEVICE MODEL & FAULT DESCRIPTION *'}
                   </label>
                   <span className="text-[11px] font-mono text-zinc-400">
@@ -466,6 +469,7 @@ function ContactInner() {
                   </span>
                 </div>
                 <textarea
+                  id="cf-msg"
                   required
                   rows={4}
                   value={formData.details}

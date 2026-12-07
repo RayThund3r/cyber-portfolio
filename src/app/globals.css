@@ -935,3 +935,18 @@ html:has(.admin-lock) body { touch-action: pan-x pan-y; }
 html:has(.admin-lock) { overflow-x: hidden; position: relative; height: auto; }
 html:has(.admin-lock) body { overflow-x: hidden; position: relative; min-height: 100dvh; }
 .admin-lock .min-h-screen { min-height: 100dvh; }
+
+
+/* Admin on phones: nothing inside the panel may be wider than the screen. Grid cells and cards can shrink, long words wrap,
+   code scrolls inside its own box, and date pickers (which iOS and Chrome size by their content) stay inside their column. */
+[data-admin-root] main { overflow-x: clip; }
+[data-admin-root] .grid > *, [data-admin-root] section, [data-admin-root] form { min-width: 0; }
+[data-admin-root] :is(p, li, dd, dt, h1, h2, h3, h4, summary, figcaption) { overflow-wrap: anywhere; }
+[data-admin-root] pre { max-width: 100%; overflow-x: auto; }
+[data-admin-root] :is(img, video) { max-width: 100%; height: auto; }
+[data-admin-root] :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], [type='color']) { max-width: 100%; min-width: 0; }
+[data-admin-root] :is(input[type='date'], input[type='datetime-local'], input[type='time'], input[type='month']) { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
+
+/* Public pages: a grid cell holding one long word, link or code line must not push its neighbours off the screen. */
+main .grid > * { min-width: 0; }
+main :is(p, li, dd) { overflow-wrap: break-word; }

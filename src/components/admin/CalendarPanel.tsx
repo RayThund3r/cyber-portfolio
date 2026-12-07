@@ -37,7 +37,7 @@ export default function CalendarPanel({ tickets, onOpenTicket }: { tickets: Admi
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button className={btn} onClick={() => go(-1)} aria-label="Previous month"><Icon name="chevron-left" /></button>
           <h2 className="min-w-[10rem] text-center text-base font-bold text-zinc-100">{MONTHS[cursor.m]} {cursor.y}</h2>
           <button className={btn} onClick={() => go(1)} aria-label="Next month"><Icon name="chevron-right" /></button>
