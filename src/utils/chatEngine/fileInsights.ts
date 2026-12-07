@@ -104,7 +104,9 @@ export async function analyzeFile(file: File): Promise<FileInsight> {
   const kind = kindOfName(file.name)!;
 
   const head = new Uint8Array(await file.slice(0, 2048).arrayBuffer());
-  if (!matchesSignature(ext, head)) {
+  // A picture the browser itself can open is fine even when its first bytes are unusual (odd phone exports).
+  const decodes = !matchesSignature(ext, head) && kind === 'image' && (await imageSize(file)) !== null;
+  if (!decodes && !matchesSignature(ext, head)) {
     throw new Error(`"${file.name}" doesn't look like a real .${ext} file, so I won't use it.`);
   }
 

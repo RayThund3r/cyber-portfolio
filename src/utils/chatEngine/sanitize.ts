@@ -23,6 +23,9 @@ export function cleanInput(raw: unknown): string {
   s = s
     .replace(CONTROL, ' ')
     .replace(INVISIBLE, '')
+    // Phone keyboards type curly quotes (what’s, don’t, “logo”). Every rule in the engine is written with straight ones.
+    .replace(/[\u2018\u2019\u201B\u02BC\u2032\u0060\u00B4]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
     .replace(/\r\n?/g, '\n')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')

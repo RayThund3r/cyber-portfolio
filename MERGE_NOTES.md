@@ -584,3 +584,7 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 ## Round 75 (broad sweep)
 - Checked and clean: internal links vs real routes (36 routes, 0 dead), duplicate data ids, server code leaking into client files, unguarded JSON.parse of browser storage, error/not-found/loading pages (no stack or message shown), public repair/art ids (public by design).
 - Fixed: footer "NODE / WORKSHOP" lines were 10px zinc-600/700 (about 2:1 contrast); now 11px zinc-500.
+
+## Round 76 (from the user's iPhone screenshots)
+- iPhone keyboards type curly quotes. "What’s new" missed the keyword "what's new" and fell through to a web lookup that returned a Wikipedia article about a band. cleanInput now converts curly single/double quotes to straight ones before any rule runs (fixes every contraction on phones: don’t, can’t, what’s, I’m).
+- Attachment check refused a real iPhone photo ("IMG_3230.jpg doesn't look like a real .jpg file"): such photos are often HEIC or WebP under a .jpg name. Signature check now accepts any genuine picture format for image files (png, jpeg, gif, webp, heic/heif/avif), and the chat also accepts a picture the browser itself can open. Scripts renamed to .jpg are still refused. Tests: tests/phone.test.cjs.

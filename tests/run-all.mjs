@@ -38,6 +38,7 @@ const results = [
   run('assistant: builders and games', ['tests/jarvis.test.cjs']),
   run('payments: one claim per transaction', ['tests/payments.test.cjs']),
   run('events: US and Uganda calendar + approval', ['tests/events.test.cjs']),
+  run('phone: curly quotes and photo types', ['tests/phone.test.cjs']),
   run('customer reviews', ['tests/reviews.test.cjs']),
   run('server: saved admin login', ['tests/server.creds.test.cjs']),
   run('server: live version stamp', ['tests/server.live.test.cjs']),

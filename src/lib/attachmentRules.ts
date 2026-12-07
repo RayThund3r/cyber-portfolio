@@ -80,10 +80,15 @@ export function matchesSignature(ext: string, b: Uint8Array): boolean {
   const at = (i: number) => b[i];
   const startsWith = (...bytes: number[]) => bytes.every((v, i) => at(i) === v);
   if (kind === 'image') {
-    if (ext === 'png') return startsWith(0x89, 0x50, 0x4e, 0x47);
-    if (ext === 'jpg' || ext === 'jpeg') return startsWith(0xff, 0xd8, 0xff);
-    if (ext === 'gif') return startsWith(0x47, 0x49, 0x46, 0x38);
-    if (ext === 'webp') return startsWith(0x52, 0x49, 0x46, 0x46) && at(8) === 0x57 && at(9) === 0x45 && at(10) === 0x42 && at(11) === 0x50;
+    // Phones often save or share a picture under a different extension (an iPhone photo that is really HEIC but named .jpg,
+    // a WhatsApp image that is really WebP), so accept any genuine picture format rather than only the one in the name.
+    if (startsWith(0x89, 0x50, 0x4e, 0x47) || startsWith(0xff, 0xd8, 0xff) || startsWith(0x47, 0x49, 0x46, 0x38)) return true;
+    if (startsWith(0x52, 0x49, 0x46, 0x46) && at(8) === 0x57 && at(9) === 0x45 && at(10) === 0x42 && at(11) === 0x50) return true;
+    // HEIC / HEIF / AVIF: "ftyp" at byte 4 followed by a known brand
+    if (at(4) === 0x66 && at(5) === 0x74 && at(6) === 0x79 && at(7) === 0x70) {
+      const brand = String.fromCharCode(at(8), at(9), at(10), at(11));
+      return /^(heic|heix|hevc|hevx|heim|heis|mif1|msf1|avif|avis)$/.test(brand);
+    }
     return false;
   }
   if (kind === 'pdf') return startsWith(0x25, 0x50, 0x44, 0x46); // %PDF
