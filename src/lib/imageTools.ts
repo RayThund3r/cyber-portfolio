@@ -82,6 +82,18 @@ export interface PixelStats {
   sharpness: number;
   /** Share of see-through pixels, 0 – 1. */
   transparent: number;
+  /** How many distinct colour buckets each cover at least 1% of the picture (few = flat graphic or screenshot, many = photo). */
+  colourCount?: number;
+  /** Share taken by the single most common colour bucket (a big share means a plain background). */
+  topShare?: number;
+  /** Share covered by the 8 most common colour buckets: near 1 for flat graphics and screens, lower for photos. */
+  top8Share?: number;
+  /** Share of pixels sitting on a strong edge (text, lines and UI have many; smooth photos few). */
+  edgeShare?: number;
+  /** Average colour strength, 0 (grey) – 1 (vivid). */
+  saturation?: number;
+  /** Width divided by height of the original picture. */
+  aspect?: number;
 }
 
 const hex = (n: number) => n.toString(16).padStart(2, '0');
@@ -102,14 +114,21 @@ export function analyzePixels(data: ArrayLike<number>, w: number, h: number): Pi
     e.c++; e.r += r; e.g += g; e.b += b;
     buckets.set(key, e);
   }
+  let satSum = 0, satN = 0;
+  for (let i = 0; i < n; i++) {
+    if (data[i * 4 + 3] < 200) continue;
+    const mx = Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]), mn = Math.min(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+    satSum += mx ? (mx - mn) / mx : 0; satN++;
+  }
   const mean = counted ? sum / counted : 255;
   const variance = counted ? Math.max(0, sum2 / counted - mean * mean) : 0;
 
   // Laplacian variance on the grey image.
-  let lSum = 0, lSum2 = 0, lN = 0;
+  let lSum = 0, lSum2 = 0, lN = 0, edges = 0;
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
+      if (Math.abs(gray[i + 1] - gray[i - 1]) + Math.abs(gray[i + w] - gray[i - w]) > 60) edges++;
       const l = gray[i - 1] + gray[i + 1] + gray[i - w] + gray[i + w] - 4 * gray[i];
       lSum += l; lSum2 += l * l; lN++;
     }
@@ -126,7 +145,40 @@ export function analyzePixels(data: ArrayLike<number>, w: number, h: number): Pi
     if (picked.every((p) => far(p, rgb))) { picked.push(rgb); palette.push('#' + hex(rgb[0]) + hex(rgb[1]) + hex(rgb[2])); }
     if (palette.length >= 5) break;
   }
-  return { palette, brightness: mean / 255, contrast: Math.sqrt(variance) / 255, sharpness, transparent: n ? clear / n : 0 };
+  const colourCount = [...buckets.values()].filter((e) => e.c >= Math.max(1, counted * 0.01)).length;
+  return {
+    palette, brightness: mean / 255, contrast: Math.sqrt(variance) / 255, sharpness, transparent: n ? clear / n : 0,
+    colourCount, topShare: counted && ranked[0] ? ranked[0].c / counted : 0, top8Share: counted ? ranked.slice(0, 8).reduce((t, e) => t + e.c, 0) / counted : 0, edgeShare: lN ? edges / lN : 0,
+    saturation: satN ? satSum / satN : 0, aspect: h ? w / h : 1,
+  };
+}
+
+export type ImageKind = 'document' | 'screenshot' | 'graphic' | 'photo' | 'unknown';
+
+/** A cautious guess at what sort of picture this is, from measurable traits only. It never claims to know the subject. */
+export function guessKind(s: PixelStats): ImageKind {
+  const top = s.topShare ?? 0, t8 = s.top8Share ?? 0, ed = s.edgeShare ?? 0, a = s.aspect ?? 1;
+  if (s.transparent > 0.15) return 'graphic';
+  const phoneRatio = Math.abs(a - 9 / 16) < 0.06 || Math.abs(a - 9 / 19.5) < 0.06 || Math.abs(a - 9 / 20) < 0.06;
+  if (t8 > 0.85 && ed > 0.05 && (phoneRatio || Math.abs(a - 16 / 9) < 0.08 || Math.abs(a - 16 / 10) < 0.06)) return 'screenshot';
+
+  if (top > 0.5 && s.brightness > 0.72 && ed > 0.015 && ed < 0.28 && t8 > 0.9) return 'document';
+  if (top > 0.38 && t8 > 0.92) return 'graphic';
+  if (t8 < 0.8) return 'photo';
+  return 'unknown';
+}
+
+/** Names a colour for people ("deep blue", "warm red"), from its hex code. */
+export function colourName(hexCode: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hexCode); if (!m) return 'grey';
+  const v = parseInt(m[1], 16), r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 510;
+  if (d < 18) return l < 0.12 ? 'black' : l < 0.35 ? 'dark grey' : l < 0.7 ? 'grey' : l < 0.92 ? 'light grey' : 'white';
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
+  const base = h < 15 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 65 ? 'yellow' : h < 160 ? 'green' : h < 195 ? 'teal' : h < 255 ? 'blue' : h < 290 ? 'purple' : 'pink';
+  const brown = (base === 'orange' || base === 'red' || base === 'yellow') && l < 0.35 && d < 140;
+  const shade = l < 0.28 ? 'dark ' : l > 0.72 ? 'light ' : '';
+  return brown ? shade + 'brown' : shade + base;
 }
 
 /** Plain-English notes from the numbers (shared by the chat reply and tests). */
@@ -137,6 +189,7 @@ export function describePixels(s: PixelStats): string[] {
   if (s.contrast < 0.08 && s.transparent < 0.5) notes.push('low contrast (flat or washed out)');
   if (s.sharpness < 25 && s.transparent < 0.5) notes.push('a bit soft or blurry');
   if (s.transparent > 0.15) notes.push('has a transparent background');
+  if ((s.saturation ?? 1) < 0.08 && s.transparent < 0.5) notes.push('almost black and white');
   return notes;
 }
 

@@ -1,0 +1,21 @@
+// On-device picture analysis: type guess, colour names, and the honest "what is in this image" answer.
+const H = require('./server-setup.cjs');
+const T = H.req('lib/imageTools'), F = H.req('utils/chatEngine/fileInsights');
+let fail = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' ' + x : '')); if (!c) fail++; };
+const make = (w, h, fn) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, g, b, a = 255] = fn(x, y); const i = (y * w + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a; } return T.analyzePixels(d, w, h); };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const page = make(120, 160, (x, y) => (y % 12 < 2 && x > 10 && x < 100 ? [20, 20, 20] : [250, 250, 250]));
+ok('white page with text lines is a document', T.guessKind(page) === 'document', T.guessKind(page));
+const noise = make(120, 160, () => [rnd() * 255, rnd() * 255, rnd() * 255]);
+ok('rich colour noise is a photo', T.guessKind(noise) === 'photo', T.guessKind(noise));
+const logo = make(100, 100, (x, y) => ((x - 50) ** 2 + (y - 50) ** 2 < 900 ? [220, 30, 30, 255] : [0, 0, 0, 0]));
+ok('shape on transparent is a graphic', T.guessKind(logo) === 'graphic');
+const shot = make(90, 195, (x, y) => (y < 20 ? [30, 30, 30] : y % 30 < 3 ? [60, 120, 255] : x % 45 < 2 ? [200, 200, 200] : [245, 245, 247]));
+ok('phone-shaped UI is a screenshot', T.guessKind(shot) === 'screenshot', T.guessKind(shot));
+ok('colour names', T.colourName('#ff0000') === 'red' && T.colourName('#000000') === 'black' && T.colourName('#102a6b') === 'dark blue' && T.colourName('#ffffff') === 'white', [T.colourName('#102a6b'), T.colourName('#7a4a1e')].join('/'));
+ok('brown is not called orange', T.colourName('#7a4a1e') === 'brown');
+ok('image question detected', F.imageQuestion("What's in this image?") && F.imageQuestion('describe this picture') && !F.imageQuestion('how much for a screen'));
+const rep = F.buildFileReply([{ id: 'a', name: 'p.jpg', size: 1000, kind: 'image', summary: 'JPG image', palette: ['#2f2c31', '#524d4a'], imageNotes: ['very dark'], imageKind: 'photo', shape: 'portrait' }], "What's in this image?", 'STANDARD', true);
+ok('reply is honest about not seeing objects', /won't guess/.test(rep.reply) && /photo/.test(rep.reply) && /dark/.test(rep.reply));
+ok('reply offers follow-up chips', rep.suggestions.some((s) => /cracked screen/i.test(s)));
+console.log(fail ? 'image FAILED' : 'image ok'); process.exit(fail ? 1 : 0);

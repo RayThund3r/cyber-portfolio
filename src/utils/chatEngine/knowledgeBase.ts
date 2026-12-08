@@ -266,7 +266,7 @@ return [
     id: 'contact',
     domain: 'CONTACT',
     title: 'Contact and location',
-    keywords: ['contact', 'hire', 'reach', 'email', 'whatsapp', 'call', 'phone number', 'location', 'where', 'address', 'ndejje', 'kampala', 'uganda', 'visit', 'shop', 'book', 'booking', 'appointment', 'located', 'find you', 'directions', 'map', 'your whatsapp', 'whatsapp number', 'whatsapp you', 'your number', 'phone number', 'your email', 'email address', 'do you have a shop', 'physical shop', 'workshop', 'office', 'walk in', 'walk-in', 'your premises'],
+    keywords: ['contact', 'hire', 'reach', 'email', 'whatsapp', 'call', 'phone number', 'location', 'where', 'where are you', 'where are you based', 'where is your workshop', 'where is your shop', 'where do i find you', 'where can i find you', 'your address', 'where is the workshop', 'address', 'ndejje', 'kampala', 'uganda', 'visit', 'shop', 'book', 'booking', 'appointment', 'located', 'find you', 'directions', 'map', 'your whatsapp', 'whatsapp number', 'whatsapp you', 'your number', 'phone number', 'your email', 'email address', 'do you have a shop', 'physical shop', 'workshop', 'office', 'walk in', 'walk-in', 'your premises'],
     content: `Location: ${SITE.location}. ${contactLine || 'Use the contact section of the website to send a message.'}`,
     reply: `I'm based in **${SITE.location}**. ${
       contactLine ? contactLine + '. ' : ''
@@ -303,7 +303,7 @@ return [
     id: 'warranty',
     domain: 'HARDWARE_REPAIR',
     title: 'Warranty and guarantees',
-    keywords: ['warranty', 'guarantee', 'guaranteed', 'refund', 'return', 'comes back', 'breaks again', 'fails again', 'after repair', 'covered'],
+    keywords: ['warranty', 'guarantee', 'guaranteed', 'refund', 'return', 'comes back', 'breaks again', 'fails again', 'after repair', 'covered', 'how long is the warranty', 'how long is warranty', 'warranty period', 'warranty length', 'how long is the guarantee', 'warranty duration'],
     content: 'Warranty and guarantee terms are not published in this chat. Do not state any warranty length or refund policy; the owner confirms terms per job.',
     reply: "Warranty terms depend on the job and the part, so I won't quote one I can't back up. The owner confirms exactly what's covered when they quote. I can add \"what's the warranty?\" to your message so it's answered up front.",
     expert: 'WARRANTY // terms job-specific; confirmed by owner at quote. Not stated here.',

@@ -5,6 +5,8 @@
 // the complete text immediately (the typed text is aria-hidden) so they are never fed fragments.
 'use client';
 
+import AssistantMark from './AssistantMark';
+
 import { memo, useState } from 'react';
 import type { Message } from '@/utils/chatEngine/types';
 import RichText from './RichText';
@@ -29,13 +31,15 @@ interface Props {
   onTick: () => void;
   onRate: (msg: Message, r: 'up' | 'down') => void;
   onRetry: (msg: Message) => void;
+  /** Your latest message only: put its text back in the box to change it and send again. */
+  onEdit?: (text: string) => void;
   onCard?: (text: string) => void;
   /** "Open Services →": the visitor asked about a page and gets a button to open it. */
   onNav?: (nav: { path: string; label: string }) => void;
   onToast: (t: string) => void;
 }
 
-function Bubble({ msg, first, last, showActions, onRevealDone, onTick, onRate, onRetry, onCard, onNav, onToast }: Props) {
+function Bubble({ msg, first, last, showActions, onRevealDone, onTick, onRate, onRetry, onEdit, onCard, onNav, onToast }: Props) {
   const isUser = msg.sender === 'user';
   const [why, setWhy] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -55,7 +59,7 @@ function Bubble({ msg, first, last, showActions, onRevealDone, onTick, onRate, o
     <div className={`group/msg flex gap-2 ${isUser ? 'justify-end' : 'justify-start'} ${first ? 'mt-3' : 'mt-1'} animate-msg-in`}>
       {!isUser && (
         <div className="w-7 shrink-0 pt-0.5" aria-hidden="true">
-          {first && <div className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg></div>}
+          {first && <div className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-accent"><AssistantMark size={16} /></div>}
         </div>
       )}
 
@@ -155,6 +159,9 @@ function Bubble({ msg, first, last, showActions, onRevealDone, onTick, onRate, o
                 {msg.time}
                 {badge ? ` · ${badge}` : ''}
               </span>
+            )}
+            {isUser && onEdit && msg.text.trim() && (
+              <button type="button" onClick={() => onEdit(msg.text)} aria-label="Edit your message" className="mt-0.5 flex min-h-8 cursor-pointer items-center rounded-lg px-2 font-mono text-[11px] text-zinc-500 hover:bg-white/5 hover:text-zinc-200">Edit</button>
             )}
             {hasActions && (
               <span

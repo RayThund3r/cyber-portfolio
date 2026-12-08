@@ -624,6 +624,20 @@ function handleActive(raw: string, n: string, state: DialogueState, mode: Person
   const flow = clone(state.flow!);
   const ent = state.ent;
 
+  // Saying goodbye mid-way pauses the flow instead of asking the next question again.
+  if (/^(ok |okay |alright |well )?(bye|goodbye|good bye|bye bye|see you|see ya|cya|later|gotta go|got to go|have to go|i have to go|that s all|thats all|i m done|im done|talk later)( for now| then| now)?$/.test(n)) {
+    return { reply: t(mode, 'Okay, bye for now! I’ll keep your answers for a little while. Say **continue** whenever you want to carry on.', 'FLOW // Paused. "continue" to resume.'), suggestions: ['Continue', 'Start over'], state, flow: false };
+  }
+  // Changing your mind about the project type ("no, a logo instead", "actually a poster") restarts the brief on the new type.
+  if (flow.id === 'project' && /\b(instead|actually|rather|i meant|i mean|change (it )?to|switch to|make it)\b|^no\b/.test(n)) {
+    const k = detectProject(n);
+    if (k && k !== flow.data.kind) return startProject(k, { ...state, flow: undefined }, mode);
+  }
+  // "what about a laptop?" while diagnosing: same problem, different device.
+  if (flow.id === 'diagnose' && flow.data.symptom && /^(and |ok |so )?(what|how) about (a |an |my |the )?(laptop|pc|computer|desktop|phone|tablet|ipad|iphone|android)\b/.test(n)) {
+    const next = observe({ ...state, flow: undefined, ent: { ...state.ent, device: undefined } }, raw);
+    return startDiagnose(flow.data.symptom as SymptomId, next, mode, flow.data.intent === 'quote' ? 'quote' : undefined);
+  }
   if (CANCEL.test(n)) {
     return { reply: t(mode, 'No problem — I’ve dropped that. Ask me anything else, or start again whenever you like.', 'FLOW // Cancelled.'), suggestions: ['My device is not working', 'I need a logo', 'Show me your projects'], state: { ...state, flow: undefined }, flow: true };
   }
@@ -927,7 +941,7 @@ const HOW_LONG = /^(how long( will (it|this) take)?|how many days|how soon|when 
 const HOW_MUCH = /^(how much( will (it|this) (cost|be))?|what will it cost|what does (it|this) cost|price|cost|how expensive|is it expensive|what (are|is) the (price|cost|rate))\b/;
 const FIRST_STEP = /^(what (do|should) i do (first|now|next)|what first|first step|where do i start|what now|what next|what should i try|so what do i do|what do i try first)\b/;
 const DIDNT_WORK = /^(that )?(didnt|did not|doesnt|does not|still|it didnt|no luck|not working|same|nothing changed|already tried|i tried that|tried that|tried it|no change)\b.{0,40}$/;
-const MORE = /^(more|tell me more|go on|elaborate|explain more|more details?|in detail|more info|expand|and then|what else)\b/;
+const MORE = /^(more|tell me more( about (it|that|this|them))?|go on|elaborate|explain more|more details?|in detail|more info|expand|and then|what else)\b/;
 const SIMPLER = /^(simpler|simple|eli5|explain (it )?(simply|like (im|i am) 5)|shorter|tldr|tl;?dr|in short|too long|summar\w* (that|it)|make it shorter|short version|briefly)\b/;
 const RECAP = /\b(recap|summar(y|ize|ise) (of )?(our )?(chat|conversation|discussion|everything)( so far)?|what have we (covered|discussed|talked about)|what did (i|we) (say|talk about|discuss)|where were we|remind me)\b/;
 const MY_NAME = /\b(what('?s| is) my name|do you (know|remember) my name|who am i)\b/;
@@ -1030,6 +1044,11 @@ function followUp(raw: string, n: string, state: DialogueState, mode: PersonaMod
   }
 
   if (MORE.test(n)) {
+    if (last.kind === 'other') {
+      // "tell me more about it" after a list of projects: offer each one by number instead of guessing which was meant.
+      const ids = [...new Set([...last.text.matchAll(/\(project (\d+)\)/gi)].map((m) => m[1]))].slice(0, 4);
+      if (ids.length) return out(t(mode, 'Which one would you like to open? Tap a project below, or say its number.', 'PICK // project id'), ids.map((id) => `Open project ${id}`));
+    }
     if (last.kind === 'kb' && last.entryId && hooks.entryById) {
       const e = hooks.entryById(last.entryId);
       if (e) return out(t(mode, `Here's more on **${e.title.toLowerCase()}**:\n\n${e.content}`, `DETAIL // ${e.title}\n${e.content}`), e.suggestions);
@@ -1274,6 +1293,7 @@ export function lastFromResult(
 ): LastAnswer | undefined {
   if (source === 'knowledge') return { kind: 'kb', text: reply, entryId, why: trace };
   if (source === 'rules' && trace && trace.length) return { kind: 'other', text: reply, why: trace };
+  if (source === 'rules' && reply.length > 120) return { kind: 'other', text: reply };
   if (source === 'web' || source === 'local-ai' || source === 'remote-ai') return { kind: 'other', text: reply };
   return undefined;
 }

@@ -588,3 +588,15 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 ## Round 76 (from the user's iPhone screenshots)
 - iPhone keyboards type curly quotes. "What’s new" missed the keyword "what's new" and fell through to a web lookup that returned a Wikipedia article about a band. cleanInput now converts curly single/double quotes to straight ones before any rule runs (fixes every contraction on phones: don’t, can’t, what’s, I’m).
 - Attachment check refused a real iPhone photo ("IMG_3230.jpg doesn't look like a real .jpg file"): such photos are often HEIC or WebP under a .jpg name. Signature check now accepts any genuine picture format for image files (png, jpeg, gif, webp, heic/heif/avif), and the chat also accepts a picture the browser itself can open. Scripts renamed to .jpg are still refused. Tests: tests/phone.test.cjs.
+
+## Round 77 (assistant overhaul, phases 1-4)
+- Identity: new AssistantMark (processor chip with a prompt cursor) replaces the smiley launcher and the sparkle avatars (launcher, header, message avatars).
+- Pictures: on-device analysis now guesses document / screenshot / graphic / photo from measurable traits (colour spread, edges, aspect, transparency), names colours in words, notes shape and lighting. "What's in this image?" now says honestly that objects and text are not recognised, asks the visitor to say what it is, and offers follow-up chips. Cloud vision for chat is NOT added (needs an AI key to test).
+- Chat: "Edit" on your latest message puts it back in the box. New answer for "improve my design/logo".
+- Tests: tests/image.test.cjs. A 20-question visitor battery found no fallbacks.
+
+## Round 78 (assistant robustness)
+- "tell me more about it/that/this" no longer turns into "tell me about it" (followUp.ts rewrote it before the guided-flow code could see "more"); it now offers the project list when the last answer was about projects. Real topics ("more about logos") still rewrite.
+- Guided flows: saying goodbye mid-flow pauses it (Continue / Start over); switching project type or device mid-flow restarts on the new one.
+- New answers: logo design, revisions, "where are you / where is your workshop", warranty length.
+- Tests: tests/dialogue2.test.cjs. Not `next build`-verified; no real-phone testing.

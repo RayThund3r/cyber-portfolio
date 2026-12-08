@@ -94,6 +94,10 @@ export interface FileInsight {
   text?: string;
   /** Images: main colours (#rrggbb) and plain-English observations. */
   palette?: string[];
+  /** Cautious guess from measurable traits: document, screenshot, graphic or photo. */
+  imageKind?: string;
+  /** Picture shape in words: portrait, landscape, square. */
+  shape?: string;
   imageNotes?: string[];
   /** Photos that were shrunk to fit: "Optimised 4.1 MB → 380 KB". */
   note?: string;

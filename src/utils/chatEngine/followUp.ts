@@ -24,7 +24,8 @@ export function lastUserTurn(memory: SessionMemory): string {
 export function resolveFollowUp(raw: string, memory: SessionMemory): { text: string; changed: boolean } {
   const s = raw.trim();
   const more = MORE_ABOUT.exec(s);
-  if (more) return { text: `tell me about ${more[1]}`, changed: true };
+  // "more about it" points back at the last answer; only a real topic ("more about logos") becomes "tell me about logos".
+  if (more && !/^(it|that|this|them|these|those|him|her|one)$/i.test(more[1].trim())) return { text: `tell me about ${more[1]}`, changed: true };
 
   const m = ELLIPSIS.exec(s) || BARE_AND.exec(s);
   if (!m) return { text: raw, changed: false };

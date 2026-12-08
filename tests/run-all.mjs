@@ -39,6 +39,8 @@ const results = [
   run('payments: one claim per transaction', ['tests/payments.test.cjs']),
   run('events: US and Uganda calendar + approval', ['tests/events.test.cjs']),
   run('phone: curly quotes and photo types', ['tests/phone.test.cjs']),
+  run('dialogue2: multi-turn follow-ups and KB answers', ['tests/dialogue2.test.cjs']),
+  run('image: on-device picture analysis', ['tests/image.test.cjs']),
   run('customer reviews', ['tests/reviews.test.cjs']),
   run('server: saved admin login', ['tests/server.creds.test.cjs']),
   run('server: live version stamp', ['tests/server.live.test.cjs']),

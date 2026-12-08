@@ -5,6 +5,8 @@
 // and closes on Esc / outside click without closing the chat.
 'use client';
 
+import AssistantMark from './AssistantMark';
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PersonaMode } from '@/utils/chatEngine/types';
 
@@ -74,7 +76,7 @@ export default function ChatHeader(p: Props) {
   return (
     <div className="relative z-40 flex items-center gap-2.5 border-b border-white/5 bg-zinc-950 px-3 py-2 max-sm:pt-[max(0.5rem,env(safe-area-inset-top))]">
       <div className="relative shrink-0" aria-hidden="true">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-accent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></div>
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-accent"><AssistantMark size={18} /></div>
         <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-zinc-950 ${p.isThinking ? 'animate-pulse bg-amber-400' : 'bg-emerald-400'}`} />
       </div>
 

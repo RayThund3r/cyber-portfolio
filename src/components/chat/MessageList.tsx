@@ -27,6 +27,7 @@ interface Props {
   onNav?: (nav: { path: string; label: string }) => void;
   onRate: (m: Message, r: 'up' | 'down') => void;
   onRetry: (m: Message) => void;
+  onEdit?: (text: string) => void;
   onRevealDone: (id: string) => void;
   onHandoffCancel: () => void;
   onHandoffSent: (summary: string) => void;
@@ -80,6 +81,7 @@ export default function MessageList(p: Props) {
   }, [p.isThinking]);
 
   const lastBot = [...p.messages].reverse().find((m) => m.sender === 'bot');
+  const lastUser = [...p.messages].reverse().find((m) => m.sender === 'user');
   const streaming = p.messages.length > 0 && !!p.messages[p.messages.length - 1].streaming;
 
   return (
@@ -118,6 +120,7 @@ export default function MessageList(p: Props) {
                 onTick={onTick}
                 onRate={p.onRate}
                 onRetry={p.onRetry}
+                onEdit={m.sender === 'user' && m.id === lastUser?.id && !p.isThinking ? p.onEdit : undefined}
                 onCard={p.onChip}
                 onNav={p.onNav}
                 onToast={p.onToast}

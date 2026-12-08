@@ -11,7 +11,7 @@
 //   - fileContextForPrompt(): the (clearly fenced, untrusted) block given to a language model
 
 import { answerLog, answerTable, isDataQuestion, parseDelimited, profileColumns, profileLog, tableOverview } from './dataQA';
-import { describePixels, sampleImage } from '@/lib/imageTools';
+import { colourName, describePixels, guessKind, sampleImage } from '@/lib/imageTools';
 import { ATTACH, extOf, formatBytes, kindOfName, matchesSignature, validateFile } from '@/lib/attachmentRules';
 import { extractDocText } from '@/lib/docText';
 import { fileTextAnswer } from './fileQA';
@@ -125,7 +125,8 @@ export async function analyzeFile(file: File): Promise<FileInsight> {
       ...base,
       summary: `${ext.toUpperCase()} image${dim ? ` · ${dim.width}×${dim.height}px` : ''} · ${formatBytes(file.size)}`,
       ...(dim || {}),
-      ...(px ? { palette: px.palette, imageNotes: describePixels(px) } : {}),
+      ...(px ? { palette: px.palette, imageNotes: describePixels(px), imageKind: guessKind(px) } : {}),
+      ...(dim ? { shape: dim.width > dim.height * 1.12 ? 'landscape' : dim.height > dim.width * 1.12 ? 'portrait' : 'square' } : {}),
     };
   }
 
@@ -238,6 +239,11 @@ function quote(s: string, max: number): string {
   return flat.length > max ? flat.slice(0, max).trimEnd() + '…' : flat;
 }
 
+/** "What's in this image?", "describe this picture", "what do you see". */
+export function imageQuestion(raw: string): boolean {
+  return /\b(what|whats|what's)\b.{0,20}\b(in|on|is)\b.{0,12}\b(this|the|my)\b.{0,12}\b(image|picture|photo|pic|screenshot)\b|\bdescribe\b.{0,15}\b(image|picture|photo|pic)\b|\bwhat do you see\b|\bwhat is this\b/i.test(raw);
+}
+
 export function buildFileReply(files: FileInsight[], raw: string, mode: PersonaMode, isNew: boolean): { reply: string; suggestions: string[] } {
   const list = files.slice(-ATTACH.maxFiles);
   const wantsDetail = fileQuestion(raw);
@@ -257,7 +263,12 @@ export function buildFileReply(files: FileInsight[], raw: string, mode: PersonaM
     out.push(`\n**${f.name}** — ${f.summary}`);
     if (f.note) out.push(f.note + '.');
     if (f.kind === 'image' && (f.palette?.length || f.imageNotes?.length)) {
-      if (f.palette?.length) out.push(`Main colours: ${f.palette.slice(0, 4).join(', ')}.`);
+      const kindWord = f.imageKind && f.imageKind !== 'unknown' ? ({ document: 'a document or page of text', screenshot: 'a screenshot', graphic: 'a graphic or logo', photo: 'a photo' } as Record<string, string>)[f.imageKind] : '';
+      if (kindWord) out.push(`By its shape and detail it looks like **${kindWord}**${f.shape ? ` (${f.shape})` : ''}.`);
+      if (f.palette?.length) {
+        const names = [...new Set(f.palette.slice(0, 4).map(colourName))];
+        out.push(`Main colours: ${names.join(', ')} (${f.palette.slice(0, 4).join(', ')}).`);
+      }
       if (f.imageNotes?.length) out.push(`It looks ${f.imageNotes.join(', ')}${/blurry|dark/.test(f.imageNotes.join()) ? ' — a clearer, well-lit photo helps the owner a lot' : ''}.`);
     }
     const ov = dataOverview(f);
@@ -276,11 +287,18 @@ export function buildFileReply(files: FileInsight[], raw: string, mode: PersonaM
     if (adv) out.push(`\n**${adv.title}**\n${adv.lines.map((l) => `- ${l}`).join('\n')}\n\nWhat I'd do next:\n${adv.next.map((l) => `- ${l}`).join('\n')}`);
   }
   const unread = list.filter((f) => f.kind !== 'image' && f.kind !== 'text' && !f.excerpt);
-  if (hasMedia) out.push("\nI can describe an image's size and colours, but I can't read what's in a picture. The owner can open it, and I'm happy to pass it on.");
+  if (hasMedia) {
+    out.push(imageQuestion(raw)
+      ? "\nI can't recognise objects or read text inside a picture on my own, so I won't guess what it shows. **Tell me in a few words what it is** (for example “cracked screen on a Samsung A12” or “my old logo”) and I'll take it from there. The owner can also open it, and I'm happy to pass it on."
+      : "\nI can describe a picture's size, type and colours, but I can't see what's in it. Tell me what it shows and I'll help, or I can pass it to the owner.");
+  }
   if (unread.length) out.push(`\nI couldn't pull readable text out of ${unread.map((f) => f.name).join(', ')}. The owner can open it, and I'm happy to pass it on.`);
   else if (list.some((f) => f.excerpt && f.kind !== 'text')) out.push('\nAsk me to **summarize** it or ask about something specific in it, for example “what does it say about the deadline?”');
   out.push('\nWant me to send this to the owner so they can help while you wait?');
-  return { reply: out.join('\n'), suggestions: ['Send this to the owner', 'Book a repair', 'Show me your services'] };
+  const suggestions = hasMedia
+    ? ["It's a cracked screen", "It's a poster I want improved", "It's a damaged laptop", 'Send this to the owner']
+    : ['Send this to the owner', 'Book a repair', 'Show me your services'];
+  return { reply: out.join('\n'), suggestions };
 }
 
 export function handoffReply(mode: PersonaMode, hasFiles: boolean): string {

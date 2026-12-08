@@ -6,6 +6,7 @@
 'use client';
 
 import { forwardRef, useEffect, useState } from 'react';
+import AssistantMark from './AssistantMark';
 import { safeLocal, safeSession } from '@/lib/safeStorage';
 
 const SEEN_KEY = 'sys_chat_seen';
@@ -74,12 +75,7 @@ const ChatLauncher = forwardRef<HTMLButtonElement, Props>(function ChatLauncher(
           seen ? '' : 'animate-ring'
         }`}
       >
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="transition-transform duration-300 group-hover:rotate-[-6deg]">
-          <path d="M12 2.8c-5 0-9 3.5-9 7.9 0 2.4 1.2 4.500 3.100 5.900L5.200 21l4-2.100c.9.2 1.800.3 2.800.3 5 0 9-3.500 9-7.900S17 2.800 12 2.800Z" fill="currentColor" />
-          <circle cx="8.600" cy="10.600" r="1.250" fill="rgb(var(--accent-rgb))" />
-          <circle cx="15.400" cy="10.600" r="1.250" fill="rgb(var(--accent-rgb))" />
-          <path d="M8.800 13.600c.8 1.200 1.900 1.800 3.200 1.800s2.400-.6 3.200-1.800" stroke="rgb(var(--accent-rgb))" strokeWidth="1.500" strokeLinecap="round" />
-        </svg>
+        <AssistantMark size={30} strokeWidth={1.9} className="transition-transform duration-300 group-hover:scale-105" />
         {unread > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-sans text-[11px] font-bold text-black shadow">
             {unread > 9 ? '9+' : unread}

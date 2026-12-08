@@ -332,6 +332,7 @@ export default function ChatWidget() {
         }}
         onRate={ctl.rate}
         onRetry={ctl.retry}
+        onEdit={(t) => { setDraft(t.slice(0, ctlRef.current.maxInput)); }}
         onRevealDone={ctl.markRevealed}
         onHandoffCancel={ctl.closeHandoff}
         onHandoffSent={(summary) => {
