@@ -72,6 +72,27 @@ export function tryGameKnowledge(raw: string, opts: GameKnowledgeOpts = {}): Gam
   const q = normalize(raw);
   if (!q || q.length > 140) return null;
 
+  // "any new games", "do you have 3d games", "arcade games", "puzzle games"...
+  const gq = /\b(new|newest|latest|recent|recently added)\b.*\bgames?\b|\bgames?\b.*\b(new|newest|latest|recently added)\b/.test(q) ? 'new'
+    : /\b(3d|three d|3 d)\b/.test(q) && /\b(games?|play|any)\b/.test(q) ? 'threed'
+    : /^(?:do you have |are there |any |show me |list |which |what )?(?:the )?(arcade|puzzle|memory|speed|brain|strategy|board) games?\b/.test(q) ? (q.match(/arcade|puzzle|memory|speed|brain|strategy|board/) || [''])[0] : '';
+  if (gq && !findGameIn(q)) {
+    const names = (ids: string[]) => ids.map((id) => GAMES.find((g) => g.id === id)).filter((g): g is GameInfo => !!g).map((g) => `**${g.title}** (${g.tagline.replace(/\.$/, '')})`);
+    const pick = (grp: string) => GAMES.filter((g) => g.group === grp).map((g) => g.id);
+    let text: string, sug: string[];
+    if (gq === 'new' || gq === 'threed') {
+      const l = names(pick('threed'));
+      text = (gq === 'new' ? 'The newest are three **3D games** (tap the 3D filter on the games page):\n\n' : 'Yes, there are three **3D games** (tap the 3D filter on the games page):\n\n') + l.map((x) => '- ' + x).join('\n') + '\n\nSay "play maze", "play neon run" or "play star strike" to jump in.';
+      sug = ['Play maze', 'How do I play neon run?', 'Play star strike'];
+    } else {
+      const grp = gq === 'arcade' ? 'arcade' : gq === 'puzzle' ? 'puzzle' : gq === 'memory' ? 'memory' : gq === 'speed' ? 'speed' : gq === 'strategy' || gq === 'board' ? 'ai' : '';
+      const ids = grp ? pick(grp) : GAMES.filter((g) => g.group === 'puzzle' || g.group === 'memory' || g.group === 'ai').map((g) => g.id);
+      text = `Here are the ${gq === 'strategy' || gq === 'board' ? 'strategy and board' : gq} games:\n\n` + names(ids).map((x) => '- ' + x).join('\n') + '\n\nSay "play <name>" to jump in.';
+      sug = ['Which game should I play?', 'Play snake', 'Do you have 3D games?'];
+    }
+    return { human: text, expert: 'GAMES // ' + gq, suggestions: sug };
+  }
+
   // "what games are on the site" (incl. owner-added ones)
   if (/^(?:what|which) (?:games|game list)(?: .*)?$|^list (?:the |all )?games$|^(?:do you have|are there) (?:any |more )?games(?: .*)?$|^how many games(?: .*)?$/.test(q) && !findGameIn(q)) {
     const ids = GAMES.slice(0, 40).map((g) => g.title).join(', ');

@@ -53,4 +53,18 @@ ok('quick second kill builds a combo', sx.combo===2 && sx.score-before>10);
 sx=S.newStar(); sx.hull=1; sx.rocks.push({x:0,y:0,z:30,r:1,hp:1,spin:0,gold:true}); const pe=S.project(sx.rocks[0]); ok('gold rock repairs hull', S.fire(sx,pe.sx,pe.sy)==='heal' && sx.hull===2 && sx.score>=50);
 sx=S.newStar(); sx.combo=3; S.fire(sx,5,5); ok('a miss resets the combo', sx.combo===0);
 sx=S.newStar(); sx.spawnT=99; sx.rocks.push({x:0,y:0,z:1.5,r:1,hp:1,spin:0,gold:true}); S.step(sx,0.016,rs); ok('gold rock reaching you is harmless', sx.hull===3 && sx.rocks.length===0);
-console.log(fail?'games3d FAILED':'games3d ok'); process.exit(fail?1:0);
+console.log(fail?'games3d FAILED':'games3d ok'); if (fail) process.exit(1);
+
+(async () => {
+  global.fetch = async () => { throw new Error('offline'); };
+  const E = H.req('utils/chatEngine/index'); const mem = () => ({ interactionCount: 0, lastTopic: 'GREETINGS', userContext: {}, conversationHistory: [], sessionId: 't' });
+  let f2 = 0; const ok2 = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) f2++; };
+  for (const q of ['any new games', 'new games', 'do you have 3d games', 'any 3d games', 'are there new games on the site']) {
+    const r = await E.processChatQuery(q, 'standard', mem(), { path: '/games' });
+    ok2('chat knows the 3D games: ' + q, /Neon Run/.test(r.reply) && /Maze Run/.test(r.reply) && /Star Strike/.test(r.reply));
+  }
+  const w = await E.processChatQuery("what's new", 'standard', mem(), { path: '/' });
+  ok2('what is new mentions the 3D games', /3D games/.test(w.reply));
+  for (const q of ['play maze', 'play neon run', 'play star strike']) { const r = await E.processChatQuery(q, 'standard', mem(), { path: '/' }); ok2('opens: ' + q, /CMD:navigate|Opening/.test(r.reply + JSON.stringify(r.command || '')) ); }
+  process.exit(f2 ? 1 : 0);
+})();

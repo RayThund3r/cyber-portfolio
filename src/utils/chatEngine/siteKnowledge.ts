@@ -9,6 +9,7 @@ import { SITE_MAP_ENTRIES } from './siteMap';
 
 /** Newest first. "what's new" answers are built from this list. */
 export const CHANGELOG: { date: string; title: string; detail: string }[] = [
+  { date: '2026-12-09', title: 'Three 3D games', detail: 'The games page has a new 3D filter with Neon Run (a three-lane runner), Maze Run (a first-person maze with levels, a map and star ratings) and Star Strike (shoot asteroids flying at you). They run in the browser on phones and computers.' },
   { date: '2026-12-04', title: 'Interactive tour', detail: 'Ask for a tour and pick a path (visitor, repair customer, designer, builder). The assistant moves you between pages, highlights things on screen, offers try-it buttons, and keeps a Next/Back control visible even when the chat is closed.' },
   { date: '2026-12-04', title: 'The assistant knows what you are looking at', detail: 'Ask "what am I looking at?" or "how do I export?" on the design studio, website builder or games page and the assistant answers about that page and your open design, with step-by-step how-tos.' },
   { date: '2026-12-04', title: 'The assistant can act and play', detail: 'The chat assistant can now operate the design studio and the website builder from a plain sentence (make a poster, change the headline, set colours and fonts, add shapes and icons, export, undo), plays tic-tac-toe, connect four, rock paper scissors, number games and hangman against you in the chat with a running score, and coaches or plays moves for you on the games page.' },

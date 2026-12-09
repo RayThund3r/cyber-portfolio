@@ -613,3 +613,7 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Star Strike: explosion rings, brighter stars, combo multiplier (quick kills, miss resets), golden rocks (+50, repair one hull), same restart lock.
 - Tests (tests/games3d.test.cjs): a bot walking the shortest route with the real collision physics reaches the exit on 48 mazes; combo, gold, par and stars rules.
 - Still not tested: real phones, `next build`, the page layout with Tailwind (the harness had no Tailwind CSS).
+
+## Round 81 (the assistant and the rest of the site learn about the 3D games)
+- "any new games" returned gaming-PC advice: the assistant had no idea the 3D games existed. Now "any new games / do you have 3D games / arcade games / puzzle games" list the right games, and "what's new" lists the 3D games (changelog entry added).
+- Also updated: home page games card, /games page description. Tests added to tests/games3d.test.cjs.

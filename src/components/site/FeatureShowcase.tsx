@@ -139,7 +139,7 @@ export default function FeatureShowcase() {
   const cards: Card[] = [
     {
       id: 'games', icon: 'gamepad', tag: 'ARCADE', title: 'Games for the brain',
-      text: 'Chess, Tetris, 2048, Sudoku and more, with real AI opponents, guides and a buddy that trash-talks kindly.',
+      text: 'Chess, Tetris, 2048, Sudoku, new 3D games and more, with real AI opponents, guides and a buddy that trash-talks kindly.',
       preview: <SnakePreview />,
       cta: <Link href="/games" className="hit inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline">PLAY_NOW <Icon name="arrow" size={13} /></Link>,
     },
