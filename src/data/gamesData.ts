@@ -4,7 +4,7 @@
 // Data only (no components), so the chat engine can import it cheaply. Components are mapped in app/games/page.tsx.
 import type { IconName } from '@/components/ui/Icon';
 
-export type GameGroup = 'ai' | 'puzzle' | 'memory' | 'speed' | 'arcade';
+export type GameGroup = 'ai' | 'puzzle' | 'memory' | 'speed' | 'arcade' | 'threed';
 
 export interface GameInfo {
   id: string;
@@ -25,6 +25,7 @@ export const GROUP_LABEL: Record<GameGroup, string> = {
   memory: 'Memory',
   speed: 'Speed',
   arcade: 'Arcade',
+  threed: '3D',
 };
 
 export const GAMES: GameInfo[] = [
@@ -227,6 +228,21 @@ export const GAMES: GameInfo[] = [
     id: 'whack', title: 'Whack-a-Mole', group: 'arcade', icon: 'bell',
     tagline: '30 seconds of moles, golden bonuses and bombs.',
     ai: 'Pops up faster the longer you last. Streaks multiply your score.', skills: 'Reaction time', aliases: ['whack a mole', 'whack-a-mole', 'whack', 'mole', 'moles'],
+  },
+  {
+    id: 'runner', title: 'Neon Run', group: 'threed', icon: 'cube',
+    tagline: 'A 3D lane runner. Dodge red blocks, jump barriers, grab coins.',
+    ai: 'No opponent: the track speeds up the further you run.', skills: 'Reflexes · lane planning', aliases: ['neon run', 'neon runner', 'runner', 'lane runner', '3d runner', 'endless runner'],
+  },
+  {
+    id: 'maze', title: 'Maze Run', group: 'threed', icon: 'compass',
+    tagline: 'First-person 3D maze. Find the green beacon; every level is bigger.',
+    ai: 'A fresh random maze every time, always solvable.', skills: 'Spatial memory · navigation', aliases: ['maze', 'maze run', '3d maze', 'labyrinth', 'first person maze'],
+  },
+  {
+    id: 'starstrike', title: 'Star Strike', group: 'threed', icon: 'star',
+    tagline: 'Asteroids fly at you in 3D. Tap them before they hit.',
+    ai: 'No opponent: rocks arrive faster and in bigger waves as your kills grow.', skills: 'Aim · reaction time', aliases: ['star strike', 'starstrike', 'space shooter', 'asteroids', 'space game', '3d shooter'],
   },
   {
     id: 'typing', title: 'Typing Sprint', group: 'speed', icon: 'terminal',

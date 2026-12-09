@@ -40,6 +40,7 @@ const results = [
   run('events: US and Uganda calendar + approval', ['tests/events.test.cjs']),
   run('phone: curly quotes and photo types', ['tests/phone.test.cjs']),
   run('dialogue2: multi-turn follow-ups and KB answers', ['tests/dialogue2.test.cjs']),
+  run('3D games: logic and catalogue', ['tests/games3d.test.cjs']),
   run('image: on-device picture analysis', ['tests/image.test.cjs']),
   run('customer reviews', ['tests/reviews.test.cjs']),
   run('server: saved admin login', ['tests/server.creds.test.cjs']),

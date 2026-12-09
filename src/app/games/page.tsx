@@ -41,6 +41,9 @@ const LOADERS: Record<string, React.LazyExoticComponent<React.ComponentType>> = 
   pong: lazy(() => import('@/components/games/PongGame')),
   flappy: lazy(() => import('@/components/games/FlappyGame')),
   whack: lazy(() => import('@/components/games/WhackGame')),
+  runner: lazy(() => import('@/components/games/RunnerGame')),
+  maze: lazy(() => import('@/components/games/MazeGame')),
+  starstrike: lazy(() => import('@/components/games/StarStrikeGame')),
   typing: lazy(() => import('@/components/games/TypingGame')),
 };
 
@@ -52,6 +55,7 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'memory', label: GROUP_LABEL.memory },
   { id: 'speed', label: GROUP_LABEL.speed },
   { id: 'arcade', label: GROUP_LABEL.arcade },
+  { id: 'threed', label: GROUP_LABEL.threed },
 ];
 
 /** A broken game must never take the whole page down. */

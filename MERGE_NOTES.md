@@ -600,3 +600,16 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 - Guided flows: saying goodbye mid-flow pauses it (Continue / Start over); switching project type or device mid-flow restarts on the new one.
 - New answers: logo design, revisions, "where are you / where is your workshop", warranty length.
 - Tests: tests/dialogue2.test.cjs. Not `next build`-verified; no real-phone testing.
+
+## Round 79 (3D games)
+- Three new games in a new "3D" filter on /games, drawn with plain canvas perspective maths (no 3D library, nothing to install): Neon Run (3-lane runner), Maze Run (first-person ray-cast maze, levels grow, optional map), Star Strike (tap rocks flying at you).
+- New: lib/games/{runner3d,maze3d,starfield}.ts (pure logic), components/games/{RunnerGame,MazeGame,StarStrikeGame}.tsx, useHeldKeys in arcade.tsx; entries in gamesData, guides, banter and the page loaders. Chat/terminal pick them up ("play maze") from the catalogue.
+- Tests: tests/games3d.test.cjs (160 random mazes all solvable, walker never inside walls, ray caster terminates, a bot can survive the runner, shooting and hull rules). The canvas drawing and touch controls are NOT browser-tested, and not `next build`-verified.
+
+## Round 80 (3D games, second pass)
+- First real browser run of the three games (esbuild bundle, headless Chromium at phone size): they load, draw, take keyboard and pointer input, and log no console errors. Looks checked from screenshots.
+- Neon Run: sun, side pylons for speed, spinning coins, speed cap 22 (was 26), and a 0.7 s lock after a crash so frantic taps/Space do not restart the run instantly.
+- Maze Run: wall seams and light stripes, map now "seen only" by default (cycle seen / full / off), drag sideways on the view to look around, par time from the shortest route and 1-3 stars per level.
+- Star Strike: explosion rings, brighter stars, combo multiplier (quick kills, miss resets), golden rocks (+50, repair one hull), same restart lock.
+- Tests (tests/games3d.test.cjs): a bot walking the shortest route with the real collision physics reaches the exit on 48 mazes; combo, gold, par and stars rules.
+- Still not tested: real phones, `next build`, the page layout with Tailwind (the harness had no Tailwind CSS).

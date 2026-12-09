@@ -95,6 +95,19 @@ const PER_GAME: Record<string, Partial<Record<GameEventKind, Pool>>> = {
     mistake: ['You whacked a bomb. The bomb sends its regards.'],
     streak: ['{streak} whacks without a miss. The moles have called a meeting.'],
   },
+  runner: {
+    good: ['Coin! Tiny gold circles, big feelings.'],
+    lose: ['You met a red block. It did not move. It never does.', 'Crunch. The track wins this round.'],
+  },
+  maze: {
+    win: ['Out of the maze. Even the walls are impressed.'],
+  },
+  starstrike: {
+    good: ['Rock down. Space is a little safer.'],
+    mistake: ['A rock slipped through. The hull said ouch.'],
+    streak: ['{streak} rocks destroyed. Asteroid miners hate you.'],
+    lose: ['Hull breached. The rocks send their regards.'],
+  },
   typing: {
     streak: ['{streak} words clean. Fingers on fire, keyboard on warning.'],
     mistake: ['Typo detected. We do not talk about it.'],

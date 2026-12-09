@@ -105,3 +105,19 @@ export function setupCanvas(c: HTMLCanvasElement, w: number, h: number): CanvasR
   if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
 }
+
+/** Keys currently held down (lower-cased). Cleared when the window loses focus so nothing gets stuck. Ignores typing in inputs. */
+export function useHeldKeys(active = true) {
+  const held = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!active) return;
+    const h = held.current;
+    const typing = (e: KeyboardEvent) => { const el = e.target as HTMLElement | null; return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable); };
+    const down = (e: KeyboardEvent) => { if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return; h.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); };
+    const up = (e: KeyboardEvent) => { h.delete(e.key.toLowerCase()); };
+    const clear = () => h.clear();
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', clear);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', clear); h.clear(); };
+  }, [active]);
+  return held;
+}
