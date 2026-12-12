@@ -320,7 +320,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
 
   const ctx: FormCtx = useMemo(() => ({
     sections: (cfg?.sections || []).filter((s) => s.type !== 'navbar' && s.type !== 'footer').map((s) => ({ id: s.id, label: `${SECTION_DEFS[s.type].label}${s.data.title ? ' — ' + String(s.data.title).slice(0, 24) : ''}` })),
-    assets, disabled: locked, upload: isProject ? async (f: File) => (await upload(f)).id : null, siteKey: cfg?.pro?.key,
+    assets, disabled: locked, upload: isProject ? async (f: File) => (await upload(f)).id : null, siteKey: cfg?.pro?.key, avoid: cfg?.pro ? [cfg.pro.business.name, cfg.pro.business.phone, cfg.pro.business.wa] : undefined,
   }), [cfg, assets, locked, isProject, upload]);
 
   const api: EditorApi = { cfg: cfg as SiteConfig, assets, locked, isProject, projectId: id, projectKey: keyStr, sel, select, edit, undo, redo, ctx, ops, upload, removeAsset, errors, clearErrors: () => setErrors([]) };

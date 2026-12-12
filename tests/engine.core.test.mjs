@@ -44,6 +44,20 @@ t('urls: javascript:/data:/protocol-relative tricks blocked; relative, https, ma
   for (const ok of ['https://a.com/x.png', 'http://a.com', '#book', '/img/a.jpg', 'img/a.jpg', './a.png', 'mailto:a@b.co', 'tel:+256700000000']) assert.equal(Core.url(ok), ok, ok);
   assert.ok(Core.url('data:image/png;base64,AAAA', true)); assert.equal(Core.url('data:image/svg+xml;base64,AAAA', true), ''); assert.equal(Core.url('data:image/png;base64,AAAA', false), '');
 });
+t('passWeak: refuses weak/short/common/personal passcodes with a reason, accepts strong ones', () => {
+  for (const p of ['', 'short', '1234567890', 'aaaaaaaaaa', 'abcdefghij', 'Password123!']) assert.ok(Core.passWeak(p), p);
+  assert.match(Core.passWeak('mamapima-2026', ['Mama Pima Bakery']), /business name/); assert.match(Core.passWeak('x0700987654y', ['0700987654']), /phone/);
+  for (const p of ['tiger-lamp-84!x', 'Zx9#kLmQ2w', 'correct horse battery staple']) assert.equal(Core.passWeak(p, ['Mama Pima']), '', p); assert.equal(Core.passWeak(null), 'Use at least 10 characters.');
+});
+t('PBKDF2 (the slow passcode hash) equals Node\'s native crypto.pbkdf2Sync on edge cases + 300 random inputs; scheme helpers behave', () => {
+  const nat = (p, s, it) => crypto.pbkdf2Sync(Buffer.from(p, 'utf8'), Buffer.from(s, 'utf8'), it, 32, 'sha256').toString('hex');
+  for (const p of ['', 'a', 'x'.repeat(63), 'x'.repeat(64), 'x'.repeat(65), 'x'.repeat(300), 'Ünïcödé 日本語 🍞', 'tiger-lamp-84!x']) for (const s of ['sitepass:abc', '', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(120)]) for (const it of [1, 2, 7, 600]) assert.equal(Core.pbkdf2(p, s, it), nat(p, s, it), JSON.stringify([p.slice(0, 12), s.length, it]));
+  for (let i = 0; i < 300; i++) { const pass = Array.from({ length: R(140) }, () => String.fromCharCode(32 + R(3000))).join(''), salt = 'sitepass:' + Math.random().toString(36).slice(2, 2 + R(90)), it = 1 + R(40); assert.equal(Core.pbkdf2(pass, salt, it), nat(pass, salt, it)); }
+  assert.ok(Core.PBKDF2_N >= 200000, 'the work factor must not be lowered below 200,000'); const t0 = Date.now(); const k = Core.stretch('abcd1234', 'tiger-lamp-84!x'); const ms = Date.now() - t0; assert.equal(k, nat('tiger-lamp-84!x', 'sitepass:abcd1234', Core.PBKDF2_N)); assert.ok(ms < 3000, 'too slow for a login: ' + ms + ' ms');
+  assert.notEqual(Core.stretch('siteA', 'pw-one-1234', 50), Core.stretch('siteB', 'pw-one-1234', 50), 'salted per site'); assert.notEqual(Core.stretch('s', 'pw-one-1234', 50), Core.stretch('s', 'pw-one-1235', 50)); assert.notEqual(Core.stretch('s', 'pw', 50), Core.stretch('s', 'pw', 51), 'iteration count is part of the result'); assert.equal(Core.stretch('s', 'pw', 50), Core.stretch('s', 'pw', 50));
+  const kk = Core.stretch('s', 'pw', 20); assert.notEqual(Core.loginHash(kk), Core.cloudTokenFrom(kk), 'the PUBLIC login hash can never double as the cloud token'); assert.match(Core.loginHash(kk), /^[0-9a-f]{64}$/); assert.match(Core.cloudTokenFrom(kk), /^[0-9a-f]{64}$/); assert.notEqual(Core.loginHash(kk), kk); assert.notEqual(Core.cloudTokenFrom(kk), kk);
+  console.log(`      (PBKDF2 ${Core.PBKDF2_N} iterations: ${ms} ms here)`);
+});
 t('esc() neutralises all five HTML-significant characters', () => { assert.equal(Core.esc('<img src=x onerror="a()">&\'"'), '&lt;img src=x onerror=&quot;a()&quot;&gt;&amp;&#39;&quot;'); assert.equal(Core.esc(null), ''); assert.equal(Core.esc(5), '5'); });
 t('csv: quoting, newlines, and spreadsheet formula injection', () => {
   const out = Core.csv([{ a: '=HYPERLINK("http://evil")', b: 'x,"y"\nz', c: '+1', d: null }], [{ h: 'A', v: 'a' }, { h: 'B', v: 'b' }, { h: 'C', v: 'c' }, { h: 'D', v: 'd' }]);

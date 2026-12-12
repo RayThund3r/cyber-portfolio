@@ -1,10 +1,12 @@
-// src/components/admin/InsightsPanel.tsx — the activity log: visits, unanswered chat questions, sign-ins, errors.
+// src/components/admin/InsightsPanel.tsx — the activity log (a tab of Admin → Security): actions people took, requests by status, admin sign-ins and lock-down buttons, errors.
+// Page views and top pages live in Analytics and unanswered chat questions in Chat Lab, so they are not repeated here.
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { STATUS_LABEL, type TicketStatus } from '@/lib/shared';
 import { api, type Stats } from './adminKit';
-import { AButton, AreaChart, Bars, Card, Empty, ErrorBox, Skel } from './ui';
+import { AButton, Bars, Card, Empty, ErrorBox, Skel } from './ui';
 
 import { ask } from '@/lib/dialog';
 const when = (iso: string) => new Date(iso).toLocaleString('en-UG', { timeZone: 'Africa/Kampala', dateStyle: 'medium', timeStyle: 'short' });
@@ -15,21 +17,13 @@ export default function InsightsPanel() {
   useEffect(() => { api<Stats>('stats').then(setS).catch((e) => setErr(e.message)); }, []);
   if (err) return <ErrorBox text={err} />;
   if (!s) return <div className="space-y-4"><Skel h="h-56" /><div className="grid gap-4 sm:grid-cols-2"><Skel h="h-48" /><Skel h="h-48" /></div></div>;
-  const total = s.daily.reduce((a, d) => a + d.views, 0);
 
   return (
     <section className="space-y-5">
-      <Card title="Page views · last 14 days" icon="spark" right={<span className="font-mono text-[11px] text-zinc-500">{total.toLocaleString()} total</span>}>
-        {s.daily.length > 1 ? <AreaChart labels={s.daily.map((d) => d.day)} a={s.daily.map((d) => d.views)} aName="Views" height={200} /> : <Empty icon="spark" title="No data yet" text="Visits are counted as people open your pages." />}
-      </Card>
-
+      <p className="text-xs leading-relaxed text-zinc-500">Page views and top pages are in <Link href="/admin/analytics" className="text-accent underline-offset-2 hover:underline">Analytics</Link>; the questions the chat could not answer are in <Link href="/admin/chat" className="text-accent underline-offset-2 hover:underline">Chat Lab</Link>.</p>
       <div className="grid gap-5 md:grid-cols-2">
-        <Card title="Top pages" icon="grid"><Bars items={toBars(s.pages)} empty="No page views yet" /></Card>
         <Card title="Actions people took" icon="bolt"><Bars items={toBars(s.events)} empty="No actions recorded yet" /></Card>
         <Card title="Requests by status" icon="layout"><Bars items={toBars(s.byStatus, (k) => STATUS_LABEL[k as TicketStatus] || k, 10)} empty="No requests yet" /></Card>
-        <Card title="Questions the chat couldn't answer" icon="chat" right={<span className="text-[11px] text-zinc-500">add these to the knowledge base</span>}>
-          {s.unanswered.length ? <Bars items={s.unanswered.slice(0, 8).map((u) => ({ name: u.q, n: u.n }))} unit="×" /> : <Empty icon="check" title="Nothing missed" text="Every question so far was answered." />}
-        </Card>
       </div>
 
       <Card title="Recent admin activity" icon="shield"

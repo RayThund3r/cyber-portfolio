@@ -1,7 +1,7 @@
 // src/app/api/site/route.ts — public API used by Pro sites hosted ANYWHERE (hence CORS *). No cookies are used or accepted, so a
 // wildcard origin is safe: owner endpoints need the owner token in the body, visitor endpoints are write-only / non-personal.
 import { NextResponse } from 'next/server';
-import { cloudEnabled, getSite, ownerDelete, ownerList, ownerRotate, ownerBlocked, ownerUpdate, slotsTaken, submit, trackOrder, verifyOwner } from '@/server/cloud';
+import { cloudEnabled, getSite, ownerDelete, ownerList, ownerRotate, ownerBlocked, ownerUpdate, siteScheme, slotsTaken, submit, trackOrder, verifyOwner } from '@/server/cloud';
 import { clientIp, rateLimit } from '@/server/util';
 import { reportServerError } from '@/server/mail';
 
@@ -40,6 +40,10 @@ export async function POST(req: Request) {
       if (rateLimit(`cl-site:${site.id}`, Math.max(10, Number(process.env.CLOUD_SITE_HOURLY_LIMIT) || 400), 60 * 60_000)) return out({ error: 'busy' }, 429); // the whole site (flood / spam guard)
       const r = await submit(site, b.kind, b.data); return out(r.body, r.status);
     }
+    if (action === 'scheme') {   // public + harmless: a login screen needs to know HOW to derive the owner key before it can sign in
+      if (rateLimit(`cl-scheme:${ip}:${site.id}`, 60, 10 * 60_000)) return out({ error: 'slow_down' }, 429);
+      return out({ ok: true, ...siteScheme(site) });
+    }
     if (action === 'track') {
       if (rateLimit(`cl-track:${ip}:${site.id}`, 30, 10 * 60_000)) return out({ error: 'slow_down' }, 429);
       const r = await trackOrder(site, b.ref, b.phone); return out(r.body, r.status);
@@ -52,7 +56,7 @@ export async function POST(req: Request) {
       if (action === 'owner.list') { const r = await ownerList(site.id); return out(r.body, r.status); }
       if (action === 'owner.update') { const r = await ownerUpdate(site.id, b.kind, b.ref, b.status); return out(r.body, r.status); }
       if (action === 'owner.delete') { const r = await ownerDelete(site.id, b.kind, b.ref); return out(r.body, r.status); }
-      if (action === 'owner.rotate') { const r = await ownerRotate(site, b.verifier); return out(r.body, r.status); }
+      if (action === 'owner.rotate') { const r = await ownerRotate(site, b.verifier, b.scheme); return out(r.body, r.status); }
     }
     return out({ error: 'unknown_action' }, 400);
   } catch (e) {

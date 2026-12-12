@@ -1,6 +1,6 @@
 // src/server/llmProviders.ts
 //
-// Free AI services the OWNER can switch on and off from /admin/ai-providers. Visitors never see keys or addresses.
+// Free AI services the OWNER can switch on and off from /admin/ai (Free AI services tab). Visitors never see keys or addresses.
 // The chat tries the enabled providers in the owner's priority order; one that is out of quota, rate-limited, broken or over its own
 // daily cap is skipped and the next one answers. When none can answer, the chat falls back to its built-in engine (nothing breaks).
 // The environment variables LLM_ENDPOINT/LLM_API_KEY (see llm.ts) still work: they appear as the provider "env".

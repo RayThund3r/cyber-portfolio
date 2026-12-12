@@ -1,5 +1,5 @@
 // src/lib/events/useWorldEvents.ts — what the site should react to right now. Offline by default (the calendar is built in);
-// the owner's settings (Admin → Events) are fetched once. `?event=<id>` previews any event (the owner's "Preview" button).
+// the owner's settings (Admin → Site → Events) are fetched once. `?event=<id>` previews any event (the owner's "Preview" button).
 'use client';
 import { useEffect, useState } from 'react';
 import { eventById, type WorldEvent } from './calendar';
@@ -25,7 +25,7 @@ export function useWorldEvents(): { events: WorldEvent[]; fxOn: boolean; preview
     setState({ events: eventsNow(DEFAULT_EVENTS_CFG), fxOn: true, preview: false }); // instant, offline
     void loadEventsCfg().then((cfg) => { if (alive) setState({ events: eventsNow(cfg), fxOn: cfg.fx, preview: false }); });
     const again = () => { cfgCache = null; cfgAsked = null; void loadEventsCfg().then((cfg) => { if (alive) setState({ events: eventsNow(cfg), fxOn: cfg.fx, preview: false }); }); };
-    window.addEventListener('site:updated', again); // owner changed Admin → Events
+    window.addEventListener('site:updated', again); // owner changed Admin → Site → Events
     return () => { alive = false; window.removeEventListener('site:updated', again); };
   }, []);
   return state;

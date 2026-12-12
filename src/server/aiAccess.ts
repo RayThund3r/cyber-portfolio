@@ -2,7 +2,7 @@
 //
 // Who may use the cloud model, and how much. Free visitors get a daily number of AI answers; when it runs out the chat
 // quietly keeps working on the built-in rules engine (the client switches itself). People who want more redeem an
-// "access pass" (a code you generate in /admin/ai-access, or one you approve after a mobile-money payment).
+// "access pass" (a code you generate in /admin/ai (Access tab), or one you approve after a mobile-money payment).
 //
 //  * A visitor is a signed cookie ("device"), plus a per-IP daily cap so clearing cookies is not a free refill.
 //  * Days roll over at midnight in AI_TZ_HOURS (default +3 = Kampala).

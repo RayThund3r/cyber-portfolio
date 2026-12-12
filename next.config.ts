@@ -41,6 +41,9 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           // Script rules are left to Next's own handling; these directives close the other doors (plugins, base-tag and form hijacking, framing).
           { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'" },
+          // A stricter script/style/connect policy in REPORT-ONLY mode: nothing is blocked, but browsers report what it would block to
+          // /api/csp-report and Admin → Health lists it. Once that list is quiet for a few weeks the policy can be made enforcing.
+          { key: "Content-Security-Policy-Report-Only", value: "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self'; frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com https://www.youtube.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; report-uri /api/csp-report" },
         ],
       },
       {
@@ -51,6 +54,8 @@ const nextConfig: NextConfig = {
           // Other websites cannot embed or read these responses in their own pages.
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+          // API answers are data, never pages: nothing in them may run, load or be framed.
+          { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" },
         ],
       },
       {

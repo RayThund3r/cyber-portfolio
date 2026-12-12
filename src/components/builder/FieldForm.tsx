@@ -7,7 +7,7 @@ import type { Field } from '@/lib/builder/schema';
 import Icon from '@/components/ui/IconAny';
 import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useSortable } from './useSortable';
-import { cloudToken, cloudVerifier, hashPass } from '@/lib/builder/sha256';
+import { cloudTokenFrom, cloudVerifier, loginHash, passwordStrength, passwordWeakness, suggestPasscode, stretch } from '@/lib/builder/sha256';
 
 import { IconCart, IconCheck, IconCheckCircle, IconClose, IconCode, IconCopy, IconDesktop, IconEye, IconEyeOff, IconImage, IconLayers, IconLock, IconPalette, IconPaperclip, IconPencil, IconPhone, IconPlus, IconSettings, IconSparkle, IconTablet, IconTrash, IconWarn, IconBulb, IconFolder, IconArrowUp, IconArrowDown, IconExternal } from './icons';
 export interface FormCtx {
@@ -17,6 +17,8 @@ export interface FormCtx {
   disabled: boolean;
   /** Pro sites: the site key that salts the owner-passcode hash. */
   siteKey?: string;
+  /** Pro sites: words the owner passcode must not contain (business name, phone…). */
+  avoid?: string[];
 }
 
 const inp = 'w-full bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-accent disabled:opacity-50';
@@ -204,26 +206,48 @@ function ListField({ f, items, set, ctx, tag }: { f: Field; items: Record<string
   );
 }
 
-/** Only a SHA-256 hash of the passcode is ever stored (the plain text never leaves this component). */
+/** Only a stretched (PBKDF2) hash of the passcode is ever stored (the plain text never leaves this component). */
+const METER: Record<number, string> = { 1: 'bg-red-500', 2: 'bg-amber-400', 3: 'bg-emerald-400', 4: 'bg-emerald-500' };
 function PasscodeField({ f, v, setMany, ctx }: { f: Field; v: string; setMany: (patch: Record<string, string>) => void; ctx: FormCtx }) {
   const [val, setVal] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const st = passwordStrength(val, ctx.avoid);
   const save = () => {
-    if (val.length < 8) { setErr('Use at least 8 characters.'); return; }
+    const weak = passwordWeakness(val, ctx.avoid); if (weak) { setErr(weak); return; }
     if (!ctx.siteKey) { setErr('Not ready yet — try again in a moment.'); return; }
-    // two derived values from one passcode: the site-login hash, and the cloud inbox verifier (a hash of a hash). The passcode itself is never stored.
-    setMany({ [f.key]: hashPass(ctx.siteKey, val), ...(f.companion ? { [f.companion]: cloudVerifier(cloudToken(ctx.siteKey, val)) } : {}) }); setVal(''); setErr('');
+    // ONE deliberately slow computation (PBKDF2, ~0.2 s) gives the public login verifier and the cloud key. The passcode itself is never stored.
+    setBusy(true); setErr('');
+    setTimeout(() => {
+      const k = stretch(ctx.siteKey!, val);
+      setMany({ [f.key]: loginHash(k), ...(f.companion ? { [f.companion]: cloudVerifier(cloudTokenFrom(k)) } : {}), ...(f.scheme ? { [f.scheme]: '2' } : {}) });
+      setVal(''); setBusy(false);
+    }, 30);
   };
-  const clear = () => setMany({ [f.key]: '', ...(f.companion ? { [f.companion]: '' } : {}) });
+  const clear = () => setMany({ [f.key]: '', ...(f.companion ? { [f.companion]: '' } : {}), ...(f.scheme ? { [f.scheme]: '' } : {}) });
   return (
     <div>
       <span className="block text-xs font-medium text-zinc-300 mb-1.5">{f.label}</span>
       <p className={`text-xs mb-2 ${v ? 'text-emerald-300' : 'text-zinc-400'}`}>{v ? 'Your own passcode is set (stored scrambled — nobody can read it back).' : 'No passcode set yet — we will generate a strong one and put it in your download (ADMIN-PASSCODE.txt).'}</p>
       <div className="flex gap-2">
-        <input type="password" autoComplete="new-password" className={inp} disabled={ctx.disabled} value={val} placeholder="Choose a passcode (8+ characters)" onChange={(e) => setVal(e.target.value)} />
-        <button type="button" disabled={ctx.disabled || !val} className={small} onClick={save}>Set</button>
+        <span className="relative flex-1">
+          <input type={show ? 'text' : 'password'} autoComplete="new-password" className={`${inp} pr-11`} disabled={ctx.disabled} value={val} placeholder="Choose a strong passcode (10+ characters)" aria-describedby={`${f.key}-meter`} onChange={(e) => { setVal(e.target.value); setErr(''); setCopied(false); }} />
+          <button type="button" aria-label={show ? 'Hide passcode' : 'Show passcode'} aria-pressed={show} onClick={() => setShow((x) => !x)} className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:text-white">{show ? <IconEyeOff size={16} /> : <IconEye size={16} />}</button>
+        </span>
+        <button type="button" disabled={ctx.disabled || !val || busy} className={small} onClick={save}>{busy ? 'Protecting…' : 'Set'}</button>
         {v && <button type="button" disabled={ctx.disabled} className={small} onClick={clear}>Remove</button>}
       </div>
+      <div id={`${f.key}-meter`} className="mt-2 flex items-center gap-2 text-[11px] text-zinc-400" aria-live="polite">
+        <span className="flex gap-1" aria-hidden="true">{[1, 2, 3, 4].map((i) => <i key={i} className={`h-1.5 w-6 rounded-full ${i <= st.n ? METER[st.n] : 'bg-white/10'}`} />)}</span>
+        {st.n > 0 && <span><b className="text-zinc-200">{st.label}:</b> {st.tip}</span>}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" disabled={ctx.disabled} className={small} onClick={() => { const s2 = suggestPasscode(); if (!s2) { setErr('This browser cannot make a random passcode — type your own.'); return; } setVal(s2); setShow(true); setErr(''); setCopied(false); }}>Suggest a passcode</button>
+        {val && <button type="button" className={small} onClick={() => { navigator.clipboard?.writeText(val).then(() => setCopied(true), () => setErr('Could not copy — select it and copy it yourself.')); }}>{copied ? 'Copied' : 'Copy'}</button>}
+      </div>
+      <p className="mt-2 text-[11px] text-zinc-500">We never store the passcode itself, so we cannot recover it. Save it in a password manager or write it down.</p>
       {err && <p role="alert" className="text-[11px] text-red-400 mt-1">{err}</p>}
     </div>
   );

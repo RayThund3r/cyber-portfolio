@@ -1,4 +1,4 @@
-// src/app/admin/page.tsx — owner dashboard (tickets · portfolio CMS · insights). Auth: ADMIN_PASSWORD env var.
+// src/app/admin/page.tsx — owner dashboard (tickets · portfolio CMS · site content). Auth: ADMIN_PASSWORD env var.
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -13,7 +13,6 @@ import TicketEditor from '@/components/admin/TicketEditor';
 import PortfolioPanel from '@/components/admin/PortfolioPanel';
 import TemplatesPanel from '@/components/admin/TemplatesPanel';
 import SitesPanel from '@/components/admin/SitesPanel';
-import InsightsPanel from '@/components/admin/InsightsPanel';
 import DataPanel from '@/components/admin/DataPanel';
 import CustomersPanel from '@/components/admin/CustomersPanel';
 import CalendarPanel from '@/components/admin/CalendarPanel';
@@ -25,7 +24,7 @@ import SettingsPanel from '@/components/admin/SettingsPanel';
 import StudioPanel from '@/components/studio/StudioPanel';
 
 import Icon, { type IconName } from '@/components/ui/Icon';
-type Tab = 'overview' | 'tickets' | 'calendar' | 'customers' | 'content' | 'settings' | 'studio' | 'templates' | 'sites' | 'portfolio' | 'art' | 'repairs' | 'automation' | 'insights' | 'data';
+type Tab = 'overview' | 'tickets' | 'calendar' | 'customers' | 'content' | 'settings' | 'studio' | 'templates' | 'sites' | 'portfolio' | 'art' | 'repairs' | 'automation' | 'data';
 const TAB_META: Record<Tab, { label: string; icon: IconName; title: string; sub: string }> = {
   overview: { label: 'Overview', icon: 'home', title: 'Overview', sub: 'What needs you now, and how the business is doing.' },
   tickets: { label: 'Requests', icon: 'mail', title: 'Requests', sub: 'Repairs, design briefs and website orders: search, update and reply.' },
@@ -40,7 +39,6 @@ const TAB_META: Record<Tab, { label: string; icon: IconName; title: string; sub:
   art: { label: 'Art', icon: 'palette', title: 'Art gallery', sub: 'Your graphic design work: upload pieces, set categories, reorder.' },
   content: { label: 'Content', icon: 'lightbulb', title: 'Site content', sub: 'Reviews, prices, FAQ, guides, your repair promise and map: what visitors see and trust.' },
   settings: { label: 'Settings', icon: 'wrench', title: 'Site settings', sub: 'Business details, maintenance mode and optional features.' },
-  insights: { label: 'Activity', icon: 'compass', title: 'Activity log', sub: 'Visits, unanswered chat questions, errors and sign-ins.' },
   data: { label: 'Data', icon: 'disk', title: 'Backup & data', sub: 'Download a backup, restore one, or export your requests.' },
 };
 const TAB_ORDER = Object.keys(TAB_META) as Tab[];
@@ -63,7 +61,8 @@ export default function AdminPage() {
 
   // The section lives in the address (/admin?tab=tickets) so Back works and links can be shared; the sidebar and this page stay in step.
   useEffect(() => {
-    const sync = () => { const t = deskTabFromUrl(); setTabState(isTab(t) ? t : 'overview'); };
+    // The Activity log moved into Admin → Security (tab Activity); an old link or bookmark to it is sent there.
+    const sync = () => { const t = deskTabFromUrl(); if (t === 'insights') { window.location.replace('/admin/security?tab=activity'); return; } setTabState(isTab(t) ? t : 'overview'); };
     sync();
     window.addEventListener('admin:tab', sync); window.addEventListener('popstate', sync);
     return () => { window.removeEventListener('admin:tab', sync); window.removeEventListener('popstate', sync); };
@@ -121,7 +120,6 @@ export default function AdminPage() {
         {tab === 'art' && <ArtPanel />}
         {tab === 'repairs' && <RepairsPanel />}
         {tab === 'automation' && <AutomationPanel />}
-        {tab === 'insights' && <InsightsPanel />}
         {tab === 'data' && <DataPanel tickets={live.tickets} />}
       </div>
     </AdminShell>

@@ -15,7 +15,7 @@ import { tourInfo } from '@/utils/chatEngine/tour';
 import { CHAT_SAY_EVENT, getGameContext, getGameSnap } from '@/lib/chatBus';
 import { cachedEventsCfg, loadEventsCfg } from '@/lib/events/useWorldEvents';
 
-// Owner-added games (Admin → Games), fetched once so the assistant can mention them. Best effort.
+// Owner-added games (Admin → Site → Games), fetched once so the assistant can mention them. Best effort.
 let extGamesCache: Array<{ title: string; description?: string }> = [];
 let extGamesAsked = false;
 function loadExtGames() {

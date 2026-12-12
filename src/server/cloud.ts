@@ -11,12 +11,14 @@
 //  • Brute-force protection on owner login; per-site and per-address flood limits (in the route).
 import 'server-only';
 import crypto from 'crypto';
-import { createExclusive, listNames, readJson, removeJson, update, writeJson } from './store';
+import { createExclusive, listNames, readJson, removeJson, removeTree, update, writeJson } from './store';
 import { CAN_EMAIL_CUSTOMERS, FROM, SITE_URL, reportServerError, resend } from './mail';
 import { EMAIL_RE, esc, rateLimit } from './util';
 
 export type Kind = 'order' | 'booking' | 'enquiry' | 'sub';
-export interface SiteRecord { id: string; projectId: string; name: string; ownerEmail: string; verifier: string; configVerifier: string; createdAt: string; updatedAt: string; /** operator kill switch (scripts/cloud-admin.mjs): the shop's cloud API answers 403 */ disabled?: boolean }
+export interface SiteRecord { id: string; projectId: string; name: string; ownerEmail: string; verifier: string; configVerifier: string; createdAt: string; updatedAt: string; /** operator kill switch (scripts/cloud-admin.mjs): the shop's cloud API answers 403 */ disabled?: boolean;
+  /** how the owner's cloud token is derived from the passcode: v1 = legacy single hash, v2 = PBKDF2 with n iterations. Public (a login screen needs it BEFORE it can derive anything). */
+  scheme?: { v: 1 | 2; n?: number } }
 export type Result = { status: number; body: Record<string, unknown> };
 
 export const MAX_PER_KIND = Math.max(10, Number(process.env.CLOUD_MAX_PER_SITE) || 3000);
@@ -24,9 +26,15 @@ const ID_RE = /^[a-z0-9]{6,16}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const sha = (s: string) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 export const cloudEnabled = () => process.env.CLOUD_INBOX !== 'off';
+/** The owner's token is sent to this address, so it must be https (plain http to localhost is allowed only outside production, for development). */
+export const cloudUrlAllowed = (url: string, env: string | undefined = process.env.NODE_ENV): boolean =>
+  /^https:\/\/[^\s/]+/i.test(url) || (env !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url));
 
 /* ───────── sites ───────── */
 const siteFile = (id: string) => `cloud/sites/${id}`;
+export type Scheme = { v: 1 | 2; n?: number };
+export const normScheme = (s: unknown): Scheme => { const o = (s && typeof s === 'object' ? s : {}) as { v?: unknown; n?: unknown }; if (o.v !== 2) return { v: 1 }; const n = Math.floor(Number(o.n)); return { v: 2, n: Number.isFinite(n) ? Math.min(5_000_000, Math.max(1000, n)) : 200000 }; };
+export const siteScheme = (site: SiteRecord): Scheme => normScheme(site.scheme);
 export async function getSite(id: unknown): Promise<SiteRecord | null> {
   if (typeof id !== 'string' || !ID_RE.test(id)) return null;
   return readJson<SiteRecord | null>(siteFile(id), null);
@@ -36,14 +44,14 @@ export async function getSite(id: unknown): Promise<SiteRecord | null> {
  * Called when a customer downloads their site. Idempotent. The passcode verifier in the CONFIG only overwrites the stored one when the
  * customer actually changed it in the builder — a passcode changed later inside the live admin survives a re-download.
  */
-export async function registerSite(i: { id: string; projectId: string; name: string; ownerEmail: string; verifier: string }): Promise<{ ok: boolean; reason?: string }> {
+export async function registerSite(i: { id: string; projectId: string; name: string; ownerEmail: string; verifier: string; scheme?: Scheme }): Promise<{ ok: boolean; reason?: string }> {
   if (!ID_RE.test(i.id) || !HEX64.test(i.verifier)) return { ok: false, reason: 'invalid' };
   let conflict = false;
   await update<Partial<SiteRecord>>(siteFile(i.id), {}, (d) => {
     const now = new Date().toISOString();
     if (d.id && d.projectId !== i.projectId) { conflict = true; return; }
-    if (!d.id) { Object.assign(d, { id: i.id, projectId: i.projectId, verifier: i.verifier, configVerifier: i.verifier, createdAt: now }); }
-    else if (d.configVerifier !== i.verifier) { d.verifier = i.verifier; d.configVerifier = i.verifier; }
+    if (!d.id) { Object.assign(d, { id: i.id, projectId: i.projectId, verifier: i.verifier, configVerifier: i.verifier, createdAt: now, scheme: normScheme(i.scheme) }); }
+    else if (d.configVerifier !== i.verifier) { d.verifier = i.verifier; d.configVerifier = i.verifier; d.scheme = normScheme(i.scheme); }
     d.name = String(i.name || '').slice(0, 80); d.ownerEmail = EMAIL_RE.test(i.ownerEmail || '') ? i.ownerEmail.slice(0, 120) : ''; d.updatedAt = now;
   });
   return conflict ? { ok: false, reason: 'id_taken' } : { ok: true };
@@ -64,9 +72,11 @@ function authFail(key: string) {
 // guess weak passcodes forever, and can't lock the real owner out either.
 const siteFails = new Map<string, { n: number; until: number }>();
 const goodIps = new Map<string, number>();
-const SITE_FAIL_MAX = 60, SITE_FAIL_WINDOW_MS = 3_600_000, GOOD_TTL_MS = 7 * 86_400_000;
+const SITE_FAIL_WINDOW_MS = 3_600_000, GOOD_TTL_MS = 7 * 86_400_000;
+/** CLOUD_OWNER_FAIL_BUDGET: wrong owner tokens allowed per shop per hour before strangers are locked out (default 60). Read at call time. */
+const siteFailMax = () => Math.max(5, Number(process.env.CLOUD_OWNER_FAIL_BUDGET) || 60);
 function siteLocked(id: string, ip: string): boolean {
-  const f = siteFails.get(id); if (!f || f.until <= Date.now() || f.n < SITE_FAIL_MAX) return false;
+  const f = siteFails.get(id); if (!f || f.until <= Date.now() || f.n < siteFailMax()) return false;
   const g = goodIps.get(`${id}:${ip}`); return !(g && Date.now() - g < GOOD_TTL_MS);
 }
 /** True when this address may not even try an owner action right now (own lockout, or the shop is under a guessing attack). */
@@ -279,8 +289,31 @@ export async function ownerDelete(id: string, kind: unknown, ref: unknown): Prom
     await removeJson(f); bust(id, kind); return { status: 200, body: { ok: true } };
   });
 }
-export async function ownerRotate(site: SiteRecord, newVerifier: unknown): Promise<Result> {
+export async function ownerRotate(site: SiteRecord, newVerifier: unknown, scheme?: unknown): Promise<Result> {
   if (typeof newVerifier !== 'string' || !HEX64.test(newVerifier)) return bad('invalid');
-  await update<Partial<SiteRecord>>(siteFile(site.id), {}, (d) => { d.verifier = newVerifier; d.updatedAt = new Date().toISOString(); });
+  await update<Partial<SiteRecord>>(siteFile(site.id), {}, (d) => { d.verifier = newVerifier; d.scheme = normScheme(scheme); d.updatedAt = new Date().toISOString(); });
   return { status: 200, body: { ok: true } };
+}
+
+
+/* ───────── operator tools (Admin → Health, and scripts/cloud-admin.mjs for a self-hosted file store) ───────── */
+export interface ShopRow { id: string; name: string; createdAt: string; disabled: boolean; v: 1 | 2; orders: number; bookings: number; enquiries: number; subs: number }
+/** Every registered shop with its usage. Counts come from directory listings only (no record is read), so this stays cheap. */
+export async function listShops(): Promise<ShopRow[]> {
+  const ids = (await listNames('cloud/sites')).filter((n) => ID_RE.test(n)); const rows: ShopRow[] = [];
+  for (let i = 0; i < ids.length; i += 20) rows.push(...await Promise.all(ids.slice(i, i + 20).map(async (id) => {
+    const s = await getSite(id); const c = async (k: Kind) => (await listNames(dataDir(id, k))).length;
+    return { id, name: s?.name || '', createdAt: (s?.createdAt || '').slice(0, 10), disabled: !!s?.disabled, v: siteScheme(s || ({} as SiteRecord)).v, orders: await c('order'), bookings: await c('booking'), enquiries: await c('enquiry'), subs: await c('sub') };
+  })));
+  return rows.sort((a, b) => (b.orders + b.bookings + b.enquiries) - (a.orders + a.bookings + a.enquiries));
+}
+export async function setShopDisabled(id: unknown, disabled: boolean): Promise<boolean> {
+  if (typeof id !== 'string' || !ID_RE.test(id) || !(await getSite(id))) return false;
+  await update<Partial<SiteRecord>>(siteFile(id), {}, (d) => { d.disabled = disabled; d.updatedAt = new Date().toISOString(); }); return true;
+}
+/** Deletes ALL of a shop's orders, bookings, enquiries and subscribers (and with `registration` the shop itself — its site then stops working with the cloud). */
+export async function purgeShop(id: unknown, registration: boolean): Promise<boolean> {
+  if (typeof id !== 'string' || !ID_RE.test(id) || !(await getSite(id))) return false;
+  await removeTree(`cloud/data/${id}`); for (const k of ['order', 'booking', 'enquiry', 'sub'] as Kind[]) bust(id, k);
+  if (registration) await removeJson(siteFile(id)); return true;
 }

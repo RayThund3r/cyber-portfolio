@@ -40,7 +40,11 @@ export const COMMANDS: Array<{ name: string; usage: string; desc: string }> = [
   { name: 'clear', usage: 'clear', desc: 'Clear the screen' },
   { name: 'logout', usage: 'logout', desc: 'Sign out' },
 ];
-const PAGES: Record<string, string> = { desk: '/admin', home: '/admin', overview: '/admin/overview', analytics: '/admin/analytics', tickets: '/admin', chat: '/admin/chat', site: '/admin/site', health: '/admin/health', security: '/admin/security', board: '/admin/board', shell: '/admin/shell', lab: '/admin/lab' };
+const PAGES: Record<string, string> = {
+  desk: '/admin', home: '/admin', tickets: '/admin', analytics: '/admin/analytics', overview: '/admin/analytics?tab=today', pulse: '/admin/analytics?tab=today', lab: '/admin/analytics?tab=tools',
+  chat: '/admin/chat', site: '/admin/site', events: '/admin/site?tab=events', games: '/admin/site?tab=games', health: '/admin/health', launch: '/admin/health?tab=readiness',
+  ai: '/admin/ai', providers: '/admin/ai?tab=providers', security: '/admin/security', activity: '/admin/security?tab=activity', board: '/admin/board', shell: '/admin/shell',
+};
 
 const pad = (s: string | number, n: number) => String(s).padEnd(n).slice(0, n);
 const bar = (n: number, max: number, w = 18) => '█'.repeat(Math.max(n > 0 ? 1 : 0, Math.round((n / Math.max(1, max)) * w)));

@@ -1,4 +1,4 @@
-// src/components/games/ExternalGames.tsx — "Community / Owner games": web games added in Admin → Games. Embedded in a sandboxed frame or opened in a tab.
+// src/components/games/ExternalGames.tsx — "Community / Owner games": web games added in Admin → Site → Games. Embedded in a sandboxed frame or opened in a tab.
 'use client';
 
 import { useEffect, useRef, useState } from 'react';

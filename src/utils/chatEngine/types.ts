@@ -165,7 +165,7 @@ export interface EngineOptions {
   screen?: import('@/lib/jarvis/screen').ScreenInfo | null;
   /** Owner-added web games (from /api/games) so "what games are there?" can mention them. */
   extGames?: Array<{ title: string; description?: string }>;
-  /** The owner's world-events settings (Admin → Events), so the assistant knows about custom events. */
+  /** The owner's world-events settings (Admin → Site → Events), so the assistant knows about custom events. */
   eventsCfg?: import('../../lib/events/config').EventsConfig;
   /** Files the visitor has shared in this conversation (analysed locally). */
   files?: FileInsight[];

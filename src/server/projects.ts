@@ -12,8 +12,8 @@ import { getTemplates, putJson, removeTree } from './builderUtil';
 import { makeZip, type ZipFile } from './zip';
 import { buildSite } from '@/lib/builder/generate';
 import { ownerPasscode, readmePro } from '@/lib/builder/pro';
-import { cloudToken, cloudVerifier, hashPass } from '@/lib/builder/sha256';
-import { cloudEnabled, registerSite } from './cloud';
+import { PBKDF2_N, cloudTokenFrom, cloudVerifier, loginHash, stretch } from '@/lib/builder/sha256';
+import { cloudEnabled, cloudUrlAllowed, registerSite } from './cloud';
 import { SITE_URL } from './mail';
 import { referencedAssets, sanitizeConfig } from '@/lib/builder/sanitize';
 import type { SiteConfig } from '@/lib/builder/schema';
@@ -373,7 +373,8 @@ async function vendorBootstrap(): Promise<{ css: Buffer; js: Buffer } | null> {
   } catch { return null; }
 }
 
-const serverSecret = () => process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || 'dev-secret';
+// No built-in default in production: the generated owner passcodes are derived from this, so it must be a real secret.
+const serverSecret = () => process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-secret');
 
 export async function buildProjectZip(cfg: SiteConfig, p: Project): Promise<Buffer> {
   const used = [...referencedAssets(cfg)].filter((id) => p.assets[id]);
@@ -383,16 +384,16 @@ export async function buildProjectZip(cfg: SiteConfig, p: Project): Promise<Buff
   const vendor = isPro ? null : await vendorBootstrap(); // Pro sites are fully self-contained (no Bootstrap)
 
   // Pro: if the customer never set an owner passcode, generate a stable one (same on every download) and ship it in the zip.
-  let passcode: string | undefined, adminHash: string | undefined;
-  if (isPro && !cfg.pro!.owner.adminHash) { passcode = ownerPasscode(serverSecret(), p.id); adminHash = hashPass(cfg.pro!.key, passcode); }
+  let passcode: string | undefined, adminHash: string | undefined, generatedToken: string | undefined;
+  if (isPro && !cfg.pro!.owner.adminHash) { passcode = ownerPasscode(serverSecret(), p.id); const k = stretch(cfg.pro!.key, passcode); adminHash = loginHash(k); generatedToken = cloudTokenFrom(k); }
 
   // Cloud inbox: register the site with this server (idempotent) and tell the site where to send its orders.
   // Needs a passcode verifier: derived from the generated passcode, or the one the builder stored when the customer set theirs.
   let cloudUrl: string | undefined;
-  if (isPro && cfg.pro!.features.cloud && cloudEnabled() && /^https?:\/\//.test(SITE_URL)) {
-    const verifier = passcode ? cloudVerifier(cloudToken(cfg.pro!.key, passcode)) : cfg.pro!.owner.cloudVerifier;
+  if (isPro && cfg.pro!.features.cloud && cloudEnabled() && cloudUrlAllowed(SITE_URL)) {
+    const verifier = generatedToken ? cloudVerifier(generatedToken) : cfg.pro!.owner.cloudVerifier;
     if (verifier) {
-      const reg = await registerSite({ id: cfg.pro!.key, projectId: p.id, name: cfg.pro!.business.name, ownerEmail: cfg.pro!.business.email, verifier });
+      const reg = await registerSite({ id: cfg.pro!.key, projectId: p.id, name: cfg.pro!.business.name, ownerEmail: cfg.pro!.business.email, verifier, scheme: generatedToken || cfg.pro!.owner.hv === '2' ? { v: 2, n: PBKDF2_N } : { v: 1 } });
       if (reg.ok) cloudUrl = SITE_URL;
     }
   }
@@ -402,6 +403,7 @@ export async function buildProjectZip(cfg: SiteConfig, p: Project): Promise<Buff
     assetSrc: (id) => (assets[id] ? fileOf(id) : ''),
     bootstrap: vendor ? { css: 'vendor/bootstrap/bootstrap.min.css', js: 'vendor/bootstrap/bootstrap.bundle.min.js' } : undefined,
     adminHash,
+    adminVer: adminHash ? 2 : undefined,
     cloudUrl,
   });
   const files: ZipFile[] = (site.files ?? []).map((f) => ({ name: f.name, data: Buffer.from(f.text) }));

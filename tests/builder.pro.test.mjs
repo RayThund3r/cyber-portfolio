@@ -41,8 +41,79 @@ t('passcode companion: cloudVerifier accepts ONLY a sha256 hex string; matches t
   for (const bad of ['plain', 'A'.repeat(64), 5, null, 'f'.repeat(63)]) assert.equal(mkPro('shop', (p) => { p.owner.cloudVerifier = bad; }).pro.owner.cloudVerifier, ''); assert.equal(mkPro('shop', (p) => { p.owner.cloudVerifier = 'e'.repeat(64); }).pro.owner.cloudVerifier, 'e'.repeat(64));
   const f = P.PRO_GROUPS.find((g) => g.id === 'owner').fields; assert.ok(f.find((x) => x.key === 'cloudVerifier').hidden && f.find((x) => x.key === 'adminHash').companion === 'cloudVerifier');
 });
+t('passcode strength: builder and engine give IDENTICAL verdicts (and the right ones)', () => {
+  const { passwordWeakness } = B('sha256'); const avoid = ['Mama Pima Bakery', '0700123456'];
+  const weak = ['', 'short', '123456789', '1234567890', 'aaaaaaaaaa', 'abcdefghij', 'ABCDEFGHJK', 'Password123!', 'welcome2026X', 'qwertyuiop12', 'mama-pima-2026', 'x0700123456y', 'ab ab ab ab', '0000000000a'];
+  const strong = ['tiger-lamp-84!x', 'Zx9#kLmQ2w', 'correct horse battery staple', 'okapi_Violin_71', 'sunrise7Harbour'];
+  for (const p of weak) { assert.ok(passwordWeakness(p, avoid), 'builder should reject: ' + JSON.stringify(p)); assert.ok(Core.passWeak(p, avoid), 'engine should reject: ' + JSON.stringify(p)); }
+  for (const p of strong) { assert.equal(passwordWeakness(p, avoid), '', 'builder should accept: ' + p); assert.equal(Core.passWeak(p, avoid), '', 'engine should accept: ' + p); }
+  const rnd = () => Array.from({ length: Math.floor(Math.random() * 24) }, () => 'aA1!_ zq9mamapima0700'.charAt(Math.floor(Math.random() * 21))).join('');
+  for (let i = 0; i < 20000; i++) { const p = rnd(); assert.equal(passwordWeakness(p, avoid), Core.passWeak(p, avoid), 'verdicts differ for ' + JSON.stringify(p)); }
+});
+t('READABLE accent text on BOTH themes: for any brand colour the generated text accents reach WCAG 4.5:1 on the light and the dark background', () => {
+  const lum = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const colours = ['#eab308', '#fde047', '#b45309', '#1e3a8a', '#000000', '#ffffff', '#be185d', '#0d9488', '#f97316', '#111827', '#22c55e', '#7c3aed']; for (let i = 0; i < 300; i++) colours.push('#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'));
+  for (const c of colours) { const a = P.textAccents(c); assert.ok(cr(a.light, '#f7f8fb') >= 4.5, `light text for ${c} → ${a.light} only ${cr(a.light, '#f7f8fb').toFixed(2)}`); assert.ok(cr(a.dark, '#141a25') >= 4.5, `dark text for ${c} → ${a.dark} only ${cr(a.dark, '#141a25').toFixed(2)}`); }
+  assert.equal(P.textAccents('#0b3d91').light, '#0b3d91', 'an already-readable colour is left exactly as chosen'); const css = P.proVars(mkPro('shop').pro); assert.ok(/--actl:#[0-9a-f]{6};--actd:#[0-9a-f]{6}/.test(css));
+});
+t('STRICT CSP on exported Pro sites: scripts only from the site itself (no inline, no eval), nothing framed/embedded, connect-src limited to self + the cloud + the e-mail endpoint', () => {
+  const exp = (cfg, o = {}) => buildSite(cfg, { mode: 'export', assetSrc: (i) => i, ...o }); const cspOf = (html) => { const m = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/); return m ? m[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&') : null; };
+  const c = mkPro('shop', (p) => { p.contact.endpoint = 'https://formspree.io/f/abc'; }); const html = exp(c, { cloudUrl: 'https://platform.example' }).html; const csp = cspOf(html);
+  assert.ok(csp, 'CSP meta present'); assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<link rel="icon"') && html.indexOf('Content-Security-Policy') < html.indexOf('<script'), 'declared before anything else loads');
+  const d = Object.fromEntries(csp.split('; ').map((x) => [x.split(' ')[0], x.split(' ').slice(1)]));
+  assert.deepEqual(d['default-src'], ["'none'"]); assert.deepEqual(d['script-src'], ["'self'"], 'scripts: own files only — no unsafe-inline, no unsafe-eval'); assert.ok(!/unsafe-eval/.test(csp) && !d['script-src'].includes("'unsafe-inline'"));
+  assert.deepEqual(d['connect-src'], ["'self'", 'https://platform.example', 'https://formspree.io'], 'may only talk to itself, the cloud inbox and the e-mail endpoint (origins only)'); assert.deepEqual(d['form-action'], ["'none'"]); assert.deepEqual(d['base-uri'], ["'none'"]); assert.deepEqual(d['object-src'], ["'none'"]);
+  assert.deepEqual(cspOf(exp(mkPro('shop')).html).match(/connect-src ([^;]*)/)[1].split(' '), ["'self'"], 'no cloud, no endpoint → only itself');
+  // the page itself must comply: every <script> is external or a non-executable data block; no inline event handlers; no javascript: URLs
+  const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]); assert.ok(scripts.length >= 4 && scripts.every((a) => /\bsrc="/.test(a) || /type="application\/(ld\+)?json"/.test(a)), 'inline executable script found: ' + JSON.stringify(scripts));
+  assert.ok(!/\son[a-z]+\s*=/i.test(html.replace(/<script[\s\S]*?<\/script>/g, '')), 'inline event handler attribute in the generated page'); assert.ok(!/href="javascript:/i.test(html));
+  // a customer's own code would be blocked by the policy → the policy is left out, and the README says so
+  for (const patch of [(p) => {}, ]) { /* placeholder to keep structure */ }
+  const withJs = mkPro('shop'); withJs.code = { css: '', js: 'console.log(1)', head: '' }; assert.equal(cspOf(exp(withJs).html), null, 'custom JS → no CSP');
+  const withHead = mkPro('shop'); withHead.code = { css: '', js: '', head: '<script src="https://analytics.example/a.js"></script>' }; assert.equal(cspOf(exp(withHead).html), null, 'custom head → no CSP');
+  const withCss = mkPro('shop'); withCss.code = { css: 'body{margin:0}', js: '', head: '' }; assert.ok(cspOf(exp(withCss).html), 'custom CSS alone keeps the CSP');
+  for (const m of ['preview', 'view']) assert.equal(cspOf(buildSite(c, { mode: m, assetSrc: (i) => i }).html), null, m + ': previews run inline scripts, so no CSP there');
+  assert.ok(/strict Content-Security-Policy/.test(P.readmePro(c))); const evil = P.proCsp({ cloudUrl: 'https://x.example"; script-src *; "', endpoint: 'javascript:alert(1)' }); assert.ok(!/script-src \*/.test(evil) && !/javascript:/.test(evil), 'hostile URLs can not alter the policy: ' + evil);
+});
+t('next.config.ts sends transport-security and API headers', () => {
+  const cfg = require('node:fs').readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8');
+  for (const must of ['Strict-Transport-Security', 'max-age=63072000', 'Cross-Origin-Opener-Policy', 'same-origin', 'X-Frame-Options', 'nosniff', 'Referrer-Policy', 'Permissions-Policy', '/api/:path*', "default-src 'none'; frame-ancestors 'none'"]) assert.ok(cfg.includes(must), 'next.config.ts is missing: ' + must); const hsts = cfg.match(/Strict-Transport-Security", value: "([^"]*)"/)[1]; assert.ok(!/preload/i.test(hsts) && /includeSubDomains/.test(hsts), 'HSTS value must not use preload (irreversible): ' + hsts);
+});
+t('STRETCHED PASSCODES: builder TS == engine JS == Node native; the generated site records the scheme; legacy sites stay legacy', () => {
+  const L = B('sha256'); const nat = (p, s, it) => crypto.pbkdf2Sync(Buffer.from(p, 'utf8'), Buffer.from(s, 'utf8'), it, 32, 'sha256').toString('hex');
+  for (const p of ['', 'a', 'x'.repeat(64), 'x'.repeat(65), 'Ünï 日本 🍞', 'tiger-lamp-84!x']) for (const s of ['sitepass:abc', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(120)]) for (const it of [1, 2, 9, 400]) { const n = nat(p, s, it); assert.equal(L.pbkdf2(p, s, it), n); assert.equal(Core.pbkdf2(p, s, it), n); }
+  for (let i = 0; i < 200; i++) { const pass = Array.from({ length: R(140) }, () => String.fromCharCode(32 + R(3000))).join(''), salt = 'sitepass:' + Math.random().toString(36).slice(2, 2 + R(90)), it = 1 + R(40); assert.equal(L.pbkdf2(pass, salt, it), nat(pass, salt, it)); assert.equal(Core.pbkdf2(pass, salt, it), nat(pass, salt, it)); }
+  assert.equal(L.stretch('abcd1234', 'tiger-lamp-84!x'), Core.stretch('abcd1234', 'tiger-lamp-84!x')); assert.equal(L.loginHash('k'), Core.loginHash('k')); assert.equal(L.cloudTokenFrom('k'), Core.cloudTokenFrom('k')); assert.ok(L.PBKDF2_N >= 200000 && L.PBKDF2_N === Core.PBKDF2_N);
+  const exp = (cfg, o = {}) => JSON.parse(buildSite(cfg, { mode: 'export', assetSrc: (i) => i, ...o }).files.find((f) => f.name === 'site-data.json').text);
+  const v2 = mkPro('shop', (p) => { const k = L.stretch(p.key, 'tiger-lamp-84!x', 200); p.owner.adminHash = L.loginHash(k); p.owner.cloudVerifier = L.cloudVerifier(L.cloudTokenFrom(k)); p.owner.hv = '2'; });
+  assert.deepEqual(exp(v2).adm, { h: v2.pro.owner.adminHash, v: 2, n: L.PBKDF2_N }, 'a stretched passcode is published with its scheme and work factor');
+  const v1 = mkPro('shop', (p) => { p.owner.adminHash = L.hashPass(p.key, 'legacy-pass-1'); }); assert.deepEqual(exp(v1).adm, { h: v1.pro.owner.adminHash }, 'legacy passcodes stay legacy until re-entered');
+  assert.deepEqual(exp(mkPro('shop'), { adminHash: 'c'.repeat(64), adminVer: 2 }).adm, { h: 'c'.repeat(64), v: 2, n: L.PBKDF2_N }, 'a server-generated passcode is published as stretched'); assert.deepEqual(exp(mkPro('shop'), { adminHash: 'c'.repeat(64) }).adm, { h: 'c'.repeat(64) });
+  for (const m of ['preview', 'view']) assert.ok(!('v' in JSON.parse(buildSite(v2, { mode: m, assetSrc: (i) => i }).html.match(/id="site-data">([\s\S]*?)<\/script>/)[1]).adm), m + ': previews use the throwaway demo passcode');
+  for (const bad of ['1', 'x', 2, null, '22']) assert.equal(mkPro('shop', (p) => { p.owner.hv = bad; }).pro.owner.hv, '', 'hv accepts only "" or "2": ' + bad); assert.equal(mkPro('shop', (p) => { p.owner.hv = '2'; }).pro.owner.hv, '2');
+});
+t('THE EXPORTED STRETCHED SITE RUNS IN THE ENGINE at the real work factor: the right passcode opens the admin, wrong ones and the published hash itself do not', async () => {
+  const L = B('sha256'); const PW = 'tiger-lamp-84!x'; const c = mkPro('shop', (p) => { p.business.name = 'Stretch Shop'; p.business.wa = '0700123456'; const k = L.stretch(p.key, PW); p.owner.adminHash = L.loginHash(k); p.owner.cloudVerifier = L.cloudVerifier(L.cloudTokenFrom(k)); p.owner.hv = '2'; });
+  const mkEnv = () => { const e = makeEnv('<div id="app"></div><script type="application/json" id="site-data"></script>'); const { files } = buildSite(c, { mode: 'export', assetSrc: (i) => i }); e.sb.parent = { postMessage() {} }; e.doc.getElementById('site-data').textContent = files.find((f) => f.name === 'site-data.json').text; vm.runInContext(files.find((f) => f.name === 'js/core.js').text, e.ctx); vm.runInContext(files.find((f) => f.name === 'js/app.js').text, e.ctx); return e; };
+  const until = async (cond, ms = 5000) => { const end = Date.now() + ms; while (Date.now() < end) { if (cond()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+  const attempt = async (e, pw) => { e.loc.hash = '#admin'; e.type(e.$('#pw'), pw); e.click(e.$('[data-act=login]')); assert.equal(e.$('[data-act=login]').textContent, 'Checking…', 'the button tells the owner the (slow) check is running'); await e.sleep(900); return !!e.$('.am'); };
+  let e = mkEnv(); assert.ok(await attempt(e, PW), 'right passcode must open the admin');
+  e = mkEnv(); assert.ok(!(await attempt(e, 'tiger-lamp-84!y')), 'a near-miss is refused'); e = mkEnv(); assert.ok(!(await attempt(e, c.pro.owner.adminHash)), 'PASS-THE-HASH: typing the published hash as the passcode does not work'); e = mkEnv(); assert.ok(!(await attempt(e, L.stretch(c.pro.key, PW))), 'neither does the intermediate master key');
+  assert.equal(e.errors.length, 0, e.errors.join('|'));
+});
+t('PASSCODE METER + SUGGESTER: builder and engine agree on every score; a refused passcode is never above Weak; suggestions are random, well-formed and pass the strength rules', () => {
+  const L = B('sha256'); const avoid = ['Pima & Sons', '0772123456']; const R2 = (n) => Math.floor(Math.random() * n);
+  const alpha = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_ !#'; let tried = 0;
+  for (let i = 0; i < 3000; i++) { const len = R2(26); let p = ''; for (let j = 0; j < len; j++) p += alpha[R2(alpha.length)]; const a = L.passwordStrength(p, avoid), b = Core.passScore(p, avoid); assert.equal(a.n, b.n, 'score parity for ' + JSON.stringify(p)); assert.equal(a.label, b.label); assert.equal(a.tip, b.tip); if (L.passwordWeakness(p, avoid)) { assert.ok(a.n <= 1, 'a refused passcode must not look fine: ' + p); tried++; } else assert.ok(a.n >= 2, 'an accepted passcode is at least Okay: ' + p); }
+  assert.ok(tried > 100, 'the fuzz really exercised refused passcodes');
+  assert.equal(L.passwordStrength('').n, 0); assert.equal(L.passwordStrength('river maple stone lantern 84').n, 4); assert.equal(L.passwordStrength('tiger-lamp-84!x').n, 3);
+  const seen = new Set(); for (let i = 0; i < 300; i++) { const sgs = L.suggestPasscode(); assert.match(sgs, /^([a-z]+-){5}\d{2}$/, 'five words and a number: ' + sgs); assert.equal(L.passwordWeakness(sgs, avoid), '', 'a suggestion must pass the rules: ' + sgs); assert.ok(L.passwordStrength(sgs, avoid).n >= 3, 'and score at least Good: ' + sgs); seen.add(sgs); }
+  assert.ok(seen.size > 295, 'suggestions are random, not repeated (' + seen.size + ' distinct of 300)');
+});
 t('ownerPasscode: stable per project, 10 chars, differs per project/secret; sanitize accepts ONLY a sha256 hash', () => {
-  assert.equal(P.ownerPasscode('s', 'PRJ-AAAAAA'), P.ownerPasscode('s', 'PRJ-AAAAAA')); assert.notEqual(P.ownerPasscode('s', 'PRJ-AAAAAA'), P.ownerPasscode('s', 'PRJ-BBBBBB')); assert.notEqual(P.ownerPasscode('s', 'PRJ-AAAAAA'), P.ownerPasscode('t', 'PRJ-AAAAAA')); assert.match(P.ownerPasscode('s', 'x'), /^[A-HJ-NP-Z2-9]{10}$/);
+  const S1 = 'secret-one-0123456789', S2 = 'secret-two-0123456789'; assert.equal(P.ownerPasscode(S1, 'PRJ-AAAAAA'), P.ownerPasscode(S1, 'PRJ-AAAAAA')); assert.notEqual(P.ownerPasscode(S1, 'PRJ-AAAAAA'), P.ownerPasscode(S1, 'PRJ-BBBBBB')); assert.notEqual(P.ownerPasscode(S1, 'PRJ-AAAAAA'), P.ownerPasscode(S2, 'PRJ-AAAAAA')); assert.match(P.ownerPasscode(S1, 'x'), /^[A-HJ-NP-Z2-9]{10}$/);
+  for (const weak of ['', 's', 'dev', 'dev-secret', 'short']) assert.throws(() => P.ownerPasscode(weak, 'PRJ-AAAAAA'), /strong server secret/, 'a weak/default secret must be refused: ' + weak);
   for (const bad of ['plaintext', 'A'.repeat(64), 'g'.repeat(64), 123, null, 'a'.repeat(63)]) assert.equal(mkPro('shop', (p) => { p.owner.adminHash = bad; }).pro.owner.adminHash, ''); assert.equal(mkPro('shop', (p) => { p.owner.adminHash = 'f'.repeat(64); }).pro.owner.adminHash, 'f'.repeat(64));
 });
 t('INJECTION: hostile text in every Pro field cannot escape the JSON script or the HTML', () => {

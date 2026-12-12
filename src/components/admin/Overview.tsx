@@ -7,7 +7,7 @@ import { STATUS_FLOW, STATUS_LABEL, formatUGX } from '@/lib/shared';
 import { api, hasPaymentToCheck, isOpenTicket, kampalaDay, needsAttention, timeAgo, type AdminTicket, type Stats } from './adminKit';
 import { AButton, AreaChart, Avatar, Banner, Card, Empty, KindBadge, ListRow, Priv, STATUS_STYLE, Skel, Stat, StatusPill, Tabs, compactUGX } from './ui';
 
-type Goto = 'tickets' | 'insights' | 'data' | 'customers';
+type Goto = 'tickets' | 'data' | 'customers';
 
 const pct = (cur: number, prev: number): number | null => (prev === 0 ? (cur === 0 ? 0 : null) : Math.round(((cur - prev) / prev) * 100));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -66,7 +66,7 @@ export default function Overview({ tickets, loading, onOpenTicket, goTab, storag
     <section className="space-y-5">
       {(storageNote || backupDue) && (
         <div className="space-y-2">
-          {storageNote && <Banner id="storage" tone="warn" icon="server" action="Fix it" onAction={() => { window.location.assign('/admin/launch'); }}><b className="font-semibold">Temporary storage.</b> Requests and sites can disappear when the server restarts.</Banner>}
+          {storageNote && <Banner id="storage" tone="warn" icon="server" action="Fix it" onAction={() => { window.location.assign('/admin/health?tab=readiness'); }}><b className="font-semibold">Temporary storage.</b> Requests and sites can disappear when the server restarts.</Banner>}
           {backupDue && <Banner id="backup" tone="info" icon="save" action="Back up now" onAction={() => goTab('data')}>{backupAge === null ? 'You have not downloaded a backup yet.' : `Your last backup was ${backupAge} days ago.`}</Banner>}
         </div>
       )}

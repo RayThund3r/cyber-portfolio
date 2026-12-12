@@ -2,7 +2,7 @@
 // (engine/*.js, compiled into engine.generated.ts). The editor, validator and AI all work from PRO_GROUPS.
 import { COL, EMO, FONT_PAIRS, IMG, LIST, NUM, PASS, SEL, T, TA, TOG, URLF, defaultsFor, fieldDoc, o, type Field, type ProConfig, type SiteConfig } from './schema';
 import { ASSET_RE, safeUrl } from './sanitize';
-import { hashPass } from './sha256';
+import { PBKDF2_N, hashPass } from './sha256';
 import { faviconFor } from '../icons';
 import { ENGINE_APP_JS, ENGINE_CORE_JS, ENGINE_CSS } from './engine.generated';
 import type { BuildOptions, BuiltSite } from './generate';
@@ -83,8 +83,9 @@ export const PRO_GROUPS: ProGroup[] = [
     TOG('cloud', 'Cloud inbox — orders, bookings & messages appear in your admin on EVERY device', true),
   ] },
   { id: 'owner', title: 'Owner passcode', icon: 'lock', help: 'Protects your in-site admin panel. Only a scrambled (hashed) version is stored.', fields: [
-    PASS('adminHash', 'Owner passcode', { companion: 'cloudVerifier' }),
+    PASS('adminHash', 'Owner passcode', { companion: 'cloudVerifier', scheme: 'hv' }),
     PASS('cloudVerifier', 'Cloud inbox key', { hidden: true }),
+    SEL('hv', 'Passcode protection', o(['', 'Legacy (fast hash)'], ['2', 'Stretched (PBKDF2)']), '', { hidden: true }),
   ] },
   { id: 'seo', title: 'Search engines', icon: 'search', fields: [
     T('title', 'Page title (Google)', '', { max: 70 }), TA('description', 'Description (Google)', '', { max: 160 }), EMO('favicon', 'Browser tab icon', 'shopping-bag'),
@@ -107,14 +108,22 @@ export function defaultPro(mode: 'shop' | 'book' | 'quote' | 'none' = 'shop'): P
 /* ───────── compile editor settings → the JSON the engine reads ───────── */
 export function ownerPasscode(secret: string, projectId: string): string {
   // stable per project, so re-downloading gives the same passcode; unguessable without the server secret
-  const h = hashPass(secret || 'dev', 'owner-passcode:' + projectId);
+  if (!secret || secret.length < 10 || secret === 'dev' || secret === 'dev-secret') throw new Error('ownerPasscode needs a strong server secret (set ADMIN_SESSION_SECRET or ADMIN_PASSWORD) — there is no default');
+  const h = hashPass(secret, 'owner-passcode:' + projectId);
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = '';
   for (let i = 0; i < 10; i++) out += A[parseInt(h.slice(i * 2, i * 2 + 2), 16) % A.length];
   return out;
 }
 
-export function proToSite(cfg: SiteConfig, opts: { mode: BuildOptions['mode']; assetSrc: (id: string) => string; adminHash?: string; cloudUrl?: string }): Record<string, any> {
+/** The public login verifier. v2 = derived from a PBKDF2-stretched key (guessing the passcode from this value costs ~200,000× more); no `v` = the legacy single-SHA-256 scheme. */
+function adm(p: ProConfig, opts: { adminHash?: string; adminVer?: 1 | 2 }, preview: boolean): Record<string, unknown> {
+  if (preview) return { h: hashPass(p.key, 'demo') };
+  const own = String(p.owner.adminHash || ''); const v = own ? (p.owner.hv === '2' ? 2 : 1) : (opts.adminVer === 2 ? 2 : 1);
+  return { h: own || opts.adminHash || '', ...(v === 2 ? { v: 2, n: PBKDF2_N } : {}) };
+}
+
+export function proToSite(cfg: SiteConfig, opts: { mode: BuildOptions['mode']; assetSrc: (id: string) => string; adminHash?: string; adminVer?: 1 | 2; cloudUrl?: string }): Record<string, any> {
   const p = cfg.pro as ProConfig;
   const img = (v: string) => { const m = String(v || '').match(ASSET_RE); return m ? opts.assetSrc(m[1]) : String(v || ''); };
   const b = p.business, k = p.booking, c = p.catalog, h = p.hero;
@@ -135,7 +144,7 @@ export function proToSite(cfg: SiteConfig, opts: { mode: BuildOptions['mode']; a
     faq: { title: p.faq.title, items: p.faq.items.map((x: any) => ({ q: x.q, a: x.a })) },
     ct: { eyebrow: p.contact.eyebrow, title: p.contact.title, intro: p.contact.intro },
     f: { theme: p.features.theme, lang: p.features.lang, wa: p.features.wa, top: p.features.top, fav: p.features.fav, track: p.features.track, news: p.features.news, admin: p.features.admin },
-    adm: { h: preview ? hashPass(p.key, 'demo') : (p.owner.adminHash || opts.adminHash || '') }, // the customer's own passcode always wins over a generated one
+    adm: adm(p, opts, preview), // the customer's own passcode always wins over a generated one
     ep: ep && /^https:/i.test(ep) ? ep : '',
     // Cloud inbox: only in the finished download (never in editor previews), and only when the server registered this site
     ...(!preview && p.features.cloud && opts.cloudUrl ? { cloud: { u: opts.cloudUrl, id: p.key } } : {}),
@@ -152,21 +161,42 @@ function onColor(h: string) {
   const n = hexN(h); const l = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] > 0.45 ? '#111827' : '#ffffff';
 }
+const lumOf = (h: string) => { const n = hexN(h); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+export const contrastRatio = (a: string, b: string) => { const [x, y] = [lumOf(a), lumOf(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const mixHex = (h: string, to: number, amt: number) => { const n = hexN(h); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * amt)); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); };
+/** The brand colour is great for BUTTONS but can be unreadable as TEXT (a dark brown on near-black, a yellow on white). These are the nearest versions that reach 4.5:1 on each theme's background. */
+export function textAccents(accent: string): { light: string; dark: string } {
+  const pick = (to: number, bg: string) => { for (let a = 0; a <= 1.0001; a += 0.04) { const c = mixHex(accent, to, a); if (contrastRatio(c, bg) >= 4.5) return c; } return to === 0 ? '#000000' : '#ffffff'; };
+  return { light: pick(0, '#f7f8fb'), dark: pick(255, '#141a25') };
+}
 export function proVars(p: ProConfig): string {
   const fp = FONT_PAIRS.find((f) => f.id === p.look.fontPair) || FONT_PAIRS[0];
   const [r, rb] = ({ sharp: ['4px', '4px'], soft: ['14px', '12px'], round: ['24px', '999px'] } as Record<string, string[]>)[p.look.radius] || ['14px', '12px'];
-  return `:root{--ac:${p.look.accent};--ac2:${p.look.accent2};--on:${onColor(p.look.accent)};--r:${r};--rb:${rb};--hf:${fp.head};--bf:${fp.body}}`;
+  const ta = textAccents(p.look.accent);
+  return `:root{--ac:${p.look.accent};--ac2:${p.look.accent2};--actl:${ta.light};--actd:${ta.dark};--on:${onColor(p.look.accent)};--r:${r};--rb:${rb};--hf:${fp.head};--bf:${fp.body}}`;
 }
 
 const FRAME_JS = (preview: boolean) => `(function(){var P=function(m){parent.postMessage(m,'*')};${preview ? "var Y=/*Y*/0;if(Y)window.scrollTo(0,Y);var tm;window.addEventListener('scroll',function(){clearTimeout(tm);tm=setTimeout(function(){P({t:'y',y:window.scrollY})},120)},{passive:true});window.addEventListener('message',function(e){var m=e.data||{};if(m.t==='go'&&m.sec){var el=document.getElementById(m.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}});" : ''}
 document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a');if(!a)return;var h=a.getAttribute('href')||'';if(h.charAt(0)==='#')return;if(/^(https?:|mailto:|tel:)/i.test(h)){ev.preventDefault();P({t:'ext',u:h})}},true);
 window.addEventListener('error',function(e){P({t:'err',m:String(e.message||e),l:e.lineno||0})});P({t:'ready'})})();`;
 
+/**
+ * Content-Security-Policy for an exported Pro site. Even if hostile text ever slipped past the escaping, the browser would refuse to run it:
+ * only the site's own script files execute (no inline scripts or handlers, no eval), nothing can be framed or embedded, no forms, and the only
+ * places the page may talk to are itself, your cloud inbox, and the optional e-mail endpoint.
+ */
+export function proCsp(o: { cloudUrl?: string; endpoint?: string }): string {
+  const origin = (u?: string) => { try { return u ? new URL(u).origin : ''; } catch { return ''; } };
+  const connect = ["'self'", origin(o.cloudUrl), origin(o.endpoint)].filter(Boolean);
+  return ["default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com', "img-src 'self' data: blob: https:", `connect-src ${connect.join(' ')}`, "form-action 'none'", "base-uri 'none'", "object-src 'none'"].join('; ');
+}
+
 export function buildPro(cfg: SiteConfig, opts: BuildOptions): BuiltSite {
   const p = cfg.pro as ProConfig;
   const inline = opts.mode !== 'export';
   const code = cfg.code || { css: '', js: '', head: '' };
   const site = proToSite(cfg, opts);
+  const strict = !inline && !code.js && !code.head;   // a customer's own JavaScript / head code (analytics…) would be blocked by a strict policy, so it is only applied when there is none
   const data = safeJson(site);
   const b = p.business;
   const fp = FONT_PAIRS.find((f) => f.id === p.look.fontPair) || FONT_PAIRS[0];
@@ -184,6 +214,7 @@ export function buildPro(cfg: SiteConfig, opts: BuildOptions): BuiltSite {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${strict ? `<meta http-equiv="Content-Security-Policy" content="${e(proCsp({ cloudUrl: (site.cloud && site.cloud.u) || '', endpoint: site.ep || '' }))}">\n` : ''}<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>${e(title)}</title>
 <meta name="description" content="${e(desc)}">
 <meta property="og:title" content="${e(title)}">
@@ -264,6 +295,8 @@ ${cloud ? `  CLOUD INBOX: every order, booking, enquiry and sign-up is also sent
   site-data.json to your hosting, replacing the old one.
 
 GOOD TO KNOW
+  - Security: the page carries a strict Content-Security-Policy (only its own scripts run). If you add your own JavaScript or head code
+    in the builder, that policy is left out so your code keeps working.
   - Works offline-friendly and on old phones. Google Fonts load from Google unless you chose System fonts.
   - Made with the Template Builder (Site Engine).
 `;

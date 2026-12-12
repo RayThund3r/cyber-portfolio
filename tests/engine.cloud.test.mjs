@@ -14,7 +14,13 @@ const PASS = 'owner-pass-123';
 let ipn = 0; const nextIp = () => `172.16.${(++ipn >> 8) & 255}.${ipn & 255}`;
 const settle = async (cond, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await cond()) return true; await new Promise((r) => setTimeout(r, 8)); } return false; };
 const verifierFor = (id, pass) => Core.cloudVerifier(Core.cloudToken(id, pass));
-const ownerCall = async (id, body, pass = PASS) => route.POST(new Request('http://x/api/site', { method: 'POST', headers: { 'x-forwarded-for': nextIp() }, body: JSON.stringify({ id, token: Core.cloudToken(id, pass), ...body }) }));
+// stretched (v2) shops: small work factor keeps the suite fast; the real one (200,000) is exercised in builder.pro.test.mjs and the browser tests
+const tokenV2 = (id, pass, n = 2000) => Core.cloudTokenFrom(Core.stretch(id, pass, n));
+const registerV2 = (id, pass = PASS, n = 2000) => C.registerSite({ id, projectId: 'PRJ-' + id, name: id, ownerEmail: '', verifier: Core.cloudVerifier(tokenV2(id, pass, n)), scheme: { v: 2, n } });
+const siteV2 = (id, pass = PASS, n = 2000, over = {}) => site(id, { adm: { h: Core.loginHash(Core.stretch(id, pass, n)), v: 2, n }, ...over });
+const callV2 = (id, body, pass = PASS, n = 2000) => route.POST(new Request('http://x/api/site', { method: 'POST', headers: { 'x-forwarded-for': nextIp() }, body: JSON.stringify({ id, token: tokenV2(id, pass, n), ...body }) }));
+const listV2 = async (id, pass, n) => (await callV2(id, { action: 'owner.list' }, pass, n)).body;
+const ownerCall = async (id, body, pass = PASS, v = 1) => route.POST(new Request('http://x/api/site', { method: 'POST', headers: { 'x-forwarded-for': nextIp() }, body: JSON.stringify({ id, token: v === 2 ? tokenV2(id, pass, Core.PBKDF2_N) : Core.cloudToken(id, pass), ...body }) }));
 const ownerList = async (id, pass) => (await ownerCall(id, { action: 'owner.list' }, pass)).body;
 
 // the "network": routes /api/site to the real handlers; can be switched off, made flaky, or lose responses
@@ -90,15 +96,28 @@ t('CLOUD DOWN at login: the passcode saved with the site is the offline fallback
   await login(B, PASS); assert.ok(await settle(() => !!B.$('.kp')), 'right passcode works offline'); assert.ok(await settle(() => /unreachable/.test(B.$('.am').textContent)));
   const U = device(site('neverreg001')); await login(U, PASS); assert.ok(await settle(() => !!U.$('.kp')), 'site unknown to the server → local passcode still works');
 });
-t('PASSCODE CHANGE in the admin rotates the cloud credential too (no lock-out)', async () => {
+t('PASSCODE CHANGE in the admin rotates the cloud credential AND upgrades the shop to the stretched scheme — and a device holding the OLD copy of the site still signs in with the new passcode (the server tells it the scheme)', async () => {
   const id = 'rotate0001'; await register(id); const B = device(site(id)); await login(B); assert.ok(await settle(() => /Live/.test(B.$('.am').textContent)));
-  tab(B, 'sec'); B.type(B.$('#pw1'), 'a-brand-new-passcode'); B.click(B.$('[data-act=pw]')); assert.ok(await settle(async () => (await ownerCall(id, { action: 'owner.list' }, PASS)).status === 401), 'old credential dead');
-  assert.equal((await ownerCall(id, { action: 'owner.list' }, 'a-brand-new-passcode')).status, 200, 'new credential works'); B.click(B.$('[data-act=logout]')); await login(B, 'a-brand-new-passcode'); assert.ok(await settle(() => /Live/.test(B.$('.am').textContent)), 'signs in to the cloud with the new passcode');
-  const C2 = device(site(id)); await login(C2, PASS); await C2.sleep(80); assert.ok(C2.$('#pw') && !C2.$('.kp'), 'the OLD passcode is refused on every device (cloud knows it was changed)');
-  await login(C2, 'a-brand-new-passcode'); assert.ok(await settle(() => !!C2.$('.kp') && /Live/.test(C2.$('.am').textContent)), 'the NEW passcode works on a device that never saw the change, although its saved copy is the old one');
+  tab(B, 'sec'); B.type(B.$('#pw1'), 'a-brand-new-passcode'); B.type(B.$('#pw2'), 'a-brand-new-passcode'); B.click(B.$('[data-act=pw]')); assert.ok(await settle(async () => (await ownerCall(id, { action: 'owner.list' }, PASS)).status === 401), 'old credential dead');
+  const sch = async () => (await route.POST(new Request('http://x/api/site', { method: 'POST', headers: { 'x-forwarded-for': nextIp() }, body: JSON.stringify({ id, action: 'scheme' }) }))).body;
+  assert.deepEqual(await sch(), { ok: true, v: 2, n: Core.PBKDF2_N }, 'the shop is now stretched (200,000 iterations)'); assert.equal((await ownerCall(id, { action: 'owner.list' }, 'a-brand-new-passcode', 2)).status, 200, 'new (stretched) credential works'); assert.equal((await ownerCall(id, { action: 'owner.list' }, 'a-brand-new-passcode', 1)).status, 401, 'the legacy-style token for the new passcode does not');
+  B.click(B.$('[data-act=logout]')); await login(B, 'a-brand-new-passcode'); assert.ok(await settle(() => !!B.$('.am') && /Live/.test(B.$('.am').textContent), 5000), 'signs in to the cloud with the new passcode');
+  const C2 = device(site(id)); /* a device whose copy of the site still says "legacy" */ await login(C2, PASS); await C2.sleep(700); assert.ok(C2.$('#pw') && !C2.$('.am'), 'the OLD passcode is refused on every device');
+  await login(C2, 'a-brand-new-passcode'); assert.ok(await settle(() => !!C2.$('.am') && /Live/.test(C2.$('.am').textContent), 6000), 'the NEW passcode works on a device that never saw the change — it asked the server which scheme to use'); assert.equal(C2.errors.length + B.errors.length, 0);
+});
+t('STRETCHED SHOP (v2): owner signs in on another device and sees orders live; wrong passcode, the published hash and the master key are refused; a stale legacy copy of the site still works; offline falls back to the local stretched check', async () => {
+  const id = 'stretchshop1'; await registerV2(id); const s2 = siteV2(id), A = device(s2); const ref = place(A);
+  assert.ok(await settle(async () => (await listV2(id)).orders.some((o) => o.ref === ref))); assert.equal(queueLen(A, id), 0);
+  const B = device(s2); await login(B); assert.ok(await settle(() => !!B.$('.am') && /Live/.test(B.$('.am').textContent), 5000), 'stretched owner sign-in reaches the live cloud inbox'); tab(B, 'ord'); assert.ok(B.$('.am').textContent.includes(ref));
+  for (const [label, pw] of [['wrong passcode', 'wrong-passcode-1'], ['the published hash', s2.adm.h], ['the master key', Core.stretch(id, PASS, 2000)], ['the legacy token of the right passcode', Core.cloudToken(id, PASS)]]) { const D = device(s2); await login(D, pw); await D.sleep(500); assert.ok(D.$('#pw') && !D.$('.am'), label + ' must be refused'); }
+  const stale = device(site(id)); /* its copy of the site says legacy, the server says v2 */ await login(stale); assert.ok(await settle(() => !!stale.$('.am') && /Live/.test(stale.$('.am').textContent), 5000), 'a stale legacy copy still signs in: the server tells it the scheme');
+  const off = device(s2, net({ down: () => true })); await login(off); assert.ok(await settle(() => !!off.$('.am'), 4000), 'cloud down → the passcode saved with the site (stretched) is the offline fallback'); assert.ok(await settle(() => /unreachable/.test(off.$('.am').textContent)));
+  const off2 = device(s2, net({ down: () => true })); await login(off2, 'wrong-passcode-1'); await off2.sleep(600); assert.ok(off2.$('#pw') && !off2.$('.am'), 'offline, a wrong passcode is still refused');
+  const dump = JSON.stringify([...B.localStorage._store.entries()]); for (const secret of [PASS, Core.stretch(id, PASS, 2000), tokenV2(id, PASS), Core.cloudVerifier(tokenV2(id, PASS))]) assert.ok(!dump.includes(secret), 'a secret reached browser storage');
+  assert.equal(A.errors.length + B.errors.length + stale.errors.length + off.errors.length, 0);
 });
 t('SECRETS: the owner token / verifier are never written to browser storage', async () => {
-  const id = 'secretsite1'; await register(id); const B = device(site(id)); await login(B); await settle(() => /Live/.test(B.$('.am').textContent)); tab(B, 'sec'); B.type(B.$('#pw1'), 'another-passcode-1'); B.click(B.$('[data-act=pw]')); await B.sleep(80);
+  const id = 'secretsite1'; await register(id); const B = device(site(id)); await login(B); await settle(() => /Live/.test(B.$('.am').textContent)); tab(B, 'sec'); B.type(B.$('#pw1'), 'another-passcode-1'); B.type(B.$('#pw2'), 'another-passcode-1'); B.click(B.$('[data-act=pw]')); await B.sleep(80);
   const dump = JSON.stringify([...B.localStorage._store.entries()]); for (const secret of [Core.cloudToken(id, PASS), Core.cloudVerifier(Core.cloudToken(id, PASS)), Core.cloudToken(id, 'another-passcode-1'), PASS, 'another-passcode-1']) assert.ok(!dump.includes(secret), 'leaked a secret into storage');
 });
 t('HOSTILE visitor data (script/markup in names, notes, items) is inert in the owner admin', async () => {
@@ -112,11 +131,36 @@ t('QUOTE site: enquiry + newsletter from a visitor reach the owner on another de
   const id = 'quotesite01'; await register(id); const s = site(id, { mode: 'quote' }), A = device(s), B = device(s);
   A.type(A.$('#qt_n'), 'Cy Mugisha'); A.type(A.$('#qt_p'), 'cy@mail.com'); A.type(A.$('#qt_m'), 'Need 50 cupcakes'); A.click(A.$('[data-act=quote]')); A.click(A.$$('[data-act=close]').pop()); A.type(A.$('#nl'), 'fan@x.co'); A.click(A.$('[data-act=news]'));
   assert.ok(await settle(async () => { const l = await ownerList(id); return l.enquiries.length === 1 && l.subs.length === 1; })); await login(B); await settle(() => /Live/.test(B.$('.am').textContent)); tab(B, 'enq'); assert.ok(B.$('.am').textContent.includes('Need 50 cupcakes'));
-  B.click(B.$('[data-act=edone]')); assert.ok(await settle(async () => (await ownerList(id)).enquiries[0].st === 'Done')); B.click(B.$('[data-act=edel]')); assert.ok(await settle(async () => (await ownerList(id)).enquiries.length === 0));
+  B.click(B.$('[data-act=edone]')); assert.ok(await settle(async () => (await ownerList(id)).enquiries[0].st === 'Done')); B.click(B.$('[data-act=edel]')); assert.ok(/Undo/.test(B.$('.toast').textContent) && !B.$('.am').textContent.includes('Done'), 'deleted at once with an Undo offer'); assert.equal((await ownerList(id)).enquiries.length, 1, 'the server delete waits for the Undo window'); B.click(B.$('[data-act=undo]')); assert.ok(B.$('[data-act=edel]'), 'Undo brings the enquiry back'); await B.sleep(150); assert.equal((await ownerList(id)).enquiries.length, 1, 'and it was never deleted on the server'); B.click(B.$('[data-act=edel]')); B.sb.fire('pagehide'); assert.ok(await settle(async () => (await ownerList(id)).enquiries.length === 0), 'leaving the page commits the delete');
+});
+t('A BACKGROUND CLOUD REFRESH NEVER WIPES A FORM THE OWNER IS TYPING IN (settings tab keeps its text; data tabs still update live)', async () => {
+  const id = 'refreshsafe'; await register(id); const B = device(site(id)); await login(B); await settle(() => /Live/.test(B.$('.am').textContent));
+  tab(B, 'set'); const field = B.$('#s_name'); B.type(field, 'Half-typed business name'); const before = B.network.calls;
+  B.doc.fire('visibilitychange', B.doc.body); B.click(B.$('[data-act=crefresh]')); await settle(() => B.network.calls > before); await B.sleep(80);
+  assert.ok(B.network.calls > before, 'a refresh really happened'); assert.equal(B.$('#s_name'), field, 'same element — the form was not re-rendered'); assert.equal(B.$('#s_name').value, 'Half-typed business name'); assert.ok(/Live/.test(B.$('#cb').textContent), 'banner still updates in place');
+  tab(B, 'ord'); const A = device(site(id)); const ref = place(A); await settle(async () => (await ownerList(id)).orders.some((o) => o.ref === ref)); B.doc.fire('visibilitychange', B.doc.body); assert.ok(await settle(() => B.$('.am').textContent.includes(ref)), 'on a data tab the refresh DOES show the new order');
+  assert.equal(B.errors.length, 0, B.errors.join('|'));
+});
+t('OWNER DELETE from the admin removes the record from the cloud; deleting a booking frees its slot for others; a queued copy never resurrects it', async () => {
+  const id = 'ownerdelete1'; await register(id); const shop = site(id), book = site(id, { mode: 'book' }), A = device(book); await A.sleep(20);
+  const time = bookFirstFree(A, 'Gone Soon', '0700333444'); assert.ok(await settle(async () => (await ownerList(id)).bookings.length === 1));
+  const Bbook = device(book); await login(Bbook); tab(Bbook, 'bk'); assert.ok(Bbook.$('.am').textContent.includes('Gone Soon')); Bbook.click(Bbook.$('[data-act=bdel]')); assert.ok(Bbook.$$('.ov').pop().textContent.includes('time slot becomes free')); Bbook.click(Bbook.$('[data-act=yes]'));
+  assert.ok(await settle(async () => (await ownerList(id)).bookings.length === 0), 'booking deleted in the cloud'); const day = A.$$('#days button')[0].dataset.v;
+  assert.ok(!(await route.GET(new Request(`http://x/api/site?id=${id}&date=${day}`, { headers: { 'x-forwarded-for': nextIp() } }))).body.taken.includes(time), 'its slot is free again');
+  const F = device(book); await F.sleep(30); assert.equal(bookFirstFree(F, 'Next Person', '0700999888'), time, 'the next visitor can take that very slot'); assert.ok(await settle(async () => (await ownerList(id)).bookings.length === 1));
+  const ref = place(device(shop), 'Del Me', '0700555000'); await settle(async () => (await ownerList(id)).orders.some((o) => o.ref === ref));
+  const Bshop = device(shop); await login(Bshop); tab(Bshop, 'ord'); assert.ok(Bshop.$('.am').textContent.includes('Del Me')); Bshop.click(Bshop.$('[data-act=odel]')); Bshop.click(Bshop.$('[data-act=yes]')); assert.ok(await settle(async () => !(await ownerList(id)).orders.some((o) => o.ref === ref)), 'order deleted in the cloud');
+  const down = device(shop, net({ down: () => true })); const r2 = place(down, 'Queued One', '0700444555'); await login(down); tab(down, 'ord'); down.click(down.$('[data-act=odel]')); down.click(down.$('[data-act=yes]'));
+  assert.equal(queueLen(down, id), 0, 'deleting also drops the unsent copy'); down.sb.fire('online'); await down.sleep(80); assert.ok(!(await ownerList(id)).orders.some((o) => o.ref === r2), 'the deleted order never reaches the cloud');
 });
 t('CLOUD UNREACHABLE at page load: the whole site (orders, admin, tracking) still works from this device', async () => {
   const id = 'nocloud001'; await register(id); const e = device(site(id), net({ down: () => true })); assert.equal(e.$$('#grid .pc').length, 2); const ref = place(e); assert.equal(localDb(e, id, 'orders').length, 1);
   await login(e); assert.ok(await settle(() => /unreachable/.test(e.$('.am').textContent)), 'banner explains'); tab(e, 'ord'); assert.ok(e.$('.am').textContent.includes(ref)); e.loc.hash = '#home'; e.click(e.$('footer [data-act=track]')); e.type(e.$('#tr_r'), ref); e.type(e.$('#tr_p'), '0700555666'); e.click(e.$('[data-act=trackgo]')); assert.ok(await settle(() => /Pending/.test(e.$('#tr_o').textContent)), 'local tracking still works'); assert.equal(e.errors.length, 0);
+});
+t('HTTPS ONLY: the owner token is never sent over plain http (except to localhost for development); a non-https cloud address is ignored and the site still works', async () => {
+  const id = 'httponly001'; await register(id);
+  for (const bad of ['http://platform.example', 'http://192.168.1.5:8787', 'ftp://platform.test', 'javascript:alert(1)', '//platform.test', 'http://localhost.evil.com']) { const n = net(); const e = device(site(id, { cloud: { u: bad, id } }), n); place(e); await login(e); await e.sleep(60); assert.equal(n.calls, 0, `${bad}: the network was used`); assert.ok(!!e.$('.am'), bad + ': the local admin still works'); assert.equal(e.errors.length, 0); }
+  for (const good of ['https://platform.test', 'http://localhost:8787', 'http://127.0.0.1:8787', 'http://localhost']) { const n = net(); const e = device(site(id, { cloud: { u: good, id } }), n); place(e); await settle(() => n.calls > 0); assert.ok(n.calls > 0, `${good}: should be allowed`); }
 });
 t('NO cloud configured / PREVIEW mode: engine behaves exactly as before and never calls the network', async () => {
   const id = 'plainsite01'; const n1 = net(), a = device(site(id, { cloud: undefined }), n1); place(a); await a.sleep(30); assert.equal(n1.calls, 0);

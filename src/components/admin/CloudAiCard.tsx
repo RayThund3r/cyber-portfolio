@@ -24,10 +24,10 @@ export default function CloudAiCard() {
     <Card title="Cloud AI (server-hosted model)" icon="cpu" className="md:col-span-2"
       right={d ? <Badge tone={d.chain?.live ? 'ok' : d.configured ? (d.ok ? 'ok' : 'bad') : 'default'}>{d.chain?.live ? `LIVE · ${d.chain.live} PROVIDER${d.chain.live > 1 ? 'S' : ''}` : !d.configured ? 'NOT SET UP' : d.ok ? 'ONLINE' : 'UNREACHABLE'}</Badge> : undefined}>
       {d?.chain && (
-        <p className="mb-3 text-xs leading-relaxed text-zinc-400">{d.chain.live ? <>Visitors are answered by <b className="text-zinc-200">{d.chain.names.join(' → ')}</b> (first one that works). </> : <>{d.chain.master ? 'No provider is ready right now: add a key or wait for a cooldown. ' : 'The master AI switch is OFF. '}</>}Manage them on the <a className="text-accent underline" href="/admin/ai-providers">AI Providers</a> page.</p>
+        <p className="mb-3 text-xs leading-relaxed text-zinc-400">{d.chain.live ? <>Visitors are answered by <b className="text-zinc-200">{d.chain.names.join(' → ')}</b> (first one that works). </> : <>{d.chain.master ? 'No provider is ready right now: add a key or wait for a cooldown. ' : 'The master AI switch is OFF. '}</>}Manage them on the <a className="text-accent underline" href="/admin/ai?tab=providers">AI Providers</a> page.</p>
       )}
       {!d ? <Skel h="h-20" /> : !d.configured && !d.chain?.live ? (
-        <p className="text-sm leading-relaxed text-zinc-400">No server of your own is set. Free AI services (Groq, Gemini, OpenRouter…) are managed on the <a className="text-accent underline" href="/admin/ai-providers">AI Providers</a> page: add a free key there and switch the service on, no redeploy needed.</p>
+        <p className="text-sm leading-relaxed text-zinc-400">No server of your own is set. Free AI services (Groq, Gemini, OpenRouter…) are managed on the <a className="text-accent underline" href="/admin/ai?tab=providers">AI page (Free AI services tab)</a>: add a free key there and switch the service on, no redeploy needed.</p>
       ) : (
         <div className="space-y-3">
           {d.configured && <dl className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[11px] text-zinc-400 sm:grid-cols-4">

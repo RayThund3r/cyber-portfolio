@@ -1,4 +1,4 @@
-// The extra admin tools (analytics, chat lab, site, health, security, board, shell, lab) share one frame.
+// The extra admin tools (analytics, chat lab, site, ai, health, security, board, shell) share one frame.
 // /admin itself (requests, bookings, portfolio, builder, studio) keeps its own page and login.
 import AdminShell from '@/components/admin/AdminShell';
 import AdminEggs from '@/components/admin/AdminEggs';

@@ -12,7 +12,9 @@ Sign in at `/admin`. The left menu groups everything:
 | Build | Templates / Customer sites | The builder's starting templates and prices; sites customers are building |
 | Build | Portfolio | Your portfolio projects |
 | Site | Content, Settings | Reviews, prices, FAQ, business details, announcement bar, maintenance mode, feature switches |
-| Pro pages | Pulse, Board, Chat Lab, AI Providers, AI Access, Events, Games, Health, Launch Pad, Security | Traffic, to-do board, assistant testing, free AI keys, seasonal events, games, checks, setup list, login/2FA/spam filter |
+| Pro pages | Analytics, Chat Lab, Site, AI, Health, Security, Board, Shell | Each page has tabs. **Analytics**: Traffic, Today and live (the old Pulse), Tools (the old Lab). **Site**: Banner and availability, World events, Your games. **AI**: Access and passes, Free AI services. **Health**: Readiness (the old Launch Pad), Checks and audit, Builder shops, Security reports. **Security**: Sign-in and protection, Activity log. Chat Lab, Board and Shell are single pages. |
+
+Old addresses still work and send you to the right tab: /admin/overview, /admin/lab, /admin/events, /admin/games, /admin/launch, /admin/ai-access, /admin/ai-providers and /admin?tab=insights.
 
 Security page: change your password, set up an authenticator app (QR code and recovery codes), and tune the spam filter.
 Changing ADMIN_PASSWORD or ADMIN_TOTP_SECRET in Vercel always resets the saved login (lock-out recovery).

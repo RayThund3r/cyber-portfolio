@@ -1,4 +1,4 @@
-// src/server/llmModels.ts — model discovery and plain-language error explanations for the AI Providers page.
+// src/server/llmModels.ts — model discovery and plain-language error explanations for the Admin → AI page (Free AI services tab).
 // Free-tier model names change every few months, so instead of trusting a hard-coded name the admin can ask the provider
 // which models THIS key may use (a free call that never touches the chat quota) and pick one.
 export interface ModelInfo { id: string; retiring?: string }

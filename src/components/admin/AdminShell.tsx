@@ -41,26 +41,19 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   { label: 'Website', items: [
     { href: '/admin?tab=content', tab: 'content', label: 'Content', icon: 'lightbulb', hint: 'Reviews, prices, FAQ, guides, promise and map' },
     { href: '/admin?tab=settings', tab: 'settings', label: 'Settings', icon: 'wrench', hint: 'Business details, maintenance mode, optional features' },
-    { href: '/admin/site', label: 'Banner & content', icon: 'flag', key: 's', hint: 'Announcement bar, availability, content check' },
-    { href: '/admin/events', label: 'Events', icon: 'bell', key: 'v', hint: 'Holidays, national days, surprise banners' },
-    { href: '/admin/games', label: 'Games', icon: 'gamepad', key: 'm', hint: 'Embed your own web games' },
+    { href: '/admin/site', label: 'Site', icon: 'flag', key: 's', hint: 'Announcement bar, availability, holiday events, your games' },
   ] },
   { label: 'Insight', items: [
-    { href: '/admin/overview', label: 'Pulse', icon: 'spark', key: 'o', hint: 'The big picture' },
-    { href: '/admin/analytics', label: 'Analytics', icon: 'grid', key: 'a', hint: 'Traffic, pages, devices' },
-    { href: '/admin?tab=insights', tab: 'insights', label: 'Activity log', icon: 'compass', hint: 'Unanswered chat questions, errors, sign-ins' },
+    { href: '/admin/analytics', label: 'Analytics', icon: 'grid', key: 'a', hint: 'Traffic, today and live, link builder and reports' },
     { href: '/admin/chat', label: 'Chat Lab', icon: 'brain', key: 'c', hint: 'Questions, gaps, playground' },
   ] },
   { label: 'System', items: [
-    { href: '/admin/launch', label: 'Launch Pad', icon: 'bolt', key: 'x', hint: 'Readiness score and what is left to switch on' },
-    { href: '/admin/ai-access', label: 'AI Access', icon: 'key', key: 'i', hint: 'Daily limits, plans, access codes' },
-    { href: '/admin/ai-providers', label: 'AI Providers', icon: 'cpu', key: 'p', hint: 'Free AI services: switch on/off, order, limits' },
-    { href: '/admin/health', label: 'Health', icon: 'shield', key: 'h', hint: 'Env, SEO audit, uptime' },
-    { href: '/admin/security', label: 'Security', icon: 'lock', key: 'e', hint: 'Sessions, 2FA, audit' },
+    { href: '/admin/ai', label: 'AI', icon: 'cpu', key: 'i', hint: 'Who may use the assistant, passes, and the free AI services' },
+    { href: '/admin/health', label: 'Health', icon: 'bolt', key: 'h', hint: 'Launch readiness, setup checklist, SEO audit, builder shops' },
+    { href: '/admin/security', label: 'Security', icon: 'lock', key: 'e', hint: 'Sessions, 2FA, sign-in history, activity log, lock-down' },
     { href: '/admin?tab=data', tab: 'data', label: 'Backup & data', icon: 'disk', hint: 'Backups, restore, CSV export' },
     { href: '/admin/board', label: 'Board', icon: 'puzzle', key: 'b', hint: 'Your to-do kanban' },
     { href: '/admin/shell', label: 'Shell', icon: 'terminal', key: 't', hint: 'Command-line for the panel' },
-    { href: '/admin/lab', label: 'Lab', icon: 'lightbulb', key: 'l', hint: 'Pulse, digest, link builder' },
   ] },
 ];
 export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
@@ -183,7 +176,7 @@ function Frame({ children }: { children: ReactNode }) {
                 ))}
               </nav>
               <div className="space-y-2 border-t border-zinc-800/80 p-3">
-                <Link href="/admin/health" className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] ${me?.store !== 'memory' ? 'border-emerald-500/25 bg-emerald-500/5 text-emerald-300' : 'border-amber-500/40 bg-amber-500/10 text-amber-300'}`}>
+                <Link href="/admin/health?tab=checks" className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] ${me?.store !== 'memory' ? 'border-emerald-500/25 bg-emerald-500/5 text-emerald-300' : 'border-amber-500/40 bg-amber-500/10 text-amber-300'}`}>
                   <span className={`h-2 w-2 flex-none rounded-full ${me?.store !== 'memory' ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} />
                   <span className="flex-1 font-medium">{me?.store === 'memory' ? 'Temporary storage' : 'Permanent storage'}</span><span className="underline decoration-dotted">{me?.store !== 'memory' ? 'ok' : 'fix'}</span>
                 </Link>
@@ -234,7 +227,7 @@ function Palette({ onClose, signOut }: { onClose: () => void; signOut: () => Pro
       { id: 'ghost', label: ghost ? 'Turn ghost mode off' : 'Turn ghost mode on', hint: 'Blur names, emails and messages', icon: 'lock' as IconName, run: () => setGhost(!ghost), kw: 'privacy blur screen share' },
       { id: 'theme', label: 'Cycle colour theme', hint: 'cyan / amber / emerald', icon: 'spark' as IconName, run: cycleTheme, kw: 'colour color accent' },
       { id: 'banner', label: 'Write an announcement', hint: 'Opens Site settings', icon: 'bell' as IconName, run: go('/admin/site'), kw: 'announce banner notice' },
-      { id: 'seo', label: 'Run the SEO audit', hint: 'Health → SEO', icon: 'search' as IconName, run: go('/admin/health'), kw: 'seo audit lighthouse' },
+      { id: 'seo', label: 'Run the SEO audit', hint: 'Health → SEO', icon: 'search' as IconName, run: go('/admin/health?tab=checks'), kw: 'seo audit lighthouse' },
       { id: 'tfa', label: 'Set up two-factor sign-in', hint: 'Security', icon: 'shield' as IconName, run: go('/admin/security'), kw: '2fa totp authenticator' },
       { id: 'copy', label: 'Copy site address', hint: location.origin, icon: 'globe' as IconName, run: () => { void navigator.clipboard?.writeText(location.origin).then(() => toast('Copied')); }, kw: 'url link' },
       { id: 'site', label: 'Open the live site', hint: 'New tab', icon: 'arrow' as IconName, run: () => window.open('/', '_blank'), kw: 'public' },

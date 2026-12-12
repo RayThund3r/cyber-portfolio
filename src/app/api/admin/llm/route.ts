@@ -20,7 +20,7 @@ export const GET = admin(async () => {
 /** Sends one short prompt and reports time to first token, total time and the answer. */
 export const POST = admin(async ({ body }) => {
   const list = await candidates();
-  if (!list.length) throw Object.assign(new Error('No AI provider is ready. Add a free key on the AI Providers page (and make sure the master switch is on).'), { status: 400 });
+  if (!list.length) throw Object.assign(new Error('No AI provider is ready. Add a free key in Admin → AI (Free AI services tab) and make sure the master switch is on.'), { status: 400 });
   const prompt = String(body.prompt || 'Say hello in one short sentence.').slice(0, 300);
   const t0 = Date.now();
   const ctl = new AbortController();
@@ -46,6 +46,6 @@ export const POST = admin(async ({ body }) => {
     const words = text.split(/\s+/).filter(Boolean).length;
     return { ok: true, via: list.find((x) => x.id === via)?.label || via, text: text.trim(), firstTokenMs: first, totalMs: total, wordsPerSec: total > first ? Math.round((words / ((total - first) / 1000)) * 10) / 10 : 0 };
   } catch {
-    throw Object.assign(new Error('No provider answered in time (or all of them refused). Open AI Providers and use the Test button on each to see why.'), { status: 502 });
+    throw Object.assign(new Error('No provider answered in time (or all of them refused). Open Admin → AI (Free AI services tab) and use the Test button on each to see why.'), { status: 502 });
   } finally { clearTimeout(timer); }
 }, true);

@@ -617,3 +617,51 @@ Honest status: not run through next build; studio was bundled with esbuild and e
 ## Round 81 (the assistant and the rest of the site learn about the 3D games)
 - "any new games" returned gaming-PC advice: the assistant had no idea the 3D games existed. Now "any new games / do you have 3D games / arcade games / puzzle games" list the right games, and "what's new" lists the 3D games (changelog entry added).
 - Also updated: home page games card, /games page description. Tests added to tests/games3d.test.cjs.
+
+## Round 82 (selective merge of the shared src-v9 build)
+v9 is an OLDER line of the project (CyberChatWidget, emoji icons, simpler admin auth). Our site is ahead on admin login, icons, studio and chat, so nothing was copied wholesale. Only what was missing was ported by hand, with icons instead of emoji.
+- Taken: stretched (PBKDF2, 200,000 rounds) owner passcodes for builder sites (engine/core.js, sha256.ts, pro.ts, FieldForm, cloud.ts, projects.ts, api/site scheme action). Old sites keep the legacy scheme; changing the owner passcode upgrades them. Weak passcodes are refused.
+- Taken: strict Content-Security-Policy on exported Pro sites (left out when the owner adds custom JS/head code), README note, `default-src 'none'` CSP on /api responses, https-only cloud URL, per-shop owner failure budget (CLOUD_OWNER_FAIL_BUDGET).
+- Taken (engine admin): delete orders/bookings/enquiries, cloud refresh no longer wipes typed text, dialog focus trap, delivery/payment/promo/note on order cards and receipts, booking default-day filter, no inline onerror, phone menu rows, readable text accent.
+- Taken: scripts/backup-data.mjs and scripts/cloud-admin.mjs (self-hosted file store only; on Vercel with Redis they do nothing useful), tests/dom.js clock, v9 tests merged, tests/browser/{pw,gen-sites,csp}.cjs (manual, need Playwright).
+- Real-browser check: tests/browser/csp.cjs against all six exported Pro templates: zero CSP violations in normal use (including admin login with a stretched passcode), every injection technique blocked, and the control run without the policy lets them through. 3 passed.
+- NOT taken: v9 admin auth model and its auth/adminroute/limits tests (ours is newer), `__Host-` cookie prefix (risk of locking the admin out for little gain), v9 visual/audit/cloud-e2e browser scripts and docs (reference only).
+- DEPLOY: set ADMIN_SESSION_SECRET (or ADMIN_PASSWORD, 10+ chars) in production. Without it, generating a Pro-site owner passcode now refuses instead of using a guessable default.
+- Chat: "What's new" has a Safer website builder sites entry.
+- Not verified: `next build`, real phones.
+
+## Round 83 (buff-up plan, Phase 1 of 5: sign-in and passcodes)
+Plan: 1 sign-in and passcodes (this round), 2 owner admin tools (search, filters, CSV, undo delete), 3 security headers and monitoring, 4 backup and operator tools, 5 accessibility and browser tests. One phase per go.
+- Builder passcode field: live 4-step strength meter, show/hide, "Suggest a passcode" (five random words + number from the browser's secure random source, rejection-sampled, ~46 bits before stretching), Copy, plain note that it cannot be recovered. Meter scores come from `passwordStrength` (sha256.ts) and `Core.passScore` (engine/core.js); a test checks both agree on 3,000 random strings and that a refused passcode is never above Weak.
+- Generated-site owner login: show/hide button, Caps Lock hint, inline message (not a toast) with tries left, pause grows 30 s, 2 min, 10 min, 30 min if wrong guesses continue (resets on a correct sign-in), empty submit gets a message, button no longer stuck on "Checking".
+- Owner passcode change: confirm field (typo caught), live meter, text says whether the site is on the stronger or older protection; older sites get a dashboard nudge that opens the change form.
+- Tests: new SIGN-IN EXPERIENCE test, meter/suggester parity test, two older tests updated for the confirm field. New real-browser script tests/browser/signin.cjs (phone viewport, real 200,000-round check): 2 passed. Screenshots checked at 390 px.
+- Not verified: next build, real phones, the builder-side React field in a browser (only type-checked by the syntax pass and logic tests).
+
+## Rounds 84-87 (buff-up plan, Phases 2-5)
+Phase 2, owner admin of generated sites (engine): search box (name, phone, reference, item, message) and status chips with counts on Orders, Bookings and Enquiries; "N of M shown"; the CSV button exports exactly the filtered rows (file name gets "-filtered"); filters survive tab switches; a cloud refresh while typing no longer wipes the search box (only the list, chips and banner update). Enquiry delete is now instant with a 7 s Undo (committed on timeout or when the page is left); orders and bookings keep their confirmation dialog because deleting them frees slots and cannot be undone. Toast sits above the phone tab bar.
+Phase 3, security headers and monitoring: a second, stricter CSP in REPORT-ONLY mode on the main site (nothing is blocked), browsers report violations to /api/csp-report, stored as directive + blocked host + page path only (no query strings, extension noise dropped, 150-row cap, per-IP and hourly rate limits, always answers 204). Admin → Health shows the list with a Clear button. /api responses also carry `default-src 'none'`. Health checklist has a new "Builder passcode secret" row. The main-site CSP `script-src` is still NOT enforced (Next inline scripts need nonces; doing that blind could break the site). Use the report list to decide.
+Phase 4, operator tools: Admin → Health lists every builder shop (usage, scheme, switched-off state), with Switch off/on, Delete records and Delete shop (typing the shop id is required). Real-data tests for scripts/cloud-admin.mjs and scripts/backup-data.mjs (tests/scripts.test.cjs). BUG FOUND AND FIXED in the v9 script: our store keeps a .bak of the last good copy, so deleting only the .json file made the server bring a deleted shop back; the script now removes both. Backup/restore round trip tested. The scripts still only work on the file store (self-hosted); on Vercel with Redis use the admin panel above.
+Phase 5, accessibility: new phone-size browser audit (tests/browser/admin-a11y.cjs) found icon-only buttons without names in the generated-site admin (delete product, delete enquiry, WhatsApp links) and unlabeled status selects; all now have names. Audit covers every admin tab: names, labels, 32 px tap targets, no sideways scroll, no CSP violations, focus trap in dialogs. 10 passed.
+Chat: "what's new" has entries for the new owner admin, passcodes and builder-site safety.
+Still not verified: next build, real phones, the builder-side React pieces and Health page in a browser (logic is tested, pages only syntax-checked).
+
+## Round 88 (admin sidebar: related pages merged into tabs)
+The admin sidebar went from 29 items to 23. Related pages became tabs of one page; every old address still works and sends you to the right tab, so bookmarks, the command palette and the Shell page's "go to" names keep working. Each panel is the old page's body, moved into `src/components/admin/*Panel.tsx` unchanged (except where noted); the pages are now small tab hosts (`TabbedPage` + `useUrlTab`, the tab is kept in the address as `?tab=`, an unknown tab opens the first one).
+
+| New page | Tabs | Old addresses that redirect |
+|---|---|---|
+| **AI** `/admin/ai` | Access and passes, Free AI services | `/admin/ai-access`, `/admin/ai-providers` |
+| **Health** `/admin/health` | Readiness (default, the old Launch Pad), Checks and audit, Builder shops, Security reports | `/admin/launch` |
+| **Site** `/admin/site` | Banner and availability, World events, Your games | `/admin/events`, `/admin/games` |
+| **Analytics** `/admin/analytics` | Traffic (default), Today and live (the old Pulse), Tools (the old Lab) | `/admin/overview`, `/admin/lab` |
+| **Security** `/admin/security` | Sign-in and protection, Activity log | `/admin?tab=insights` |
+
+- The Activity log panel no longer repeats "Page views", "Top pages" and "Questions the chat couldn't answer" (Analytics and Chat Lab already show them; the panel links there). It keeps actions taken, requests by status, recent admin activity (it holds Sign out everywhere / Lock everything down / Clear log) and errors.
+- Sidebar jump keys that went away with their items: `p`, `x`, `v`, `m`, `o`, `l`. The Lab tools list of "g then ..." keys is now built from the sidebar itself, so it cannot go stale.
+- Hints and messages that named the old pages now name the new ones (Launch checklist, cloud AI card, AI error text, Overview "Fix it", storage links).
+- **Not merged, on purpose:** Templates and Customer sites (two builder tabs on the desk page; separate workflows and different data), the Data and Lab keyboard-shortcut cards, Chat Lab, Board, Shell, Studio, Portfolio, Art, Repairs, Software.
+- The assistant's "what's new" knows about the tidier admin.
+- Tests: `tests/admin.merge.test.cjs` (every sidebar link, old address, in-code admin link, Shell name, tab id and jump key resolves; page files export only a default; panels exist).
+- Verified in headless Chromium with a stand-in for `next/navigation`: tab switching, address updates, fallback for unknown tabs, keyboard use, no extra history entries, no sideways scroll at 390 px, and all 14 tabs of the five merged pages mount and show their error state with no console errors when the server answers 500. Under an empty `{}` answer 11 of them throw, and so did the original pages in the previous zip under the same stub, so that is not new.
+- **Not verified:** `next build` / Vercel type check (only a stubbed type check that showed no new kinds of error), real phones, Tailwind layout of the tab bar over the real panels, and the pages with real data.

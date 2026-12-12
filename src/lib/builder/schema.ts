@@ -14,6 +14,7 @@ export interface Field {
   min?: number;              // number fields (max = numeric maximum)
   hidden?: boolean;          // never shown in the form (stored derived values)
   companion?: string;        // passcode: key of a second field that is set together with this one
+  scheme?: string;           // passcode: key of the hidden field that records which hashing scheme produced the values (2 = stretched PBKDF2)
   itemLabel?: string;        // list: name of one item ("Service")
   titleKey?: string;         // list: which item field names the row
 }

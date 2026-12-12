@@ -1,6 +1,6 @@
 // src/lib/events/calendar.ts — the site's "world calendar": holidays, national days and awareness days the site can react to.
 // Pure and offline (no news feed, no API): fixed dates, Easter computed, and a small table for moon-based dates (approximate: the real day
-// can differ by one in some countries). Surprise events (a national mourning, a big sports night) are added by the owner in Admin → Events.
+// can differ by one in some countries). Surprise events (a national mourning, a big sports night) are added by the owner in Admin → Site → Events.
 import type { IconName } from '@/components/ui/Icon';
 
 export type FxName = 'confetti' | 'snow' | 'hearts' | 'lanterns' | 'stars' | 'leaves' | 'rain' | 'matrix' | 'barrel' | 'none';
@@ -24,7 +24,7 @@ export interface WorldEvent {
   href?: string;
   /** For moon-based dates the table is approximate. */
   approx?: boolean;
-  /** Needs the owner's approval in Admin → Events before the public site shows it. */
+  /** Needs the owner's approval in Admin → Site → Events before the public site shows it. */
   review?: boolean;
 }
 

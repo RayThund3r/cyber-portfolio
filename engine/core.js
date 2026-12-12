@@ -24,8 +24,9 @@ var Core = (function () {
     }
     return out;
   }
-  function sha256(str) {
-    var b = utf8(str), l = b.length, h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], i, j, w = new Array(64);
+  function sha256(str) { return sha256b(utf8(str)); }
+  function sha256b(bytes) {
+    var b = bytes.slice(), l = b.length, h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], i, j, w = new Array(64);
     b.push(0x80);
     while (b.length % 64 !== 56) b.push(0);
     var hi = Math.floor((l * 8) / 4294967296), lo = (l * 8) >>> 0;
@@ -49,12 +50,78 @@ var Core = (function () {
     for (i = 0; i < 8; i++) hex += ('00000000' + (h[i] >>> 0).toString(16)).slice(-8);
     return hex;
   }
+  /* ---------- PBKDF2-HMAC-SHA256: deliberately SLOW (makes guessing a passcode from the public login hash very expensive) ----------
+     Optimised (typed arrays, precomputed HMAC midstates: 2 compressions per iteration) and checked bit-for-bit against Node's crypto.pbkdf2Sync. */
+  var K32 = new Int32Array(K256.map(function (x) { return x | 0; })), IV32 = new Int32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  function compress(h, w) {
+    var i, s0, s1, t1, t2, x, y, a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (i = 16; i < 64; i++) { x = w[i - 15]; y = w[i - 2]; s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3); s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+    for (i = 0; i < 64; i++) {
+      t1 = (hh + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K32[i] + w[i]) | 0;
+      t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0; h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + hh) | 0;
+  }
+  function hexBytes(hex) { var o = []; for (var i = 0; i < hex.length; i += 2) o.push(parseInt(hex.substr(i, 2), 16)); return o; }
+  function stateHex(st) { var o = '', i; for (i = 0; i < 8; i++) o += ('00000000' + (st[i] >>> 0).toString(16)).slice(-8); return o; }
+  /** PBKDF2-HMAC-SHA256, one 32-byte block; returns 64 hex chars. password/salt are strings (UTF-8). Same as crypto.pbkdf2Sync(pass, salt, iterations, 32, 'sha256'). */
+  function pbkdf2(pass, salt, iterations) {
+    var key = utf8(pass), i, w = new Int32Array(64), is = new Int32Array(8), os = new Int32Array(8), ip = new Int32Array(8), op = new Int32Array(8), U = new Int32Array(8), T = new Int32Array(8);
+    if (key.length > 64) key = hexBytes(sha256b(key));
+    for (i = 0; i < 64; i++) { var kb = i < key.length ? key[i] : 0, sh = 24 - (i & 3) * 8; w[i >> 2] = (i & 3) ? w[i >> 2] | (((kb ^ 0x36) & 255) << sh) : ((kb ^ 0x36) & 255) << sh; }
+    ip.set(IV32); compress(ip, w);
+    for (i = 0; i < 64; i++) { var kc = i < key.length ? key[i] : 0, sc = 24 - (i & 3) * 8; w[i >> 2] = (i & 3) ? w[i >> 2] | (((kc ^ 0x5c) & 255) << sc) : ((kc ^ 0x5c) & 255) << sc; }
+    op.set(IV32); compress(op, w);
+    // U1 = HMAC(pass, salt || 00000001): inner hash continues from the ipad midstate over a message of arbitrary length
+    var msg = utf8(salt).concat([0, 0, 0, 1]), total = (64 + msg.length) * 8; msg.push(0x80); while (msg.length % 64 !== 56) msg.push(0);
+    msg.push(0, 0, 0, 0, (total >>> 24) & 255, (total >>> 16) & 255, (total >>> 8) & 255, total & 255); is.set(ip);
+    for (var off = 0; off < msg.length; off += 64) { for (i = 0; i < 16; i++) w[i] = (msg[off + i * 4] << 24) | (msg[off + i * 4 + 1] << 16) | (msg[off + i * 4 + 2] << 8) | msg[off + i * 4 + 3]; compress(is, w); }
+    for (i = 0; i < 8; i++) w[i] = is[i]; w[8] = 0x80000000 | 0; for (i = 9; i < 15; i++) w[i] = 0; w[15] = 768; os.set(op); compress(os, w);
+    for (i = 0; i < 8; i++) { U[i] = os[i]; T[i] = os[i]; }
+    for (var n = 1; n < iterations; n++) {
+      for (i = 0; i < 8; i++) w[i] = U[i]; w[8] = 0x80000000 | 0; for (i = 9; i < 15; i++) w[i] = 0; w[15] = 768; is.set(ip); compress(is, w);
+      for (i = 0; i < 8; i++) w[i] = is[i]; w[8] = 0x80000000 | 0; for (i = 9; i < 15; i++) w[i] = 0; w[15] = 768; os.set(op); compress(os, w);
+      for (i = 0; i < 8; i++) { U[i] = os[i]; T[i] ^= os[i]; }
+    }
+    return stateHex(T);
+  }
+  var PBKDF2_N = 200000;   // iterations written into every new site; the site records its own value (adm.n), so it can be raised later without breaking old sites
+  /** Owner passcode → master key. Salted per site. Everything else (public login hash, cloud token) is derived from this ONE slow computation. */
+  function stretch(siteKey, pass, n) { return pbkdf2(String(pass), 'sitepass:' + siteKey, n || PBKDF2_N); }
+  /** The public login verifier (goes into site-data.json) and the cloud token — derived with different tags so neither reveals the other. */
+  function loginHash(k) { return sha256('login:' + k); }
+  function cloudTokenFrom(k) { return sha256('cloud:' + k); }
+
   /** Passcode hash. Same formula is used by the builder (to store only a hash) and by the in-site admin (to check). */
   function hashPass(siteKey, pass) { return sha256(siteKey + ':owner:' + pass); }
   /** Cloud inbox: the owner's proof of identity. token = sha256(siteKey:cloud:passcode) lives in browser memory only;
       the server stores verifier = sha256("v:" + token) — a hash of a hash. (Different salt from hashPass, so the public login hash can't be replayed.) */
   function cloudToken(siteKey, pass) { return sha256(siteKey + ':cloud:' + pass); }
   function cloudVerifier(token) { return sha256('v:' + token); }
+  /** Live strength for the passcode meter: n 0 (empty) … 4, a short label and ONE plain tip. Never more lenient than passWeak (a refused passcode is at most n=1). */
+  function passScore(p, avoid) {
+    p = String(p == null ? '' : p); if (!p) return { n: 0, label: '', tip: '' };
+    var weak = passWeak(p, avoid); if (weak) return { n: 1, label: 'Weak', tip: weak };
+    var classes = (/[a-z]/.test(p) ? 1 : 0) + (/[A-Z]/.test(p) ? 1 : 0) + (/\d/.test(p) ? 1 : 0) + (/[^A-Za-z0-9]/.test(p) ? 1 : 0), spaced = /[\s-]\S+[\s-]\S+[\s-]/.test(p);
+    var n = 2; if (p.length >= 14 && (classes >= 2 || spaced)) n = 3; if (p.length >= 18 && (classes >= 3 || spaced)) n = 4;
+    return { n: n, label: ['', 'Weak', 'Okay', 'Good', 'Strong'][n], tip: n >= 4 ? 'Write it down somewhere safe — it cannot be recovered.' : n === 3 ? 'A few more characters make it strong.' : 'Longer is stronger — try three or four unrelated words.' };
+  }
+  /** Passcode quality check. Returns '' when fine, otherwise a plain-language reason. `avoid` = words that must not appear (business name, phone…). */
+  function passWeak(p, avoid) {
+    p = String(p == null ? '' : p);
+    if (p.length < 10) return 'Use at least 10 characters.';
+    if (/^\d+$/.test(p)) return 'Add letters — a passcode made only of digits is easy to guess.';
+    var distinct = {}, i; for (i = 0; i < p.length; i++) distinct[p.charAt(i)] = 1;
+    if (Object.keys(distinct).length < 5) return 'Too repetitive — mix in different characters.';
+    var classes = (/[a-z]/.test(p) ? 1 : 0) + (/[A-Z]/.test(p) ? 1 : 0) + (/\d/.test(p) ? 1 : 0) + (/[^A-Za-z0-9]/.test(p) ? 1 : 0);
+    if (classes < 2 && p.length < 16) return 'Mix letters with numbers or symbols (or make it 16+ characters).';
+    var l = p.toLowerCase(), common = ['password', 'passw0rd', 'qwerty', 'asdfgh', '123456', 'letmein', 'welcome', 'iloveyou', 'admin', 'abc123', 'monkey', 'dragon', 'football', '000000', '111111'];
+    for (i = 0; i < common.length; i++) if (l.indexOf(common[i]) >= 0) return 'That contains a very common password pattern — choose something less guessable.';
+    var words = (avoid || []).join(' ').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4; });
+    for (i = 0; i < words.length; i++) if (l.indexOf(words[i]) >= 0) return "Don't use your business name or phone number in the passcode.";
+    return '';
+  }
   function safeEq(a, b) { a = String(a); b = String(b); var r = a.length ^ b.length, i; for (i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return r === 0; }
 
   /* ---------- text / numbers ---------- */
@@ -216,7 +283,7 @@ var Core = (function () {
     return v;
   }
 
-  return { sha256: sha256, hashPass: hashPass, cloudToken: cloudToken, cloudVerifier: cloudVerifier, safeEq: safeEq, esc: esc, num: num, clamp: clamp, money: money, slug: slug, url: url, normPhone: normPhone, phoneOk: phoneOk, waUrl: waUrl,
+  return { sha256: sha256, hashPass: hashPass, pbkdf2: pbkdf2, stretch: stretch, loginHash: loginHash, cloudTokenFrom: cloudTokenFrom, PBKDF2_N: PBKDF2_N, passWeak: passWeak, passScore: passScore, cloudToken: cloudToken, cloudVerifier: cloudVerifier, safeEq: safeEq, esc: esc, num: num, clamp: clamp, money: money, slug: slug, url: url, normPhone: normPhone, phoneOk: phoneOk, waUrl: waUrl,
     parsePromos: parsePromos, parseKV: parseKV, applyPromo: applyPromo, cartRows: cartRows, cartTotals: cartTotals, cartAdd: cartAdd, stockOf: stockOf, filterProducts: filterProducts, categories: categories,
     parseSlots: parseSlots, dateKey: dateKey, nextDays: nextDays, slotPast: slotPast, ref: ref, csv: csv, merge: merge, bumpVisit: bumpVisit };
 })();

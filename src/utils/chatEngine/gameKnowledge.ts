@@ -111,6 +111,15 @@ export function tryGameKnowledge(raw: string, opts: GameKnowledgeOpts = {}): Gam
 
   // Context help: no game named, but one is open.
   const cg = ctx ? GAMES.find((g) => g.id === ctx.game) : undefined;
+  // "play", "let's play together", "start the game" while a game is open: say how to start and what the assistant can do.
+  if (cg && /^(?:(?:ok(?:ay)? )?(?:play|start|begin|go)(?: (?:it|the game|this game|now))?|(?:let us|lets|let's|can we|shall we) (?:play|start)(?: (?:the|this|a))?(?: game)?(?: together| with me)?|play (?:the |this )?game(?: with me| together)?|play with me|i want to play|start playing)$/.test(q)) {
+    const g = guideFor(cg.id);
+    const started = ctx && ctx.status === 'playing';
+    const text = started
+      ? `You are already in a round of **${cg.title}**. I can't press the keys for you, but I'll watch your score, cheer you on and give tips when you ask ("tips").`
+      : `**${cg.title}** is open. Press **Start** on the board${g ? ` (${g.hint.replace(/\.$/, '')})` : ''} and I'll watch along: I react to your score and give tips whenever you ask.\n\nI can't press keys inside this game for you. If you want a game where I play against you, say "play tic tac toe against you" or "play connect four against you" and we'll play right here in the chat.`;
+    return { human: text, expert: `GAME // ${cg.title}: start it with the Start button.`, suggestions: ['Tips for ' + cg.title, 'Play tic tac toe against you', 'Which game should I play?'] };
+  }
   if (cg) {
     const guide = guideFor(cg.id);
     if (guide && (LOSING.test(q) || /^(?:how (?:do|to) (?:i )?play|rules|controls|how does this work|what (?:is|are) (?:the )?(?:rules|controls|goal)|explain(?: this)?(?: game)?)$/.test(q))) {

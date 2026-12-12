@@ -6,7 +6,7 @@
   var $$ = function (s, e) { return Array.prototype.slice.call((e || document).querySelectorAll(s)); };
   var esc = Core.esc, num = Core.num;
   // small line icons for the generated site (no emoji, no icon font)
-  var ICP = { check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>', moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>', menu: '<path d="M3 6h18M3 12h18M3 18h18"/>', pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4.5v15l12-7.500z"/>', heart: '<path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/>', cart: '<circle cx="9" cy="20" r="1.400"/><circle cx="18" cy="20" r="1.400"/><path d="M3 4h2.500l2.200 11h10.500l2-8H6.500"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.500 10h17"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/>', lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>', download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', print: '<path d="M7 9V3h10v6M7 17H4v-6h16v6h-3M7 14h10v7H7z"/>', warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.1"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
+  var ICP = { check: '<path d="M20 6 9 17l-5-5"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>', moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>', menu: '<path d="M3 6h18M3 12h18M3 18h18"/>', pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4.5v15l12-7.500z"/>', heart: '<path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/>', cart: '<circle cx="9" cy="20" r="1.400"/><circle cx="18" cy="20" r="1.400"/><path d="M3 4h2.500l2.200 11h10.500l2-8H6.500"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.500 10h17"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/>', lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>', download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', print: '<path d="M7 9V3h10v6M7 17H4v-6h16v6h-3M7 14h10v7H7z"/>', warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.1"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
   var IC = function (n, fill) { return '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="' + (fill ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICP[n] || '') + '</svg>'; };
 
 
@@ -50,7 +50,9 @@
 
   /* ---------- cloud inbox (optional): orders / bookings / enquiries are sent to the platform so the owner sees them on ANY device ---------- */
   var TOKEN = '', CL = null, CLERR = '', SLOTS = {};      // TOKEN (owner proof) lives in memory only — never stored
-  function cloud() { var c = SITE.cloud; return c && c.u && c.id && /^https?:\/\//.test(c.u) && window.fetch && !BASE.preview ? c : null; }   // never talks to the network in editor previews
+  // The owner's token travels to this address, so it must be HTTPS (plain http only for local development).
+  function cloudOk(u) { return /^https:\/\//i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(u); }
+  function cloud() { var c = SITE.cloud; return c && c.u && c.id && cloudOk(String(c.u)) && window.fetch && !BASE.preview ? c : null; }   // never talks to the network in editor previews
   function cpost(action, extra, ms) {
     var c = cloud(); if (!c) return Promise.resolve({ ok: false, status: 0 });
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 10000);
@@ -77,10 +79,30 @@
     cpost('owner.list', { token: TOKEN }).then(function (r) {
       if (r.ok && r.data && Array.isArray(r.data.orders)) { CL = { orders: r.data.orders, bookings: r.data.bookings || [], enquiries: r.data.enquiries || [], subs: r.data.subs || [] }; CLERR = ''; }
       else { CL = null; CLERR = r.status === 401 ? 'auth' : r.status === 429 ? 'locked' : 'offline'; }
-      if (authed && location.hash === '#admin' && !SHEET) renderAdmin();
+      adminRefreshView();
     });
   }
+  var KIND = { orders: 'order', bookings: 'booking', enquiries: 'enquiry' }, PEND = [];
+  /** Delete with a 7-second Undo: the record disappears at once, the real delete (and the server call) happens when the window closes or the page is left. */
+  function softDel(list, ref) {
+    var rec = (DB[list].filter(function (r) { return r.ref === ref; })[0]) || (CL && CL[list].filter(function (r) { return r.ref === ref; })[0]); if (!rec) return;
+    var inDB = DB[list].indexOf(rec) >= 0, inCL = !!(CL && CL[list].indexOf(rec) >= 0);
+    DB[list] = DB[list].filter(function (r) { return r.ref !== ref; }); if (CL) CL[list] = CL[list].filter(function (r) { return r.ref !== ref; }); saveDB();
+    var p = { list: list, ref: ref, rec: rec, inDB: inDB, inCL: inCL, done: false };
+    p.commit = function () { if (p.done) return; p.done = true; clearTimeout(p.t); PEND = PEND.filter(function (x) { return x !== p; }); delRecord(list, ref); };
+    p.t = setTimeout(p.commit, 7000); PEND.push(p); return p;
+  }
+  function undoDel() {
+    var p = PEND.pop(); if (!p || p.done) return; p.done = true; clearTimeout(p.t);
+    if (p.inDB) DB[p.list].push(p.rec); if (p.inCL && CL) CL[p.list].push(p.rec); saveDB(); toast('Restored'); if (AT === 'enq') renderAdmin();
+  }
+  window.addEventListener('pagehide', function () { PEND.slice().forEach(function (p) { p.commit(); }); });
   var KIND = { orders: 'order', bookings: 'booking', enquiries: 'enquiry' };
+  function delRecord(list, ref) {
+    DB[list] = DB[list].filter(function (r) { return r.ref !== ref; }); if (CL) CL[list] = CL[list].filter(function (r) { return r.ref !== ref; }); saveDB();
+    ls.s('q', ls.g('q', []).filter(function (it) { return !(it && it.o && it.o.ref === ref); }));    // never let a deleted record come back through the retry queue
+    if (CL && TOKEN) cpost('owner.delete', { token: TOKEN, kind: KIND[list], ref: ref }).then(function (r) { if (!r.ok && r.status !== 404) { toast('Could not delete it on the server — check your connection.'); cloudRefresh(); } });
+  }
   function setStatus(list, ref, st) {
     [DB[list], CL && CL[list]].forEach(function (a) { (a || []).forEach(function (r) { if (r.ref === ref) r.st = st; }); }); saveDB();
     if (CL && TOKEN) cpost('owner.update', { token: TOKEN, kind: KIND[list], ref: ref, status: st }).then(function (r) {
@@ -89,10 +111,14 @@
       if (r.status === 409 || (!r.ok && r.status !== 404)) cloudRefresh();
     });
   }
-  function cloudBanner() {
-    if (!cloud()) return '';
+  function cloudBannerInner() {
     var m = CL ? ['check', 'Live: orders, bookings and messages from every device appear here.'] : CLERR === 'auth' ? ['warn', 'Cloud sign-in failed — this passcode does not match the one registered for the cloud inbox. Showing this device only.'] : CLERR === 'locked' ? ['clock', 'Too many failed attempts — the cloud inbox is locked for a few minutes. Showing this device only.'] : TOKEN && !CLERR ? ['⋯', 'Connecting to the cloud inbox…'] : ['warn', 'Cloud inbox unreachable — showing this device only.'];
-    return '<div class="note" style="margin-bottom:14px">' + IC(m[0]) + ' ' + esc(m[1]) + ' <button class="btn ghost sm" data-act="crefresh" style="margin-left:8px">↻ Refresh</button></div>';
+    return IC(m[0]) + ' ' + esc(m[1]) + ' <button class="btn ghost sm" data-act="crefresh" style="margin-left:8px">↻ Refresh</button>';
+  }
+  function cloudBanner() { return cloud() ? '<div class="note" id="cb" style="margin-bottom:14px">' + cloudBannerInner() + '</div>' : ''; }
+  function adminRefreshView() {   // data tabs re-render with the new data; form tabs (settings, products, security) only update the banner so nothing the owner is typing is lost
+    if (!authed || location.hash !== '#admin' || SHEET) return;
+    var LT = { ord: 'orders', bk: 'bookings', enq: 'enquiries' }[AT]; if (LT && $('#alist')) { var cb0 = $('#cb'); if (cb0) cb0.innerHTML = cloudBannerInner(); alistRefresh(LT); } else if (['dash', 'ord', 'bk', 'enq'].indexOf(AT) >= 0) renderAdmin(); else { var cb = $('#cb'); if (cb) cb.innerHTML = cloudBannerInner(); }
   }
 
   /* ---------- translations (UI chrome only; your own text stays as you wrote it) ---------- */
@@ -113,17 +139,27 @@
 
   /* ---------- tiny UI helpers ---------- */
   var toastT;
-  function toast(m) { var e = $('.toast') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'toast' })); e.setAttribute('role', 'status'); e.textContent = m; requestAnimationFrame(function () { e.classList.add('on'); }); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, 3200); }
+  function toast(m, undo) { var e = $('.toast') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'toast' })); e.setAttribute('role', 'status'); e.classList.toggle('adm', !!$('.tb')); if (undo) { e.innerHTML = esc(m) + ' <button type="button" class="tundo" data-act="undo">Undo</button>'; } else e.textContent = m; requestAnimationFrame(function () { e.classList.add('on'); }); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, undo ? 7000 : 3200); }
   var SHEET = null, lastFocus = null;
   function openSheet(html, wide) {
     closeSheet(true); lastFocus = document.activeElement;
     var ov = document.createElement('div'); ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = '<div class="sh' + (wide ? ' wide' : '') + '"><i class="grab"></i><button class="x" data-act="close" aria-label="' + esc(t('Close')) + '">' + IC('x') + '</button><div id="shb">' + html + '</div></div>';
-    document.body.appendChild(ov); document.body.style.overflow = 'hidden'; SHEET = ov;
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden'; SHEET = ov; inertApp();
     requestAnimationFrame(function () { ov.classList.add('open'); var f = $('input,select,textarea,button:not(.x)', ov); if (f && f.focus) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } });
   }
+  function inertApp() { if (app) { if (SHEET || LB) app.setAttribute('aria-hidden', 'true'); else app.removeAttribute('aria-hidden'); } }   // screen readers ignore the page behind an open dialog
+  function trapTab(ev) {   // keyboard users can't tab out of an open dialog into the page behind it
+    var box = LB ? LB.el : SHEET; if (!box) return;
+    var f = $$('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled])', box);
+    if (!f.length) { ev.preventDefault(); return; }
+    var first = f[0], last = f[f.length - 1], cur = document.activeElement;
+    if (!box.contains(cur)) { ev.preventDefault(); first.focus(); }
+    else if (ev.shiftKey && cur === first) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && cur === last) { ev.preventDefault(); first.focus(); }
+  }
   function setSheet(html) { var b = $('#shb'); if (b) b.innerHTML = html; }
-  function closeSheet(now) { var ov = SHEET; if (!ov) return; SHEET = null; document.body.style.overflow = ''; ov.style.pointerEvents = 'none'; ov.classList.remove('open'); var rm = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }; if (now || reduced) rm(); else setTimeout(rm, 450); try { if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  function closeSheet(now) { var ov = SHEET; if (!ov) return; SHEET = null; document.body.style.overflow = ''; inertApp(); ov.style.pointerEvents = 'none'; ov.classList.remove('open'); var rm = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }; if (now || reduced) rm(); else setTimeout(rm, 450); try { if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   function confirmDlg(msg, yes, label) { openSheet('<h3>' + esc(msg) + '</h3><div class="act" style="margin-top:18px"><button class="btn red" data-act="yes">' + esc(label || 'Yes') + '</button><button class="btn ghost" data-act="close">' + esc(t('Close')) + '</button></div>'); CONFIRM = yes; }
   var CONFIRM = null;
   var val = function (id) { var e = document.getElementById(id); return e ? String(e.value == null ? '' : e.value).trim() : ''; };
@@ -182,7 +218,9 @@
   }
   var rv = function (i) { return ' class="rv" style="--d:' + Math.min(i || 0, 6) * 0.07 + 's"'; };
   var head = function (eyebrow, title, intro) { return '<div class="hd rv">' + (eyebrow ? '<span class="eyebrow">' + esc(eyebrow) + '</span>' : '') + '<h2>' + esc(title) + '</h2>' + (intro ? '<p>' + esc(intro) + '</p>' : '') + '</div>'; };
-  var pic = function (u) { u = Core.url(u, true); return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : ''; };
+  var pic = function (u) { u = Core.url(u, true); return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" data-hide="1">' : ''; };
+  // a picture that fails to load is hidden (done here, not with an inline onerror, so a strict Content-Security-Policy can forbid inline handlers)
+  document.addEventListener('error', function (e) { var el = e.target; if (el && el.tagName === 'IMG' && el.getAttribute('data-hide')) el.style.display = 'none'; }, true);
 
   function vNav() {
     var b = SITE.b, links = secIds().map(function (id) { return '<a href="#' + id + '">' + esc(t(LABEL[id] || id)) + '</a>'; }).join('');
@@ -194,7 +232,7 @@
       '<div class="na">' + (on('lang') ? '<button class="ib" data-act="lang" aria-label="Language" title="English / Kiswahili">' + (LG === 'sw' ? 'SW' : 'EN') + '</button>' : '') +
       (on('theme') ? '<button class="ib" data-act="theme" aria-label="Theme">' + (isDark() ? IC('sun') : IC('moon')) + '</button>' : '') +
       '<a class="btn sm" href="' + cta[0] + '">' + esc(t(cta[1])) + '</a><button class="ib" id="mb" data-act="menu" aria-label="Menu" aria-expanded="false">' + IC('menu') + '</button></div></div>' +
-      '<div class="menu" id="menu">' + links + '<a href="' + cta[0] + '">' + esc(t(cta[1])) + ' →</a></div></header>';
+      '<div class="menu" id="menu"><div class="mrow">' + (on('lang') ? '<button class="ib" data-act="lang" aria-label="Language">' + (LG === 'sw' ? 'SW' : 'EN') + '</button>' : '') + (on('theme') ? '<button class="ib" data-act="theme" aria-label="Theme">' + (isDark() ? IC('sun') : IC('moon')) + '</button>' : '') + '</div>' + links + '<a href="' + cta[0] + '">' + esc(t(cta[1])) + ' →</a></div></header>';
   }
 
   function vHero() {
@@ -262,6 +300,8 @@
   function takenSet() { var m = {}; DB.bookings.forEach(function (b) { if (b.st !== 'Cancelled' && b.st !== 'Conflict') m[b.date + ' ' + b.time] = 1; }); var cs = SLOTS[BK.day]; if (cs) for (var k in cs.taken) m[BK.day + ' ' + k] = 1; return m; }
   function daysHTML() {
     var k = SITE.bk, days = Core.nextDays(new Date(), k.ahead || 14, arr(k.closed).map(Number));
+    var slots0 = Core.parseSlots(k.slots), now0 = new Date(), live = days.filter(function (d) { return slots0.some(function (x) { return !Core.slotPast(d.key, x, now0); }); });
+    if (live.length) days = live;     // a day with nothing left to book (e.g. today, after closing time) is not offered at all
     if (!BK.day || !days.some(function (d) { return d.key === BK.day; })) BK.day = days[0] ? days[0].key : '';
     var wk = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     return '<div class="dstrip" role="group" aria-label="' + esc(t('Choose a day')) + '">' + days.map(function (d) { return '<button type="button" class="' + (d.key === BK.day ? 'on' : '') + '" data-act="day" data-v="' + d.key + '"><small>' + wk[d.date.getDay()] + '</small><b>' + d.date.getDate() + '</b></button>'; }).join('') + '</div>';
@@ -349,13 +389,13 @@
   function lbOpen(list, i) {
     if (!list || !list.length) return; // nothing to show (e.g. a product with no pictures)
     lbClose(); LB = { list: list, i: Core.clamp(Math.floor(num(i)), 0, list.length - 1), el: document.createElement('div') }; LB.el.className = 'lb'; LB.el.setAttribute('role', 'dialog'); LB.el.setAttribute('aria-modal', 'true');
-    document.body.appendChild(LB.el); document.body.style.overflow = 'hidden'; lbShow();
+    document.body.appendChild(LB.el); document.body.style.overflow = 'hidden'; inertApp(); lbShow(); var cb0 = $('button', LB.el); if (cb0 && cb0.focus) try { cb0.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     var x0 = null; LB.el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     LB.el.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) lbMove(dx < 0 ? 1 : -1); }, { passive: true });
   }
   function lbShow() { if (!LB) return; var it = LB.list[LB.i]; if (!it) return lbClose(); LB.el.innerHTML = '<button class="x" data-act="lbx" aria-label="' + esc(t('Close')) + '">' + IC('x') + '</button>' + (LB.list.length > 1 ? '<button class="ar l" data-act="lbp" aria-label="Previous">‹</button><button class="ar r" data-act="lbn" aria-label="Next">›</button>' : '') + '<img src="' + esc(it.u) + '" alt="' + esc(it.c || '') + '"><div class="lbc">' + esc(it.c || '') + (LB.list.length > 1 ? ' · ' + (LB.i + 1) + '/' + LB.list.length : '') + '</div>'; }
   function lbMove(d) { if (LB) { LB.i = (LB.i + d + LB.list.length) % LB.list.length; lbShow(); } }
-  function lbClose() { if (!LB) return; if (LB.el.parentNode) LB.el.parentNode.removeChild(LB.el); LB = null; if (!SHEET) document.body.style.overflow = ''; }
+  function lbClose() { if (!LB) return; if (LB.el.parentNode) LB.el.parentNode.removeChild(LB.el); LB = null; if (!SHEET) document.body.style.overflow = ''; inertApp(); }
 
   /* ---------- product sheet, cart, checkout ---------- */
   var CK = { name: '', phone: '', dl: 'pickup', addr: '', pay: '', note: '', promo: '', code: '' };
@@ -468,26 +508,41 @@
   var authed = false, AT = 'dash', EDIT = null;
   function lock() { return ls.g('lk', { n: 0, t: 0 }); }
   var LOGGING = false;
+  // Which scheme protects this site's owner passcode? v2 = PBKDF2-stretched (new); anything else = the legacy single SHA-256.
+  function admScheme() { var o = OWN && OWN.patch && OWN.patch.adm && OWN.patch.adm.h && num(OWN.at) > num(BASE.updatedAt) ? OWN.patch.adm : null; return o || BASE.adm || {}; }
+  function derive(pass, scheme) {   // → { hash: public login verifier, token: cloud token } — the slow part happens once, here
+    if (scheme.v === 2) { var n = Core.clamp(num(scheme.n, Core.PBKDF2_N), 1000, 5000000), k = Core.stretch(KEY, pass, n); return { hash: Core.loginHash(k), token: Core.cloudTokenFrom(k), v: 2, n: n }; }
+    return { hash: Core.hashPass(KEY, pass), token: Core.cloudToken(KEY, pass), v: 1 };
+  }
+  var LOCKS = [30, 120, 600, 1800];   // seconds of pause after each run of 5 wrong passcodes — it gets longer if the guessing continues
+  function pwField(id, ph, cur) { return '<span class="pwrap"><input id="' + id + '" type="password" autocomplete="' + (cur ? 'current-password' : 'new-password') + '" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '"><button type="button" class="peek" data-act="peek" data-for="' + id + '" aria-label="Show passcode" aria-pressed="false">' + IC('eye') + '</button></span>'; }
+  function meter(p) { var s = Core.passScore(p, [SITE.b.name, SITE.b.phone, SITE.b.wa]); return '<span class="pm" data-n="' + s.n + '"><i></i><i></i><i></i><i></i></span><b>' + esc(s.label) + '</b> ' + esc(s.tip); }
+  function lgMsg(m) { var e = $('#lgmsg'); if (e) e.textContent = m || ''; if (m) { var b = $('[data-act=login]'); if (b) b.textContent = 'Sign in'; } }
   function doLogin() {
-    var l = lock(), now = Date.now(), typed = val('pw'); if (l.t > now) return toast('Too many attempts. Try again in ' + Math.ceil((l.t - now) / 1000) + 's');
-    var localOk = !!(BASE.adm && BASE.adm.h) && Core.safeEq(Core.hashPass(KEY, typed), (OWN && OWN.patch && OWN.patch.adm && OWN.patch.adm.h && num(OWN.at) > num(BASE.updatedAt)) ? OWN.patch.adm.h : BASE.adm.h);
-    var fail = function () { l.n++; if (l.n >= 5) { l.t = Date.now() + 30000; l.n = 0; } ls.s('lk', l); toast('Wrong passcode'); };
-    var succeed = function (data) {
-      ls.s('lk', { n: 0, t: 0 }); authed = true; TOKEN = cloud() ? Core.cloudToken(KEY, typed) : ''; CLERR = '';
+    var l = lock(), now = Date.now(), typed = val('pw'); if (l.t > now) return lgMsg('Too many wrong attempts. Try again in ' + (l.t - now > 90000 ? Math.ceil((l.t - now) / 60000) + ' minutes' : Math.ceil((l.t - now) / 1000) + ' seconds') + '.');
+    if (!typed) return lgMsg('Type your passcode first.'); lgMsg('');
+    var sch = admScheme();
+    var fail = function (btn) { l.n++; var left = 5 - l.n; if (l.n >= 5) { l.k = Math.min((l.k || 0) + 1, LOCKS.length); l.t = Date.now() + LOCKS[l.k - 1] * 1000; l.n = 0; left = 0; } ls.s('lk', l); var b = $('[data-act=login]'); if (b) b.textContent = 'Sign in'; lgMsg(left > 0 ? 'Wrong passcode. ' + left + (left === 1 ? ' try' : ' tries') + ' left before a pause.' : 'Wrong passcode. Locked for ' + (LOCKS[l.k - 1] >= 120 ? LOCKS[l.k - 1] / 60 + ' minutes' : LOCKS[l.k - 1] + ' seconds') + ' to protect the shop.'); };
+    var succeed = function (data, D) {
+      ls.s('lk', { n: 0, t: 0, k: 0 }); authed = true; TOKEN = cloud() ? D.token : ''; CLERR = '';
       CL = data ? { orders: data.orders, bookings: data.bookings || [], enquiries: data.enquiries || [], subs: data.subs || [] } : null;
       renderAdmin(); if (TOKEN && !data) cloudRefresh();
     };
-    if (!cloud()) return localOk ? succeed() : fail();
-    // Cloud inbox configured → the CLOUD decides whether the passcode is current (so a passcode changed on another device works
-    // everywhere, and an old one stops working everywhere). The passcode saved with the site is only the OFFLINE fallback.
+    var localMatch = function () { var Dl = derive(typed, sch); return !!sch.h && Core.safeEq(Dl.hash, sch.h) ? Dl : null; };   // the passcode saved with this site (also the OFFLINE fallback)
+    if (!cloud()) { var D0 = localMatch(); return D0 ? succeed(null, D0) : fail(); }
+    // Cloud inbox configured → the CLOUD decides whether the passcode is current (so a passcode changed on another device works everywhere,
+    // and an old one stops working everywhere). The server also says WHICH scheme this shop uses — this device's copy of the site may predate
+    // an upgrade — so we ask first, derive ONCE (the slow part), then sign in.
     if (LOGGING) return; LOGGING = true;
-    cpost('owner.list', { token: Core.cloudToken(KEY, typed) }, 9000).then(function (r) {
-      LOGGING = false;
-      if (r.ok && r.data && Array.isArray(r.data.orders)) succeed(r.data);
+    cpost('scheme', {}, 6000).then(function (sr) {
+      var scheme = sr.ok && sr.data && (sr.data.v === 1 || sr.data.v === 2) ? { v: sr.data.v, n: sr.data.n } : sch, D = derive(typed, scheme);
+      return cpost('owner.list', { token: D.token }, 9000).then(function (r) { return { r: r, D: D }; });
+    }).then(function (x) {
+      LOGGING = false; var r = x.r;
+      if (r.ok && r.data && Array.isArray(r.data.orders)) succeed(r.data, x.D);
       else if (r.status === 401) fail();
-      else if (r.status === 429) toast('Too many failed attempts — please try again in a few minutes.');
-      else if (localOk) succeed();      // server unreachable / site not registered: fall back to the passcode saved with this site
-      else fail();
+      else if (r.status === 429) toast('Too many failed attempts on this shop — please try again later (this can take up to an hour).');
+      else { var Dl = localMatch(); if (Dl) succeed(null, Dl); else fail(); }      // server unreachable / site not registered: fall back to the passcode saved with this site
     });
   }
   var AT_TABS = [['dash', 'chart', 'Dashboard'], ['prod', 'bag', 'Products'], ['ord', 'receipt', 'Orders'], ['bk', 'calendar', 'Bookings'], ['enq', 'mail', 'Enquiries'], ['set', 'gear', 'Settings'], ['sec', 'lock', 'Backup']];
@@ -495,36 +550,43 @@
   var inp = function (id, label, v, type, ph) { return '<label>' + esc(label) + '<input id="' + id + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></label>'; };
   var area = function (id, label, v, rows) { return '<label>' + esc(label) + '<textarea id="' + id + '" rows="' + (rows || 3) + '">' + esc(v == null ? '' : v) + '</textarea></label>'; };
   var dt = function (ms) { var d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
-  var sel = function (id, opts, v, act, dataId) { return '<select id="' + id + '"' + (act ? ' data-ch="' + act + '" data-id="' + esc(dataId) + '"' : '') + '>' + opts.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>'; };
+  var sel = function (id, opts, v, act, dataId) { return '<select id="' + id + '" aria-label="' + (act === 'ostat' ? 'Order status' : act === 'bstat' ? 'Booking status' : 'Choose') + '"' + (act ? ' data-ch="' + act + '" data-id="' + esc(dataId) + '"' : '') + '>' + opts.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>'; };
   function aDash() {
     var O = src('orders'), B2 = src('bookings'), E = src('enquiries'), S = src('subs');
     var live = O.filter(function (o) { return o.st !== 'Cancelled'; }), rev = live.reduce(function (a, o) { return a + o.total; }, 0), days = [], v = DB.visits || {}, i, d, mx = 1;
     for (i = 6; i >= 0; i--) { d = new Date(); d.setDate(d.getDate() - i); var k = Core.dateKey(d); days.push([k.slice(5), v[k] || 0]); mx = Math.max(mx, v[k] || 0); }
-    return '<h2>Dashboard</h2><div class="kp"><div><b>' + O.length + '</b><span>Orders' + (CL ? '' : ' (this device)') + '</span></div><div><b>' + esc(M(rev)) + '</b><span>Revenue</span></div><div><b>' + B2.filter(function (b) { return b.st === 'Pending'; }).length + '</b><span>Pending bookings</span></div><div><b>' + E.filter(function (e) { return e.st === 'New'; }).length + '</b><span>New enquiries</span></div><div><b>' + S.length + '</b><span>Subscribers</span></div></div>' +
+    var nudge = admScheme().v === 2 ? '' : '<div class="note" style="margin-bottom:14px">' + IC('lock') + ' Your passcode uses the older protection. <button class="btn ghost" data-act="tosec">Upgrade it</button></div>'; return '<h2>Dashboard</h2>' + nudge + '<div class="kp"><div><b>' + O.length + '</b><span>Orders' + (CL ? '' : ' (this device)') + '</span></div><div><b>' + esc(M(rev)) + '</b><span>Revenue</span></div><div><b>' + B2.filter(function (b) { return b.st === 'Pending'; }).length + '</b><span>Pending bookings</span></div><div><b>' + E.filter(function (e) { return e.st === 'New'; }).length + '</b><span>New enquiries</span></div><div><b>' + S.length + '</b><span>Subscribers</span></div></div>' +
       '<div class="cd"><b>Visits — last 7 days (this device)</b><div class="bars">' + days.map(function (x) { return '<i title="' + x[0] + ': ' + x[1] + '" style="height:' + Math.max(3, Math.round((x[1] / mx) * 100)) + '%"></i>'; }).join('') + '</div></div>' +
       (cloud() ? '' : '<div class="note" style="margin-top:14px">ℹ Orders, bookings and enquiries are stored on the device they were made on and sent to you by WhatsApp' + (SITE.ep ? ' and to your email endpoint' : '') + '. Use <b>Settings → Publish</b> to share your product and price changes with every visitor.</div>');
   }
   function aProd() {
     return '<h2>Products</h2><div class="act" style="margin-bottom:14px"><button class="btn" data-act="pnew">+ New product</button></div>' + (PRODUCTS.length ? PRODUCTS.map(function (p) {
-      return '<div class="rw"><div class="th">' + (imgOf(p)[0] ? '<img src="' + esc(imgOf(p)[0]) + '" alt="">' : '') + '</div><div><b>' + esc(p.name) + '</b><br><small>' + esc(p.category || '') + ' · ' + esc(M(p.price)) + ' · stock ' + esc(p.stock == null ? '∞' : p.stock) + '</small></div><button class="btn ghost sm" data-act="pedit" data-id="' + esc(p.id) + '">Edit</button><button class="btn ghost sm" data-act="pdel" data-id="' + esc(p.id) + '">' + IC('trash') + '</button></div>'; }).join('') : '<p class="empty">No products yet.</p>');
+      return '<div class="rw"><div class="th">' + (imgOf(p)[0] ? '<img src="' + esc(imgOf(p)[0]) + '" alt="">' : '') + '</div><div><b>' + esc(p.name) + '</b><br><small>' + esc(p.category || '') + ' · ' + esc(M(p.price)) + ' · stock ' + esc(p.stock == null ? '∞' : p.stock) + '</small></div><button class="btn ghost sm" data-act="pedit" data-id="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">Edit</button><button class="btn ghost sm" data-act="pdel" data-id="' + esc(p.id) + '" aria-label="Delete ' + esc(p.name) + '">' + IC('trash') + '</button></div>'; }).join('') : '<p class="empty">No products yet.</p>');
   }
   function pForm(p) {
     p = p || { id: '', name: '', category: '', price: '', stock: 10, description: '', images: [] };
     return '<h3>' + (p.id ? 'Edit product' : 'New product') + '</h3><div class="fm">' + inp('pf_n', 'Name', p.name) + inp('pf_c', 'Category', p.category) + '<div class="two">' + inp('pf_p', 'Price (' + cur() + ')', p.price, 'number') + inp('pf_s', 'Stock (0 = sold out)', p.stock, 'number') + '</div>' + area('pf_d', 'Description', p.description) +
       area('pf_i', 'Picture links (one per line)', arr(p.images).join('\n'), 3) + '<label>Or upload pictures<input id="pf_f" type="file" accept="image/*" multiple data-ch="pimg"></label><input type="hidden" id="pf_id" value="' + esc(p.id) + '"><button class="btn full" data-act="psave">Save</button></div>';
   }
-  function aOrd() {
-    return '<h2>Orders</h2><div class="act" style="margin-bottom:12px"><button class="btn ghost sm" data-act="csv" data-v="orders">' + IC('download') + ' CSV</button></div>' + (src('orders').length ? src('orders').map(function (o) {
-      return '<div class="cd" style="margin-bottom:10px"><div class="act" style="justify-content:space-between"><b>' + esc(o.ref) + '</b><small>' + dt(o.at) + '</small></div><div>' + esc(o.name) + ' · ' + esc(o.phone) + '</div><div style="color:var(--mut);font-size:14px">' + o.items.map(function (i) { return esc(i.q + '× ' + i.n); }).join(', ') + '</div><div class="act" style="margin-top:8px"><b>' + esc(M(o.total)) + '</b>' + sel('', ['Pending', 'Paid', 'Ready', 'Delivered', 'Cancelled'], o.st, 'ostat', o.ref) + '<button class="btn ghost sm" data-act="rcpt" data-id="' + esc(o.ref) + '">Receipt</button><a class="btn wa sm" target="_blank" rel="noopener" href="' + esc(Core.waUrl(o.phone, 'Hello ' + o.name + ', about your order ' + o.ref + ' (' + o.st + ')')) + '">' + IC('chat') + '</a></div></div>'; }).join('') : '<p class="empty">No orders on this device yet.</p>');
-  }
-  function aBk() {
-    return '<h2>Bookings</h2><div class="act" style="margin-bottom:12px"><button class="btn ghost sm" data-act="csv" data-v="bookings">' + IC('download') + ' CSV</button></div>' + (src('bookings').length ? src('bookings').map(function (b) {
-      return '<div class="cd" style="margin-bottom:10px"><div class="act" style="justify-content:space-between"><b>' + esc(b.ref) + '</b><small>' + esc(b.date + ' ' + b.time) + '</small></div><div>' + esc(b.name) + ' · ' + esc(b.phone) + ' · ' + esc(b.svc) + '</div><div class="act" style="margin-top:8px">' + (b.dep ? '<small>Deposit ' + esc(M(b.dep)) + '</small>' : '') + sel('', ['Pending', 'Confirmed', 'Done', 'Cancelled', 'Conflict'], b.st, 'bstat', b.ref) + '<a class="btn wa sm" target="_blank" rel="noopener" href="' + esc(Core.waUrl(b.phone, 'Hello ' + b.name + ', your booking ' + b.ref + ' for ' + b.date + ' ' + b.time + ' is ' + b.st)) + '">' + IC('chat') + '</a></div></div>'; }).join('') : '<p class="empty">No bookings on this device yet.</p>');
-  }
-  function aEnq() {
-    return '<h2>Enquiries</h2><div class="act" style="margin-bottom:12px"><button class="btn ghost sm" data-act="csv" data-v="enquiries">' + IC('download') + ' CSV</button></div>' + (src('enquiries').length ? src('enquiries').map(function (e) {
-      return '<div class="cd" style="margin-bottom:10px"><div class="act" style="justify-content:space-between"><b>' + esc(e.name) + '</b><small>' + dt(e.at) + ' · ' + esc(e.kind) + '</small></div><div>' + esc(e.contact) + (e.svc ? ' · ' + esc(e.svc) : '') + '</div><p style="margin:6px 0">' + esc(e.msg) + '</p><div class="act"><button class="btn ghost sm" data-act="edone" data-id="' + esc(e.ref) + '">' + (e.st === 'New' ? 'Mark done' : 'Done') + '</button><button class="btn ghost sm" data-act="edel" data-id="' + esc(e.ref) + '">' + IC('trash') + '</button></div></div>'; }).join('') : '<p class="empty">No enquiries yet.</p>');
-  }
+  var PAYL = { mtn: 'MTN MoMo', airtel: 'Airtel Money', bank: 'Bank transfer', link: 'Paid online', cash: 'Cash' };
+  /* ---------- owner admin: search + status filter on orders, bookings and enquiries ---------- */
+  var AF = { orders: { q: '', st: '' }, bookings: { q: '', st: '' }, enquiries: { q: '', st: '' } };
+  var STS = { orders: ['Pending', 'Paid', 'Ready', 'Delivered', 'Cancelled'], bookings: ['Pending', 'Confirmed', 'Done', 'Cancelled', 'Conflict'], enquiries: ['New', 'Done'] };
+  var AEMPTY = { orders: 'No orders on this device yet.', bookings: 'No bookings on this device yet.', enquiries: 'No enquiries yet.' }, ACARD = { orders: ordCard, bookings: bkCard, enquiries: enqCard };
+  function ahay(list, r) { return (list === 'orders' ? [r.ref, r.name, r.phone, r.addr, r.note, r.code, (r.items || []).map(function (i) { return i.n; }).join(' ')] : list === 'bookings' ? [r.ref, r.name, r.phone, r.svc, r.date, r.time, r.note] : [r.ref, r.name, r.contact, r.kind, r.svc, r.msg]).join(' ').toLowerCase(); }
+  function afilter(list) { var f = AF[list], q = f.q.trim().toLowerCase(); return src(list).filter(function (r) { return (!f.st || r.st === f.st) && (!q || ahay(list, r).indexOf(q) >= 0); }); }
+  function acount(list) { var n = afilter(list).length, all = src(list).length; return n === all ? all + (all === 1 ? ' record' : ' records') : n + ' of ' + all + ' shown'; }
+  function alist(list) { var rows = afilter(list); if (!rows.length) return '<p class="empty">' + esc(src(list).length ? 'Nothing matches. Clear the search or the filter.' : AEMPTY[list]) + '</p>'; return rows.map(ACARD[list]).join(''); }
+  function achips(list) { var all = src(list), f = AF[list]; return '<button class="chip' + (f.st ? '' : ' on') + '" data-act="astf" data-l="' + list + '" data-v="" aria-pressed="' + (f.st ? 'false' : 'true') + '">All <small>' + all.length + '</small></button>' + STS[list].map(function (st) { var n = all.filter(function (r) { return r.st === st; }).length; return n || f.st === st ? '<button class="chip' + (f.st === st ? ' on' : '') + '" data-act="astf" data-l="' + list + '" data-v="' + st + '" aria-pressed="' + (f.st === st ? 'true' : 'false') + '">' + esc(st) + ' <small>' + n + '</small></button>' : ''; }).join(''); }
+  function atools(list) { var f = AF[list]; return '<div class="atools"><input type="search" class="aq" data-in="aq" data-l="' + list + '" value="' + esc(f.q) + '" placeholder="Search name, phone, reference…" aria-label="Search ' + list + '" autocomplete="off"><div class="chips" id="achips" role="group" aria-label="Filter by status">' + achips(list) + '</div><div class="act" style="justify-content:space-between;margin-bottom:12px"><small id="acount" class="hint" role="status">' + esc(acount(list)) + '</small><button class="btn ghost sm" id="acsv" data-act="csv" data-v="' + list + '">' + IC('download') + ' ' + csvLabel(list) + '</button></div></div>'; }
+  function csvLabel(list) { var f = AF[list]; return 'CSV' + (f.q || f.st ? ' (shown)' : ''); }
+  function alistRefresh(list) { var a = $('#alist'); if (a) a.innerHTML = alist(list); var c = $('#acount'); if (c) c.textContent = acount(list); var h = $('#achips'); if (h) h.innerHTML = achips(list); var b = $('#acsv'); if (b) b.innerHTML = IC('download') + ' ' + csvLabel(list); }
+  function aOrd() { return '<h2>Orders</h2>' + atools('orders') + '<div id="alist">' + alist('orders') + '</div>'; }
+  function ordCard(o) { return '<div class="cd" style="margin-bottom:10px"><div class="act" style="justify-content:space-between"><b>' + esc(o.ref) + '</b><small>' + dt(o.at) + '</small></div><div>' + esc(o.name) + ' · ' + esc(o.phone) + '</div><div style="color:var(--mut);font-size:14px">' + o.items.map(function (i) { return esc(i.q + '× ' + i.n); }).join(', ') + '</div><div style="font-size:13px;margin-top:4px">' + (o.dl === 'delivery' ? '<b>Deliver to:</b> ' + esc(o.addr) : 'Pickup') + ' · ' + esc(PAYL[o.pay] || o.pay || '—') + (o.code ? ' · Promo ' + esc(o.code) : '') + '</div>' + (o.note ? '<div style="font-size:13px;margin-top:2px">Note: ' + esc(o.note) + '</div>' : '') + '<div class="act" style="margin-top:8px"><b>' + esc(M(o.total)) + '</b>' + sel('', ['Pending', 'Paid', 'Ready', 'Delivered', 'Cancelled'], o.st, 'ostat', o.ref) + '<button class="btn ghost sm" data-act="rcpt" data-id="' + esc(o.ref) + '">Receipt</button><button class="btn ghost sm" data-act="odel" data-id="' + esc(o.ref) + '" aria-label="Delete order ' + esc(o.ref) + '">' + IC('trash') + '</button><a class="btn wa sm" target="_blank" rel="noopener" aria-label="Message ' + esc(o.name) + ' on WhatsApp" href="' + esc(Core.waUrl(o.phone, 'Hello ' + o.name + ', about your order ' + o.ref + ' (' + o.st + ')')) + '">' + IC('chat') + '</a></div></div>'; }
+  function aBk() { return '<h2>Bookings</h2>' + atools('bookings') + '<div id="alist">' + alist('bookings') + '</div>'; }
+  function bkCard(b) { return '<div class="cd" style="margin-bottom:10px"><div class="act" style="justify-content:space-between"><b>' + esc(b.ref) + '</b><small>' + esc(b.date + ' ' + b.time) + '</small></div><div>' + esc(b.name) + ' · ' + esc(b.phone) + ' · ' + esc(b.svc) + '</div>' + (b.note ? '<div style="font-size:13px;margin-top:2px">Note: ' + esc(b.note) + '</div>' : '') + '<div class="act" style="margin-top:8px">' + (b.dep ? '<small>Deposit ' + esc(M(b.dep)) + '</small>' : '') + sel('', ['Pending', 'Confirmed', 'Done', 'Cancelled', 'Conflict'], b.st, 'bstat', b.ref) + '<a class="btn wa sm" target="_blank" rel="noopener" aria-label="Message ' + esc(b.name) + ' on WhatsApp" href="' + esc(Core.waUrl(b.phone, 'Hello ' + b.name + ', your booking ' + b.ref + ' for ' + b.date + ' ' + b.time + ' is ' + b.st)) + '">' + IC('chat') + '</a><button class="btn ghost sm" data-act="bdel" data-id="' + esc(b.ref) + '" aria-label="Delete booking ' + esc(b.ref) + '">' + IC('trash') + '</button></div></div>'; }
+  function aEnq() { return '<h2>Enquiries</h2>' + atools('enquiries') + '<div id="alist">' + alist('enquiries') + '</div>'; }
+  function enqCard(e) { return '<div class="cd" style="margin-bottom:10px"><div class="act" style="justify-content:space-between"><b>' + esc(e.name) + '</b><small>' + dt(e.at) + ' · ' + esc(e.kind) + '</small></div><div>' + esc(e.contact) + (e.svc ? ' · ' + esc(e.svc) : '') + '</div><p style="margin:6px 0">' + esc(e.msg) + '</p><div class="act"><button class="btn ghost sm" data-act="edone" data-id="' + esc(e.ref) + '">' + (e.st === 'New' ? 'Mark done' : 'Done') + '</button><button class="btn ghost sm" data-act="edel" data-id="' + esc(e.ref) + '" aria-label="Delete enquiry from ' + esc(e.name) + '">' + IC('trash') + '</button></div></div>'; }
   function aSet() {
     var b = SITE.b, c = SITE.cat, p = c.pay || {}, k = SITE.bk || {}, days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], closed = arr(k.closed).map(Number);
     return '<h2>Settings</h2><div class="fm cd"><h3>Business</h3>' + inp('s_name', 'Business name', b.name) + inp('s_tag', 'Tagline', b.tag) + '<div class="two">' + inp('s_phone', 'Phone', b.phone) + inp('s_wa', 'WhatsApp number', b.wa) + '</div>' + inp('s_email', 'Email', b.email) + inp('s_addr', 'Address', b.addr) + inp('s_hours', 'Opening hours', b.hours) + inp('s_ann', 'Announcement bar (optional)', b.announce) + '</div>' +
@@ -533,11 +595,11 @@
       '<div class="act" style="margin-top:14px"><button class="btn" data-act="sset">Save changes</button><button class="btn ghost" data-act="publish">' + IC('upload') + ' Publish (download site-data.json)</button></div><div class="note">Your changes are saved on this device. To show them to <b>all visitors</b>, click Publish and upload the downloaded <code>site-data.json</code> next to your <code>index.html</code>.</div>';
   }
   function aSec() {
-    return '<h2>Backup & security</h2><div class="fm cd"><h3>Change owner passcode</h3>' + inp('pw1', 'New passcode (8+ characters)', '', 'password') + '<button class="btn" data-act="pw">Change passcode</button></div><div class="act cd" style="margin-top:14px"><button class="btn ghost" data-act="bkx">' + IC('download') + ' Export backup</button><label class="btn ghost" style="cursor:pointer">' + IC('upload') + ' Import backup<input type="file" accept="application/json,.json" data-ch="bki" style="display:none"></label><button class="btn red" data-act="reset">Reset everything on this device</button></div>';
+    return '<h2>Backup & security</h2><div class="fm cd"><h3>Change owner passcode</h3><p class="hint">' + (admScheme().v === 2 ? 'Your passcode has the stronger protection.' : 'This site still uses the older passcode protection. Changing the passcode upgrades it.') + '</p><label>New passcode (10+ characters)' + pwField('pw1', 'New passcode', false) + '</label><p id="pm" class="hint">' + meter('') + '</p><label>Type it again' + pwField('pw2', 'Same passcode again', false) + '</label><button class="btn" data-act="pw">Change passcode</button></div><div class="act cd" style="margin-top:14px"><button class="btn ghost" data-act="bkx">' + IC('download') + ' Export backup</button><label class="btn ghost" style="cursor:pointer">' + IC('upload') + ' Import backup<input type="file" accept="application/json,.json" data-ch="bki" style="display:none"></label><button class="btn red" data-act="reset">Reset everything on this device</button></div>';
   }
   function renderAdmin() {
     document.documentElement.removeAttribute('data-menu'); document.title = 'Owner admin — ' + SITE.b.name;
-    if (!authed) { app.innerHTML = '<div class="lgn"><div class="cd"><h2>' + esc(SITE.b.name) + '</h2><p style="color:var(--mut)">Owner login</p><input id="pw" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" style="padding:13px;border-radius:12px;border:1px solid var(--ln);background:var(--bg)"><button class="btn" data-act="login">Sign in</button><a href="#home" style="color:var(--mut)">← Back to site</a></div></div>'; return; }
+    if (!authed) { app.innerHTML = '<div class="lgn"><div class="cd"><h2>' + esc(SITE.b.name) + '</h2><p style="color:var(--mut)">Owner login</p>' + pwField('pw', 'Passcode', true) + '<p id="capw" class="hint" role="status" hidden>Caps Lock is on.</p><p id="lgmsg" class="hint bad" role="alert"></p><button class="btn" data-act="login">Sign in</button><a href="#home" style="color:var(--mut)">← Back to site</a></div></div>'; var l0 = lock(); if (l0.t > Date.now()) lgMsg('Locked. Try again in ' + Math.ceil((l0.t - Date.now()) / 1000) + ' seconds.'); return; }
     var body = { dash: aDash, prod: aProd, ord: aOrd, bk: aBk, enq: aEnq, set: aSet, sec: aSec }[AT] || aDash;
     app.innerHTML = '<div class="ad"><aside class="sb"><b style="font-family:var(--hf);padding:8px 14px 14px;font-size:18px">' + esc(SITE.b.name) + '</b>' + tabs() + '<a href="#home" style="margin-top:auto;padding:11px 14px;color:var(--mut)">← View site</a><button data-act="logout">Sign out</button></aside><main class="am">' + cloudBanner() + body() + '</main><nav class="tb">' + tabs() + '<button data-act="logout"><span>Out</span></button></nav></div>';
   }
@@ -570,7 +632,7 @@
   function download(name, text, type) { try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 500); } catch (e) { toast('Download failed'); } }
   function receipt(ref) {
     var o = DB.orders.filter(function (x) { return x.ref === ref; })[0]; if (!o) return;
-    openSheet('<h3>' + esc(SITE.b.name) + '</h3><p>' + esc(t('Reference')) + ' <b>' + esc(o.ref) + '</b> · ' + dt(o.at) + '<br>' + esc(o.name) + ' · ' + esc(o.phone) + '</p>' + o.items.map(function (i) { return '<div class="rw"><div><b>' + esc(i.n) + '</b><br><small>' + i.q + ' × ' + esc(M(i.p)) + '</small></div><b>' + esc(M(i.p * i.q)) + '</b></div>'; }).join('') + '<div class="tot">' + (o.disc ? '<div><span>Discount</span><b>−' + esc(M(o.disc)) + '</b></div>' : '') + (o.fee ? '<div><span>Delivery</span><b>' + esc(M(o.fee)) + '</b></div>' : '') + '<div class="g"><span>Total</span><b>' + esc(M(o.total)) + '</b></div></div><button class="btn" data-act="print">' + IC('print') + ' Print</button>');
+    openSheet('<h3>' + esc(SITE.b.name) + '</h3><p>' + esc(t('Reference')) + ' <b>' + esc(o.ref) + '</b> · ' + dt(o.at) + '<br>' + esc(o.name) + ' · ' + esc(o.phone) + '<br>' + (o.dl === 'delivery' ? 'Deliver to: ' + esc(o.addr) : 'Pickup') + ' · ' + esc(PAYL[o.pay] || o.pay || '') + '</p>' + o.items.map(function (i) { return '<div class="rw"><div><b>' + esc(i.n) + '</b><br><small>' + i.q + ' × ' + esc(M(i.p)) + '</small></div><b>' + esc(M(i.p * i.q)) + '</b></div>'; }).join('') + '<div class="tot">' + (o.disc ? '<div><span>Discount</span><b>−' + esc(M(o.disc)) + '</b></div>' : '') + (o.fee ? '<div><span>Delivery</span><b>' + esc(M(o.fee)) + '</b></div>' : '') + '<div class="g"><span>Total</span><b>' + esc(M(o.total)) + '</b></div></div><button class="btn" data-act="print">' + IC('print') + ' Print</button>');
   }
 
   /* ---------- the ONE click handler ---------- */
@@ -593,19 +655,25 @@
     day: function (a) { BK.day = a.dataset.v; BK.time = ''; var d = $('#days'), s = $('#slots'); if (d) d.innerHTML = daysHTML(); if (s) s.innerHTML = slotsHTML(); fetchSlots(BK.day); }, slot: function (a) { BK.time = a.dataset.v; var s = $('#slots'); if (s) s.innerHTML = slotsHTML(); },
     book: doBook, quote: function () { doEnquiry('Quote', val('qt_n'), val('qt_p'), val('qt_m'), val('qt_s')); }, contact: function () { doEnquiry('Message', val('ct_n'), val('ct_p'), val('ct_m')); },
     news: function () { var e = val('nl'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return toast(t('Your email')); if (DB.subs.indexOf(e) < 0) { DB.subs.push(e); saveDB(); deliver('subscriber', { email: e }); } toast('Saved'); },
-    login: doLogin, logout: function () { authed = false; TOKEN = ''; CL = null; CLERR = ''; location.hash = '#home'; }, at: function (a) { AT = a.dataset.v; renderAdmin(); if (CL || TOKEN) cloudRefresh(); },
+    astf: function (a) { AF[a.dataset.l].st = a.dataset.v; alistRefresh(a.dataset.l); },
+    tosec: function () { AT = 'sec'; renderAdmin(); },
+    peek: function (a) { var i = document.getElementById(a.dataset['for']); if (!i) return; var show = i.getAttribute('type') === 'password'; i.setAttribute('type', show ? 'text' : 'password'); a.innerHTML = IC(show ? 'eyeoff' : 'eye'); a.setAttribute('aria-pressed', show ? 'true' : 'false'); a.setAttribute('aria-label', show ? 'Hide passcode' : 'Show passcode'); i.focus(); },
+    login: function (a) { if (admScheme().v === 2 && a && a.textContent) { a.textContent = 'Checking…'; setTimeout(doLogin, 30); } else doLogin(); }, logout: function () { authed = false; TOKEN = ''; CL = null; CLERR = ''; location.hash = '#home'; }, at: function (a) { AT = a.dataset.v; renderAdmin(); if (CL || TOKEN) cloudRefresh(); },
     pnew: function () { openSheet(pForm(), true); }, pedit: function (a) { openSheet(pForm(findP(a.dataset.id)), true); }, psave: saveProduct,
     pdel: function (a) { var id = a.dataset.id; confirmDlg('Delete this product?', function () { patchOwn(function (p) { p.cat = Object.assign({}, p.cat || SITE.cat, { products: PRODUCTS.filter(function (x) { return x.id !== id; }) }); }); renderAdmin(); }, 'Delete'); },
-    sset: saveSettings, csv: function (a) { var c = CSVS[a.dataset.v]; download(a.dataset.v + '.csv', '\ufeff' + Core.csv(src(c[1]), c[2]), 'text/csv'); }, rcpt: function (a) { receipt(a.dataset.id); }, print: function () { window.print(); },
-    edone: function (a) { setStatus('enquiries', a.dataset.id, 'Done'); renderAdmin(); }, edel: function (a) { var ref = a.dataset.id; DB.enquiries = DB.enquiries.filter(function (e) { return e.ref !== ref; }); if (CL) CL.enquiries = CL.enquiries.filter(function (e) { return e.ref !== ref; }); saveDB(); if (CL && TOKEN) cpost('owner.delete', { token: TOKEN, kind: 'enquiry', ref: ref }); renderAdmin(); }, crefresh: function () { CLERR = ''; if (TOKEN) { CL = null; renderAdmin(); cloudRefresh(); } },
+    sset: saveSettings, csv: function (a) { var c = CSVS[a.dataset.v]; download(a.dataset.v + (AF[c[1]] && (AF[c[1]].q || AF[c[1]].st) ? '-filtered' : '') + '.csv', '\ufeff' + Core.csv(AF[c[1]] ? afilter(c[1]) : src(c[1]), c[2]), 'text/csv'); }, rcpt: function (a) { receipt(a.dataset.id); }, print: function () { window.print(); },
+    edone: function (a) { setStatus('enquiries', a.dataset.id, 'Done'); renderAdmin(); }, edel: function (a) { softDel('enquiries', a.dataset.id); renderAdmin(); toast('Enquiry deleted.', true); }, undo: function () { undoDel(); },
+    odel: function (a) { var ref = a.dataset.id; confirmDlg('Delete this order permanently?', function () { delRecord('orders', ref); renderAdmin(); toast('Deleted'); }, 'Delete'); },
+    bdel: function (a) { var ref = a.dataset.id; confirmDlg('Delete this booking permanently? Its time slot becomes free.', function () { delRecord('bookings', ref); renderAdmin(); toast('Deleted'); }, 'Delete'); }, crefresh: function () { CLERR = ''; if (TOKEN) { var cb = $('#cb'); if (cb) cb.innerHTML = cloudBannerInner(); cloudRefresh(); } },
     publish: function () { var d = Core.merge(BASE, OWN && OWN.patch ? OWN.patch : {}); d.updatedAt = Date.now(); delete d.preview; download('site-data.json', JSON.stringify(d, null, 1)); toast('Upload site-data.json to your hosting'); },
     pw: function () {
-      var p = val('pw1'); if (p.length < 8) return toast('Use 8+ characters');
-      var apply = function () { patchOwn(function (x) { x.adm = { h: Core.hashPass(KEY, p) }; }); toast('Passcode changed'); };
+      var p = val('pw1'), weak = Core.passWeak(p, [SITE.b.name, SITE.b.phone, SITE.b.wa]); if (weak) return toast(weak); if (p !== val('pw2')) return toast('The two passcodes do not match.');
+      var d2 = derive(p, { v: 2, n: Core.PBKDF2_N });   // a changed passcode is always stored with the stretched scheme (this upgrades older sites)
+      var apply = function () { patchOwn(function (x) { x.adm = { h: d2.hash, v: 2, n: d2.n }; }); toast('Passcode changed'); };
       if (!cloud()) return apply();
       if (!TOKEN) return toast('Sign in again to change the passcode.');
-      var nt = Core.cloudToken(KEY, p);   // the cloud inbox must learn the new passcode too, or the owner would be locked out of it
-      cpost('owner.rotate', { token: TOKEN, verifier: Core.cloudVerifier(nt) }).then(function (r) { if (r.ok) { TOKEN = nt; apply(); cloudRefresh(); } else toast('Could not change the passcode on the server — nothing was changed.'); });
+      var nt = d2.token;   // the cloud inbox must learn the new passcode too, or the owner would be locked out of it
+      cpost('owner.rotate', { token: TOKEN, verifier: Core.cloudVerifier(nt), scheme: { v: 2, n: d2.n } }).then(function (r) { if (r.ok) { TOKEN = nt; apply(); cloudRefresh(); } else toast('Could not change the passcode on the server — nothing was changed.'); });
     },
     bkx: function () { download(KEY + '-backup.json', JSON.stringify({ db: DB, own: OWN })); },
     reset: function () { confirmDlg('Erase orders, bookings, enquiries and your local edits on this device?', function () { DB = { orders: [], bookings: [], enquiries: [], subs: [], visits: {} }; OWN = null; saveDB(); ls.s('own', null); compute(); renderAdmin(); toast('Reset'); }, 'Erase'); }
@@ -618,6 +686,8 @@
   });
   document.addEventListener('click', function (ev) { var a = ev.target && ev.target.closest ? ev.target.closest('#menu a, .nl a') : null; if (a) { var m = $('#menu'); if (m) m.classList.remove('open'); } });
   function redraw() { var g = $('#grid'); if (g) { g.innerHTML = gridHTML(); reveal(); } }
+  document.addEventListener('input', function (ev) { var e = ev.target; if (e && e.dataset && e.dataset.in === 'aq' && AF[e.dataset.l]) { AF[e.dataset.l].q = e.value; alistRefresh(e.dataset.l); } if (e && e.id === 'pw1') { var m = $('#pm'); if (m) m.innerHTML = meter(e.value); } });
+  document.addEventListener('keydown', function (ev) { var e = ev.target; if (e && /^pw[12]?$/.test(e.id || '') && ev.getModifierState) { var c = $('#capw'); if (c) { if (ev.getModifierState('CapsLock')) c.removeAttribute('hidden'); else c.setAttribute('hidden', ''); } } });
   var qT; document.addEventListener('input', function (ev) { var e = ev.target; if (e && e.dataset && e.dataset.in === 'q') { clearTimeout(qT); qT = setTimeout(function () { FILT.q = e.value; redraw(); }, 140); } });
   document.addEventListener('change', function (ev) {
     var e = ev.target, k = e && e.dataset && e.dataset.ch; if (!k) return;
@@ -627,7 +697,7 @@
     else if (k === 'pimg') { var files = Array.prototype.slice.call(e.files || []).slice(0, 6); Promise.all(files.map(function (f) { return resize(f, 900); })).then(function (urls) { var ta = $('#pf_i'); if (ta) ta.value = (ta.value ? ta.value + '\n' : '') + urls.join('\n'); toast(urls.length + ' added'); }, function () { toast('Could not read that picture'); }); }
     else if (k === 'bki') { var f2 = e.files && e.files[0]; if (!f2) return; var r = new FileReader(); r.onload = function () { try { var d = JSON.parse(r.result); if (d.db && Array.isArray(d.db.orders)) { DB = d.db; ['bookings', 'enquiries', 'subs'].forEach(function (x) { if (!Array.isArray(DB[x])) DB[x] = []; }); saveDB(); } if (d.own && d.own.patch) { OWN = d.own; ls.s('own', OWN); compute(); } toast('Backup restored'); renderAdmin(); } catch (x) { toast('That file is not a valid backup'); } }; r.readAsText(f2); }
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { if (LB) lbClose(); else closeSheet(); } else if (LB && ev.key === 'ArrowLeft') lbMove(-1); else if (LB && ev.key === 'ArrowRight') lbMove(1); else if (ev.key === 'Enter' && ev.target && ev.target.id === 'pw') doLogin(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Tab' && (SHEET || LB)) trapTab(ev); else if (ev.key === 'Escape') { if (LB) lbClose(); else closeSheet(); } else if (LB && ev.key === 'ArrowLeft') lbMove(-1); else if (LB && ev.key === 'ArrowRight') lbMove(1); else if (ev.key === 'Enter' && ev.target && ev.target.id === 'pw') doLogin(); });
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('hashchange', route);
   window.addEventListener('online', flush);
