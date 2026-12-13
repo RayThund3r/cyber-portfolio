@@ -200,6 +200,12 @@ function TrackInner() {
             </button>
             {(recent.length > 0 || remember) && <button type="button" onClick={forget} className="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">Forget this device</button>}
           </div>
+          {/* The reference is the only key to a request, so a customer who lost it needs a way back in that does not leak other people's requests. */}
+          <p className="border-t border-zinc-800/80 pt-3 text-xs leading-relaxed text-zinc-500">
+            Lost your reference? {hasWhatsApp()
+              ? <>Send us a <a href={whatsappLink('Hello, I lost the reference for my request. My name is ___ and the phone number I used is ___. Please send me the reference again.')} target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline-offset-2 hover:underline">WhatsApp message</a> with your name and the phone number you used, and we will send it again.</>
+              : <>Use the <Link href="/contact" className="text-accent underline-offset-2 hover:underline">contact page</Link> with your name and the phone number you used, and we will send it again.</>}
+          </p>
         </form>
 
         {loading && !ticket && <div className="space-y-4" aria-busy="true"><div className="adm-skel h-40 rounded-2xl" /><div className="adm-skel h-28 rounded-2xl" /></div>}

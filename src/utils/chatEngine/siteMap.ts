@@ -50,9 +50,9 @@ export const SITE_MAP_ENTRIES: KnowledgeEntry[] = [
   },
   {
     id: 'site-installable', domain: 'PORTFOLIO', title: 'Install the site as an app',
-    keywords: ['install this site', 'install the site', 'install the website', 'install as an app', 'add to home screen', 'is there an app', 'do you have an app', 'download the app', 'is this a pwa', 'pwa', 'can i install this', 'can i use this offline', 'work offline'],
-    content: 'The website can be installed on a phone or computer like an app (Add to Home screen, or the install button in the browser). It is not in an app store.',
-    reply: "You can **install this site like an app**: in your phone's browser menu choose **Add to Home screen** (or **Install app** on desktop Chrome/Edge). It opens full-screen with its own icon. It isn't in an app store, and it needs an internet connection for most things.",
+    keywords: ['install this site', 'install the site', 'install the website', 'install as an app', 'add to home screen', 'is there an app', 'do you have an app', 'download the app', 'is this a pwa', 'pwa', 'can i install this', 'can i use this offline', 'work offline', 'does the site work offline', 'offline page', 'no internet', 'install app button', 'install_app'],
+    content: 'The website can be installed on a phone or computer like an app: use the INSTALL_APP button at the bottom of the page (Android Chrome and desktop Chrome/Edge), or on iPhone Safari tap Share then Add to Home Screen. It has its own icon and long-press shortcuts (Track, Contact, Games). It is not in an app store. With no connection the site cannot load new pages, but it shows an offline page with the phone and WhatsApp numbers so a customer can still reach the owner.',
+    reply: "You can **install this site like an app**. Tap **INSTALL_APP** at the bottom of the page (Android Chrome, or Chrome/Edge on a computer). On an iPhone, tap **Share** in Safari, then **Add to Home Screen**. It opens full-screen with its own icon, and a long press on the icon gives shortcuts to Track, Contact and Games. It isn't in an app store, and it needs an internet connection for most things. With no signal you get an **offline page** with the phone and WhatsApp numbers, so you can still reach us.",
     expert: 'PWA // installable (standalone). Add to Home screen / Install app. Not in app stores.',
     suggestions: ['What can I do on this site?', 'What is new on the site?'],
   },

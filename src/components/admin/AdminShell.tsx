@@ -14,6 +14,9 @@ import { api, ApiError } from '@/lib/admin/client';
 import { AdminProviders, useGhost, useToast } from './ui';
 import { SITE } from '@/utils/chatEngine/siteConfig';
 import MatrixRain from './MatrixRain';
+import { api as deskApi } from './adminKit';
+import { searchTickets, ticketLink } from '@/lib/admin/palette';
+import { STATUS_LABEL, type TicketStatus } from '@/lib/shared';
 
 export interface Me { ok: boolean; sid: string; exp: number; store: 'upstash' | 'file' | 'memory'; totp: boolean }
 const MeCtx = createContext<{ me: Me | null; signOut: () => Promise<void>; openPalette: () => void }>({ me: null, signOut: async () => undefined, openPalette: () => undefined });
@@ -190,7 +193,7 @@ function Frame({ children }: { children: ReactNode }) {
                   <div className="truncate text-sm font-bold text-zinc-100">{here?.label ?? 'Admin'}</div>
                   <div className="hidden truncate font-mono text-[10px] text-zinc-600 sm:block">{here ? groupOf(here) : ''}</div>
                 </div>
-                <button type="button" onClick={() => setPalette(true)} className="hidden min-h-9 max-w-md flex-1 cursor-pointer items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 text-left text-xs text-zinc-500 transition hover:border-accent/40 sm:flex"><Icon name="search" size={14} />Jump to a page or action…<kbd className="ml-auto rounded border border-zinc-700 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500">Ctrl K</kbd></button>
+                <button type="button" onClick={() => setPalette(true)} className="hidden min-h-9 max-w-md flex-1 cursor-pointer items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 text-left text-xs text-zinc-500 transition hover:border-accent/40 sm:flex"><Icon name="search" size={14} />Jump to a page, request or action…<kbd className="ml-auto rounded border border-zinc-700 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500">Ctrl K</kbd></button>
                 <div className="ml-auto flex items-center gap-1.5">
                   <button type="button" onClick={() => setPalette(true)} aria-label="Search" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-800 text-zinc-400 hover:text-accent sm:hidden"><Icon name="search" size={15} /></button>
                   <button type="button" onClick={() => { setGhost(!ghost); toast(ghost ? 'Private details visible' : 'Ghost mode on: names and messages are blurred', 'info'); }} aria-pressed={ghost} title="Ghost mode (hide private details for screen sharing)" className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] transition ${ghost ? 'border-accent bg-accent/15 text-accent' : 'border-zinc-800 text-zinc-400 hover:text-zinc-100'}`}><Icon name={ghost ? 'lock' : 'eye'} size={14} /><span className="hidden lg:inline">{ghost ? 'Ghost on' : 'Ghost'}</span></button>
@@ -220,6 +223,9 @@ function Palette({ onClose, signOut }: { onClose: () => void; signOut: () => Pro
   const [i, setI] = useState(0);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
+  // Requests are loaded once when the palette opens, so typing a reference, name or phone finds them instantly.
+  const [tix, setTix] = useState<Array<{ id: string; kind?: string; name?: string; email?: string; phone?: string; details?: string; status?: string; createdAt?: string }>>([]);
+  useEffect(() => { let off = false; deskApi<{ tickets: typeof tix }>('tickets').then((d) => { if (!off && Array.isArray(d?.tickets)) setTix(d.tickets); }).catch(() => undefined); return () => { off = true; }; }, []);
   const items = useMemo(() => {
     const go = (href: string) => () => { const t = NAV.find((x) => x.href === href)?.tab; if (t && window.location.pathname === '/admin') goDeskTab(t); else router.push(href); };
     return [
@@ -237,16 +243,25 @@ function Palette({ onClose, signOut }: { onClose: () => void; signOut: () => Pro
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return items;
+    // Matching requests come first. With ghost (privacy) mode on, only the reference and type are shown, never a name or phone.
+    const found = searchTickets(tix, q, 6).map((t) => ({
+      id: 'ticket:' + t.id,
+      label: ghost ? `Open request ${t.id}` : `${t.id}  ${t.name || ''}`.trim(),
+      hint: ghost ? `${String(t.kind || '').toLowerCase()} · ${STATUS_LABEL[t.status as TicketStatus] || t.status || ''}` : [String(t.kind || '').toLowerCase(), STATUS_LABEL[t.status as TicketStatus] || t.status, t.phone].filter(Boolean).join(' · '),
+      icon: 'mail' as IconName,
+      run: () => { const url = ticketLink(t.id); if (window.location.pathname === '/admin') { try { window.history.pushState(null, '', url); } catch { /* ignore */ } window.dispatchEvent(new Event('admin:tab')); } else router.push(url); },
+      kw: '',
+    }));
     const score = (it: (typeof items)[number]) => { const hay = `${it.label} ${it.kw} ${it.hint}`.toLowerCase(); if (hay.includes(s)) return 2; let k = 0; for (const ch of s) { k = hay.indexOf(ch, k) + 1; if (!k) return 0; } return 1; };
-    return items.map((it) => [it, score(it)] as const).filter(([, sc]) => sc > 0).sort((a, b) => b[1] - a[1]).map(([it]) => it);
-  }, [q, items]);
+    return [...found, ...items.map((it) => [it, score(it)] as const).filter(([, sc]) => sc > 0).sort((a, b) => b[1] - a[1]).map(([it]) => it)];
+  }, [q, items, tix, ghost, router]);
   useEffect(() => setI(0), [q]);
   const run = (n: number) => { const it = shown[n]; if (!it) return; onClose(); it.run(); };
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 pt-[12vh] backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal="true" aria-label="Command palette">
       <div className="g-pop w-full max-w-lg overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl">
         <div className="flex items-center gap-2 border-b border-zinc-800 px-3"><Icon name="search" size={15} className="text-zinc-500" />
-          <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a page or action…" aria-label="Search commands" className="min-h-12 flex-1 bg-transparent font-mono text-sm text-zinc-100 outline-none placeholder:text-zinc-600"
+          <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a page, action, reference, name or phone…" aria-label="Search pages, actions and requests" className="min-h-12 flex-1 bg-transparent font-mono text-sm text-zinc-100 outline-none placeholder:text-zinc-600"
             onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setI((n) => Math.min(shown.length - 1, n + 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setI((n) => Math.max(0, n - 1)); } else if (e.key === 'Enter') { e.preventDefault(); run(i); } else if (e.key === 'Escape') onClose(); }} /></div>
         <ul className="max-h-[50vh] overflow-y-auto p-1.5" role="listbox">
           {shown.length === 0 && <li className="px-3 py-6 text-center font-mono text-xs text-zinc-600">Nothing matches “{q}”.</li>}

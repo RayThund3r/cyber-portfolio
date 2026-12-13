@@ -117,12 +117,13 @@ export default function EventsPanel() {
 
         <Card title={`Waiting for your approval (${pending.length})`} icon="bell">
           <p className="mb-2 text-xs text-zinc-500">These days are added for you but stay hidden until you approve them. Approve only the ones you want the site to mark.</p>
+          {pending.some((e) => e.approx) && <p className="mb-2 rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-200">Days marked &quot;date approx.&quot; (Islamic holidays, Diwali, Lunar New Year) follow the moon, so the real day can differ from the one shown by a day or so. Check the date with your community before approving, so the site does not greet people on the wrong day.</p>}
           {pending.length === 0 ? <p className="text-sm text-zinc-500">Everything has been reviewed.</p> : (
             <>
               <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
                 {pending.map((e) => (
                   <li key={e.id} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-zinc-900/60">
-                    <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">{e.name}<span className="ml-1.5 text-[11px] text-zinc-600">{SCOPES[e.scope] || e.scope}</span></span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">{e.name}<span className="ml-1.5 text-[11px] text-zinc-600">{SCOPES[e.scope] || e.scope}</span>{e.approx && <span className="ml-1.5 rounded border border-amber-500/30 px-1 text-[10px] text-amber-300" title="Moon-based: the real day depends on the moon sighting and can differ by a day">date approx.</span>}</span>
                     <AButton small icon="check" disabled={busy} onClick={() => setApproved([e.id], true)}>Approve</AButton>
                   </li>
                 ))}

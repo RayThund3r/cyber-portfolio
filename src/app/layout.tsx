@@ -7,6 +7,7 @@ import Analytics from '@/components/Analytics';
 import PageMotion from '@/components/motion/PageMotion';
 import PressFeedback from '@/components/motion/PressFeedback';
 import OfflineNotice from '@/components/ui/OfflineNotice';
+import PwaRegister from '@/components/ui/PwaRegister';
 import BackgroundFX from '@/components/fx/BackgroundFX';
 import ScrollScene from '@/components/fx/ScrollScene';
 import LiveUpdates from '@/components/site/LiveUpdates';
@@ -59,6 +60,7 @@ const BASE_META: Metadata = {
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
   alternates: { canonical: "/" },
+  icons: { apple: [{ url: "/pwa-icon?s=180", sizes: "180x180", type: "image/png" }] },
 };
 
 /** The owner can set the Google/sharing title and description in Admin → SETTINGS; empty keeps the built-in text. */
@@ -188,6 +190,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <PageMotion />
             <PressFeedback />
             <OfflineNotice />
+            <PwaRegister />
             <DialogHost />
             </SiteContentProvider>
             </SiteSettingsProvider>

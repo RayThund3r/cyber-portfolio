@@ -9,6 +9,7 @@ import { SITE_MAP_ENTRIES } from './siteMap';
 
 /** Newest first. "what's new" answers are built from this list. */
 export const CHANGELOG: { date: string; title: string; detail: string }[] = [
+  { date: '2026-12-13', title: 'Install the site as an app, and an offline page', detail: 'Tap INSTALL_APP at the bottom of any page (or Share then Add to Home Screen on iPhone) to put the site on your home screen with its own icon and shortcuts. With no signal, pages now show an offline page with the phone and WhatsApp numbers instead of the browser error. The Track page also tells you what to do if you lost your reference, and the admin search (Ctrl+K) now finds requests by reference, name or phone.' },
   { date: '2026-12-12', title: 'Tidier owner admin', detail: 'The admin sidebar went from 29 pages to 23 by putting related ones together as tabs: AI (access and passes, free AI services), Health (readiness, checks and audit, builder shops, security reports), Site (banner and availability, world events, your games), Analytics (traffic, today and live, tools) and Security (sign-in and protection, activity log). Old links and bookmarks still open the right tab.' },
   { date: '2026-12-11', title: 'Better owner admin for builder sites', detail: 'The admin inside a website-builder site can now search orders, bookings and enquiries, filter them by status, and export only what is shown as a CSV. A deleted enquiry can be undone for a few seconds. In the main admin, Health now lists your downloaded builder shops with a switch-off button and a delete-records button, and shows content security reports from visitors browsers.' },
   { date: '2026-12-10', title: 'Easier, safer passcodes', detail: 'When you set an owner passcode in the website builder you now get a live strength meter, a show/hide button and a Suggest a passcode button that makes a random one. The owner login on generated sites warns about Caps Lock, counts down wrong tries, pauses for longer if guessing continues, and older sites get a one-tap upgrade prompt.' },
@@ -101,6 +102,16 @@ export const SITE_KNOWLEDGE: KnowledgeEntry[] = [
     reply: "Yes. On the **repair request form** you can add up to **3 photos** of the problem. They are shrunk automatically on your phone before sending, and I will see them with your request, which helps me give a better quote.",
     expert: 'PHOTOS // /contact?type=repair optional photos <=3, client-side shrink, delivered in ticket + email.',
     suggestions: ['Book a repair', 'Get a quote'],
+  },
+  {
+    id: 'site-lost-reference',
+    domain: 'PORTFOLIO',
+    title: 'Lost the tracking reference',
+    keywords: ['lost my reference', 'lost my tracking code', 'lost my tracking number', 'lost the reference', 'forgot my reference', 'forgot my tracking code', 'forgot my reference number', 'forgot my tracking number', 'lost my ticket number', 'lost my request code', "can't find my reference", 'cant find my reference', "can't find my tracking code", 'cant find my tracking code', 'dont have my reference', "don't have my reference", 'misplaced my reference', 'where is my reference', 'resend my reference', 'send my reference again', 'reference number lost'],
+    content: 'A tracking reference (SYS-XXXXXX) cannot be looked up by anyone online, to keep customers\' requests private. A customer who lost it should message the owner on WhatsApp (or use the contact page) with their name and the phone number they used; the owner sends the reference again. The Track page lists recent references remembered on that same device, and the confirmation email, if one was given, contains it.',
+    reply: "No problem. For privacy nobody can look a request up without its reference, so **message us on WhatsApp** (or use the **contact page**) with your **name** and the **phone number you used**, and we will send the reference again. Also check: the **Recent** chips on the Track page (if you used the same phone before) and your **confirmation email**, if you gave one.",
+    expert: 'TRACK // reference lost -> owner re-sends via WhatsApp/contact; no public lookup by phone (privacy); recent refs stored on-device only.',
+    suggestions: ['Track my request', 'Contact the owner'],
   },
   {
     id: 'site-track-estimate',

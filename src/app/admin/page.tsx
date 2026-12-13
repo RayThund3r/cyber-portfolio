@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api, box, primary, needsAttention, useAdminTickets } from '@/components/admin/adminKit';
+import { openFromSearch } from '@/lib/admin/palette';
 import Overview from '@/components/admin/Overview';
 import AdminShell, { deskTabFromUrl, goDeskTab } from '@/components/admin/AdminShell';
 import { PageHead } from '@/components/admin/ui';
@@ -62,7 +63,13 @@ export default function AdminPage() {
   // The section lives in the address (/admin?tab=tickets) so Back works and links can be shared; the sidebar and this page stay in step.
   useEffect(() => {
     // The Activity log moved into Admin → Security (tab Activity); an old link or bookmark to it is sent there.
-    const sync = () => { const t = deskTabFromUrl(); if (t === 'insights') { window.location.replace('/admin/security?tab=activity'); return; } setTabState(isTab(t) ? t : 'overview'); };
+    const sync = () => {
+      const t = deskTabFromUrl(); if (t === 'insights') { window.location.replace('/admin/security?tab=activity'); return; }
+      // The command palette sends you here as /admin?tab=tickets&open=SYS-XXXX: expand that request, then tidy the address.
+      const open = openFromSearch(window.location.search);
+      if (open) { setOpenId(open); try { const sp = new URLSearchParams(window.location.search); sp.delete('open'); window.history.replaceState(null, '', `/admin?${sp.toString()}`); } catch { /* ignore */ } }
+      setTabState(isTab(t) ? t : 'overview');
+    };
     sync();
     window.addEventListener('admin:tab', sync); window.addEventListener('popstate', sync);
     return () => { window.removeEventListener('admin:tab', sync); window.removeEventListener('popstate', sync); };

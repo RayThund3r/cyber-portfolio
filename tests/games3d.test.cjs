@@ -64,7 +64,8 @@ console.log(fail?'games3d FAILED':'games3d ok'); if (fail) process.exit(1);
     ok2('chat knows the 3D games: ' + q, /Neon Run/.test(r.reply) && /Maze Run/.test(r.reply) && /Star Strike/.test(r.reply));
   }
   const w = await E.processChatQuery("what's new", 'standard', mem(), { path: '/' });
-  ok2('what is new mentions the 3D games', /3D games/.test(w.reply));
+  // The reply lists only the newest few entries, so check the full list the assistant draws from, and that the reply itself is the changelog.
+  ok2('what is new mentions the 3D games', /3D games/.test(H.req('utils/chatEngine/siteKnowledge').CHANGELOG.map((c) => c.title + ' ' + c.detail).join(' ')) && /Recently added/.test(w.reply));
   for (const q of ['play maze', 'play neon run', 'play star strike']) { const r = await E.processChatQuery(q, 'standard', mem(), { path: '/' }); ok2('opens: ' + q, /CMD:navigate|Opening/.test(r.reply + JSON.stringify(r.command || '')) ); }
   process.exit(f2 ? 1 : 0);
 })();

@@ -665,3 +665,21 @@ The admin sidebar went from 29 items to 23. Related pages became tabs of one pag
 - Tests: `tests/admin.merge.test.cjs` (every sidebar link, old address, in-code admin link, Shell name, tab id and jump key resolves; page files export only a default; panels exist).
 - Verified in headless Chromium with a stand-in for `next/navigation`: tab switching, address updates, fallback for unknown tabs, keyboard use, no extra history entries, no sideways scroll at 390 px, and all 14 tabs of the five merged pages mount and show their error state with no console errors when the server answers 500. Under an empty `{}` answer 11 of them throw, and so did the original pages in the previous zip under the same stub, so that is not new.
 - **Not verified:** `next build` / Vercel type check (only a stubbed type check that showed no new kinds of error), real phones, Tailwind layout of the tab bar over the real panels, and the pages with real data.
+
+## Round 89 (gaps found by an audit: install/offline, admin search, env docs, lost reference)
+The owner felt "something is missing" without knowing what, so the whole site was audited for gaps. Much was already there (skip link, offline notice, owner alerts by ntfy/Telegram/WhatsApp, WhatsApp status messages, customers list, estimates). What was really missing, and is now added:
+- **`.env.example` was incomplete:** 16 variables the code reads were never explained (Upstash/KV storage, ntfy/Telegram/CallMeBot/webhook alerts, MoMo names per network, analytics ids, `TRUSTED_PROXY_HOPS`, the Vercel production URL). All are now documented, and `tests/env.docs.test.cjs` fails if a new `process.env.X` is added to the code without an explanation (platform variables are listed in the test).
+- **Installable app and offline page:**
+  - `src/app/manifest.ts` now has id, scope, language, categories, PNG icons (any + maskable) and shortcuts (Track, Contact, Games).
+  - `/pwa-icon` draws the icons (180, 192, 512, `&m=1` maskable) with `next/og`. The iPhone icon is set in the layout.
+  - `/sw.js` (text in `src/lib/pwa/swSource.ts`) handles only top-level page loads that fail for lack of a connection and shows `/offline`. It stores nothing else.
+  - `/offline` (`src/lib/pwa/offlinePage.ts`) is one self-contained page with the current phone, WhatsApp, email and hours. It leaves the street address out because the owner can hide it.
+  - `PwaRegister` registers the helper in production only. `InstallButton` (footer) shows INSTALL_APP when the browser offers an install prompt, or the Share -> Add to Home Screen hint on iPhone Safari.
+  - robots.txt keeps `/offline` and `/pwa-icon` out of search.
+- **Admin search (Ctrl+K):** finds requests by reference, phone (any format), name, email or words (`src/lib/admin/palette.ts`). Choosing one opens it in Requests via `/admin?tab=tickets&open=REF`. Ghost mode hides names and phones in the results.
+- **Track page:** "Lost your reference?" tells the customer to WhatsApp (or use the contact page) with their name and phone. There is deliberately no lookup by phone alone: it would let anyone see other people's requests.
+- **Events panel:** moon-based dates (Islamic holidays, Diwali, Lunar New Year) are marked "date approx." on the approval card, with a note to check them before approving.
+- **Assistant:** knows the install button, offline page and lost-reference answer; "what's new" lists them.
+- **Dropped from the plan after checking:** a skip-to-content link (it already existed as SKIP_TO_CONTENT).
+- Tests: `tests/env.docs.test.cjs`, `tests/pwa.test.cjs`, `tests/admin.palette.test.cjs`, `tests/assistant.gaps.test.cjs`; browser: `tests/browser/pwa.cjs` (real service worker in Chromium: install, offline page, pass-through of errors/posts/API, new release, daily refresh) and `tests/browser/admin-ui.cjs` (real admin frame and desk page: palette search, ghost mode, deep link).
+- **Not verified:** `next build` / the Vercel type check (only a stubbed type check, no new kinds of error); the `next/og` icon route and the manifest type were not run in Next; real phones and the real Chrome install prompt. After deploying: open the site on Android Chrome and look for INSTALL_APP, turn on airplane mode and open a page, and check `/pwa-icon?s=192` shows the bolt.

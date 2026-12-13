@@ -193,7 +193,8 @@ t('STRETCHED SITE: the work factor n is clamped (a tampered n=1 cannot make gues
   const ok1 = boot(base({ adm: { h: Core.loginHash(Core.stretch('k1', PASS, 1000)), v: 2, n: 5 } })); ok1.loc.hash = '#admin'; ok1.type(ok1.$('#pw'), PASS); ok1.click(ok1.$('[data-act=login]')); await ok1.sleep(250); assert.ok(ok1.$('.am'), 'n below the minimum is treated as exactly the minimum');
 });
 t('BOOKING works at EVERY hour of the day (some, all or none of today\'s slots may have passed): the form offers a bookable slot and a booking can be completed', () => {
-  const fixture = base({ mode: 'book' });   // slots 09:00, 10:00, 14:00
+  // slots 09:00, 10:00, 14:00; no closed weekdays, so the test means the same on every day of the week (the default fixture closes Sundays)
+  const fixture = base({ mode: 'book', bk: { title: 'Book', slots: '09:00, 10:00, 14:00', ahead: 7, closed: [], deposit: 'Wedding cakes=50000' } });
   for (const h of [0, 5, 9, 10, 11, 13, 14, 15, 18, 23]) {
     const at = new Date(); at.setHours(h, 30, 0, 0); const e = boot(fixture, { now: at.getTime() });
     const free = e.$$('#slots button').find((b) => !('disabled' in b.attrs)); assert.ok(free, `${h}:30 — no bookable slot offered (days: ${e.$$('#days button').map((b) => b.dataset.v).join(',')})`);

@@ -9,6 +9,7 @@ import { useSiteSettings } from '@/context/SiteSettingsContext';
 import { useSiteContent } from '@/context/SiteContentContext';
 import { SITE, hasWhatsApp, whatsappLink } from '@/utils/chatEngine/siteConfig';
 import Icon from '@/components/ui/Icon';
+import InstallButton from '@/components/ui/InstallButton';
 import { NodeFooter } from '@/components/site/VisitorNode';
 
 /** Pages that aren't in the main menu but should always be one click away. */
@@ -66,6 +67,7 @@ export default function SiteFooter() {
               {r.label}
             </Link>
           ))}
+          <InstallButton />
           <Link href="/admin" prefetch={false} className="hit py-1 text-accent/80 transition-colors hover:text-accent" aria-label="Admin panel" title="Owner panel (sign-in required)">
             <Icon name="lock" size={12} className="mr-1 align-[-1px]" />ADMIN
           </Link>
