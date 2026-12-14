@@ -40,6 +40,8 @@ const results = [
   run('operator tools: shops, backup, scripts', ['tests/scripts.test.cjs']),
   run('security: CSP report collector + headers', ['tests/csp.test.cjs']),
   run('admin: merged pages, old addresses, links, tabs', ['tests/admin.merge.test.cjs']),
+  run('pay: network charges, cash-out cover, USSD builder', ['tests/pay.test.cjs']),
+  run('assistant: pay shortcut and mobile-money charges', ['tests/pay.assistant.test.cjs']),
   run('installable app: offline page, worker, install helper', ['tests/pwa.test.cjs']),
   run('admin search: requests by reference, phone, name', ['tests/admin.palette.test.cjs']),
   run('assistant: install, offline, lost reference', ['tests/assistant.gaps.test.cjs']),

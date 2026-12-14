@@ -73,7 +73,7 @@ const EGGS: Array<{ test: RegExp; human: string; expert?: string; fx?: FxName; s
   { test: /^(?:ctrl ?\+? ?z|undo|undo that)$/, human: 'If only life had an undo. This site does, in the template builder: Ctrl+Z works there.' },
   { test: /^(?:coffee|make me (?:a )?coffee|i need coffee)$/, human: 'Error 418: I am a teapot. (Coffee is on you, though I can offer a repair quote.)' },
   { test: /^(?:are you (?:chatgpt|gpt|claude|gemini|siri|alexa))\??$/, human: 'Nope. I\'m this site\'s own assistant: rules, a knowledge base, search, and optionally a small model.' },
-  { test: /^(?:tell me a secret|any (?:easter )?eggs?|easter eggs?|secrets?|cheat codes?|konami(?: code)?|hidden (?:stuff|things|features?))\??$/, human: "Secrets exist, but I'll only give hints.\n- A famous gamer's cheat code works on a keyboard (and as swipes on a phone).\n- Some words do things when typed anywhere on the page.\n- I respond to a certain aerial manoeuvre.\nHappy hunting!", expert: 'EGGS // hint: classic cheat code · typed words · aerial manoeuvre.' },
+  { test: /^(?:tell me a secret|any (?:easter )?eggs?|easter eggs?|secrets?|cheat codes?|konami(?: code)?|hidden (?:stuff|things|features?))\??$/, human: "Secrets exist, but I'll only give hints.\n- A famous gamer's cheat code works on a keyboard (and as swipes on a phone).\n- Some words do things when typed anywhere on the page. Printers and mobile-money users might guess a few.\n- On the art page, a colour code under the spotlight is more than a label.\n- I respond to a certain aerial manoeuvre.\nHappy hunting!", expert: 'EGGS // hint: classic cheat code · typed words · aerial manoeuvre.' },
 ];
 
 export function tryEgg(raw: string): TalkAnswer | null {

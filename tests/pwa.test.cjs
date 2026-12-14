@@ -23,6 +23,8 @@ const full = offlineHtml({ name: 'Ray Tech', phone: '256752225156', whatsapp: '+
 ok('shows call, WhatsApp, email and hours', ['tel:+256752225156', 'https://wa.me/256752225156', 'mailto:ray@example.com', 'Mon-Sat 8-7', '+256752225156'].every((t) => full.includes(t)));
 ok('is one self-contained page: no external scripts, styles, images or fonts', !/<script[^>]+src=|<link[^>]+(stylesheet|preload)|<img|@import|url\(http/i.test(full));
 ok('has a retry button and reloads by itself when the connection returns', /id="retry"/.test(full) && /addEventListener\('online'/.test(full));
+ok('it keeps retrying (with growing pauses, then stops) when the browser says online but the network is not ready yet', /\[2,4,8,15,30,60\]/.test(full) && /n<6/.test(full) && /navigator\.onLine&&n<6/.test(full));
+ok('the offline page script is still valid JavaScript', (() => { try { new Function(full.match(/<script>([\s\S]*?)<\/script>/)[1]); return true; } catch { return false; } })());
 ok('is not indexed by search engines', /<meta name="robots" content="noindex">/.test(full));
 const evil = offlineHtml({ name: '<script>x</script>', phone: '"><img src=x onerror=alert(1)>', whatsapp: '1', email: '"><b>', hours: '<i>' });
 const evilBody = evil.split('<body>')[1].replace(/<script>\n\(function[\s\S]*?<\/script>/, '');

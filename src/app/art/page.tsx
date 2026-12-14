@@ -82,7 +82,11 @@ export default function ArtPage() {
     <div className="flex-1 bg-zinc-950 text-zinc-100">
       <Spotlight picks={picks} total={all.length} categories={cats.length} since={since} onOpen={openId} />
 
-      <section id="work" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-12 sm:px-8" aria-label="Gallery">
+      <section id="work" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-12 sm:px-8" aria-labelledby="art-work">
+        <div className="mb-6 flex items-end justify-between gap-4 border-b border-white/10 pb-4">
+          <h2 id="art-work" className="text-xl font-bold tracking-tight text-white sm:text-2xl">The work</h2>
+          {all.length > 0 && <p className="text-xs text-zinc-500" aria-live="polite">{shown.length === all.length ? `${all.length} ${all.length === 1 ? 'piece' : 'pieces'}` : `${shown.length} of ${all.length} shown`}</p>}
+        </div>
         {all.length > 0 && (
           <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" role="group" aria-label="Filter by kind of work">

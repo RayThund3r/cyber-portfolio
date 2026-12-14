@@ -5,6 +5,9 @@ import { update } from '@/server/store';
 import { getAutomation, saveAutomation, getAutomationState, runAutomation } from '@/server/automation';
 import { advanceAfterPayment, EMPTY_STATE, type AutomationState } from '@/lib/automation';
 import { getSavedPay, savePay } from '@/server/payDetails';
+import { getPayConfig, savePayConfig } from '@/server/payConfig';
+import { payConfigError } from '@/lib/pay/config';
+import { methodsError } from '@/lib/pay/methods';
 import { NextResponse } from 'next/server';
 import { publishChange } from '@/server/liveVersion';
 import { adminConfigured, checkPassword, createSession, destroySession, isAdmin, ipAllowed, loginBlocked, loginFailed, loginPassed, totpRequired, verifyTotp, logoutEverywhere, audit, readAudit, clearAudit } from '@/server/auth';
@@ -258,7 +261,12 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
       case 'reviews.decide': return ok({ reviews: await decideReview(String(body?.id || '').slice(0, 20), body?.approve === true) });
       case 'automation.run': { const result = await runAutomation({ force: true }); return ok({ result, state: await getAutomationState() }); }
       case 'pay.get': return ok({ pay: await getSavedPay() });
-      case 'pay.save': { const pay = await savePay(body?.pay); await audit(req, 'pay-details-saved', true); return ok({ pay }); }
+      case 'payconfig.get': return ok({ config: await getPayConfig() });
+      case 'payconfig.save': {
+        const e = payConfigError(body?.config); if (e) return bad(e);
+        const config = await savePayConfig(body.config); await audit(req, 'pay-config-saved', true); return ok({ config });
+      }
+      case 'pay.save': { const me = methodsError(body?.pay?.methods); if (me) return bad(me); const pay = await savePay(body?.pay); await audit(req, 'pay-details-saved', true); return ok({ pay }); }
 
       // Trust content: reviews, price list, FAQ, repair promise, headline numbers, local-search details, guides
       case 'content.get': return ok({ content: await getSiteContent() });

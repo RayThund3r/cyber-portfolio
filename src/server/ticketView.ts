@@ -22,6 +22,7 @@ export function toPublic(t: Ticket, payDetails?: PayDetails): PublicTicket {
           mtn: pd?.mtnNumber || '', mtnName: pd?.mtnName || '',
           airtel: pd?.airtelNumber || '', airtelName: pd?.airtelName || '',
           note: pd?.note || '',
+          methods: pd?.methods || [],
           reference: t.id,
         }
       : undefined,

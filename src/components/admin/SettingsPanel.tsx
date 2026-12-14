@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS, type SiteSettings } from '@/lib/siteSettings';
 import { api, box, primary } from './adminKit';
 import PricingPanel from './PricingPanel';
 import PayCard from './PayCard';
+import PayConfigCard from './PayConfigCard';
 
 import { ask } from '@/lib/dialog';
 const Card = ({ title, icon, children, hint }: { title: string; icon: string; children: ReactNode; hint?: string }) => (
@@ -114,6 +115,7 @@ export default function SettingsPanel() {
         </Card>
       </div>
       <PayCard />
+      <PayConfigCard />
       {JSON.parse(saved || '{}')?.features?.smartPricing && <div className="border-t border-zinc-800 pt-5"><PricingPanel /></div>}
       <div className="sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-700/80 bg-zinc-950/90 p-3 shadow-xl shadow-black/40 backdrop-blur">
         <button className={`${primary} !min-h-10 !px-5`} onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save settings'}</button>

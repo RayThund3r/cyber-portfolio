@@ -1,6 +1,7 @@
 // src/components/site/EasterEggs.tsx — hidden surprises for curious visitors. Nothing here changes functionality or layout:
 //  · the classic cheat code (arrow keys + B + A, or eight swipes + two taps on a phone) → confetti and a nudge to the arcade
-//  · type a magic word anywhere on the page (not inside a text box): party, matrix, snow, hearts, stars, barrel, sudo
+//  · type a magic word anywhere on the page (not inside a text box): party, matrix, snow, hearts, stars, barrel, sudo, cmyk, bleed, momo, ussd, bolt
+//  · on the art gallery, tapping the colour code under the spotlight copies it (five copies earns a compliment)
 //  · a hello for people who open the browser console
 // The assistant knows hints about these ("any easter eggs?") but never the full list.
 'use client';
@@ -20,6 +21,12 @@ const WORDS: Record<string, { fx: 'confetti' | 'matrix' | 'snow' | 'hearts' | 's
   stars: { fx: 'stars', msg: 'Look up.' },
   barrel: { fx: 'barrel', msg: 'Do a barrel roll!' },
   sudo: { fx: 'none', msg: 'visitor is not in the sudoers file. This incident will be reported.' },
+  // printing and money words, for the art gallery and pay card
+  cmyk: { fx: 'none', msg: 'C, M, Y, K: four inks make every colour in print.' },
+  bleed: { fx: 'none', msg: 'Designer tip: add 3 mm of bleed before you print.' },
+  momo: { fx: 'none', msg: 'Never share your PIN with anyone. We will never ask for it.' },
+  ussd: { fx: 'none', msg: 'Fun fact: *#06# shows your phone\'s IMEI. Never dial a code a stranger sends you.' },
+  bolt: { fx: 'stars', msg: 'Add this site to your home screen and it opens offline too.' },
 };
 const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
 

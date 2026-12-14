@@ -4,11 +4,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/ui/Icon';
-import { commissionHref, colorOf, imgSrc, type Art } from './types';
+import { builderHref, commissionHref, colorOf, imgSrc, toneOf, type Art } from './types';
 
 export default function Spotlight({ picks, total, categories, since, onOpen }: { picks: Art[]; total: number; categories: number; since: string; onOpen: (id: string) => void }) {
   const [i, setI] = useState(0);
   const [hold, setHold] = useState(false);
+  const [copied, setCopied] = useState(0); // 0 = idle; otherwise how many times a colour has been copied this visit
+  const [flash, setFlash] = useState(false);
   const calm = useRef(false);
   useEffect(() => { calm.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }, []);
   useEffect(() => {
@@ -29,14 +31,14 @@ export default function Spotlight({ picks, total, categories, since, onOpen }: {
 
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-10 pt-10 sm:px-8 sm:pt-14 lg:min-h-[78vh] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 lg:pb-14">
         <div className="max-w-xl">
-          <h1 className="text-[clamp(2.3rem,4.6vw,4.2rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">
-            Logos, posters and brands people remember.
+          <h1 className="text-[clamp(2.2rem,4.4vw,4rem)] font-extrabold leading-[1] tracking-[-0.03em] text-white">
+            Design that works on a signboard and on a phone.
           </h1>
           <p className="mt-5 max-w-md text-[15px] leading-relaxed text-zinc-300 sm:text-base">
-            A selection of my graphic design work. Tap any piece to see it full size, then tell me what you need.
+            Logos, posters and brand work. Tap any piece to see it full size. Have a project of your own? Start it here.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href={commissionHref()} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent-strong px-6 text-sm font-semibold text-black transition hover:brightness-110 active:scale-[0.98]">
+            <Link href={builderHref()} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent-strong px-6 text-sm font-semibold text-black transition hover:brightness-110 active:scale-[0.98]">
               Start a project
             </Link>
             <a href="#work" className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 text-sm font-medium text-zinc-100 backdrop-blur transition hover:border-white/30 hover:bg-white/10">
@@ -44,12 +46,14 @@ export default function Spotlight({ picks, total, categories, since, onOpen }: {
               <Icon name="arrowUp" size={15} className="rotate-180" />
             </a>
           </div>
+          <p className="mt-4 text-[13px] text-zinc-400">
+            Need a logo or poster made for you?{' '}
+            <Link href={commissionHref()} className="text-zinc-200 underline decoration-white/25 underline-offset-4 transition hover:text-accent hover:decoration-accent">Commission a design</Link>
+          </p>
           {total > 0 && (
-            <dl className="mt-10 flex gap-8 text-zinc-400">
-              <div><dt className="text-xs">Pieces</dt><dd className="text-2xl font-bold tabular-nums text-white">{total}</dd></div>
-              <div><dt className="text-xs">Kinds of work</dt><dd className="text-2xl font-bold tabular-nums text-white">{categories}</dd></div>
-              {since && <div><dt className="text-xs">Designing since</dt><dd className="text-2xl font-bold tabular-nums text-white">{since}</dd></div>}
-            </dl>
+            <p className="mt-8 max-w-sm text-[13px] leading-relaxed text-zinc-400">
+              {total} {total === 1 ? 'piece' : 'pieces'} across {categories} {categories === 1 ? 'kind' : 'kinds'} of work{since ? `, designing since ${since}` : ''}.
+            </p>
           )}
         </div>
 
@@ -57,6 +61,10 @@ export default function Spotlight({ picks, total, categories, since, onOpen }: {
           {cur ? (
             <>
               <div className="relative mx-auto h-[52vh] max-h-[640px] min-h-[300px] w-full lg:h-[62vh]">
+                {/* crop marks, as on a print proof: they frame the piece without touching it */}
+                {(['left-0 top-0 border-l border-t', 'right-0 top-0 border-r border-t', 'bottom-0 left-0 border-b border-l', 'bottom-0 right-0 border-b border-r'] as const).map((c) => (
+                  <span key={c} aria-hidden="true" className={`pointer-events-none absolute h-4 w-4 border-white/35 ${c}`} />
+                ))}
                 {picks.map((p, n) => (
                   <button key={p.id} type="button" onClick={() => onOpen(p.id)} aria-label={`Open ${p.title} full size`} tabIndex={n === i ? 0 : -1} aria-hidden={n !== i}
                     className="absolute inset-0 flex cursor-zoom-in items-center justify-center outline-none transition-opacity duration-700 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
@@ -74,6 +82,18 @@ export default function Spotlight({ picks, total, categories, since, onOpen }: {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-white">{cur.title}</p>
                   <p className="truncate text-xs text-zinc-400">{cur.category}{cur.year ? `, ${cur.year}` : ''}</p>
+                  {/* the colour bar of a proof: the piece's own colour, stepped down to its tone */}
+                  <div className="mt-2 flex items-center gap-2" aria-label={`Main colour ${colorOf(cur)}`}>
+                    <span aria-hidden="true" className="flex h-3 overflow-hidden rounded-[3px] ring-1 ring-white/15">
+                      {[1, 0.7, 0.4].map((o) => <span key={o} className="block w-5" style={{ background: colorOf(cur), opacity: o }} />)}
+                      <span className="block w-5" style={{ background: toneOf(cur) }} />
+                    </span>
+                    <button type="button" aria-label={`Copy colour ${colorOf(cur)}`} title="Copy this colour"
+                      onClick={() => { navigator.clipboard?.writeText(colorOf(cur)).then(() => { setCopied((n) => n + 1); setFlash(true); window.setTimeout(() => setFlash(false), 1800); }).catch(() => undefined); }}
+                      className="min-h-6 cursor-pointer font-mono text-[11px] uppercase tracking-wide text-zinc-400 transition hover:text-accent">
+                      {flash ? (copied >= 5 ? 'Okay, that is a good colour' : 'Copied') : colorOf(cur)}
+                    </button>
+                  </div>
                 </div>
                 {picks.length > 1 && (
                   <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Choose a featured piece">

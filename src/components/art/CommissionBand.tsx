@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import Icon from '@/components/ui/Icon';
 import { hasWhatsApp, whatsappLink } from '@/utils/chatEngine/siteConfig';
+import { builderHref, commissionHref } from './types';
 
 const KINDS = [
   { icon: 'palette' as const, title: 'Logos and brand identity', text: 'A mark, colours and fonts that work on a signboard and on a phone screen.' },
@@ -19,20 +20,22 @@ export default function CommissionBand() {
         <div className="relative grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
           <div>
             <h2 id="art-cta" className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">Have something in mind?</h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-300 sm:text-base">Tell me what you need and when you need it. I reply with a clear price and a timeline before any work starts.</p>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-300 sm:text-base">Start a website in the builder, or ask me to design something for you. Either way you see a clear price before any work starts.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/contact?type=design" className="inline-flex min-h-12 items-center rounded-full bg-accent-strong px-6 text-sm font-semibold text-black transition hover:brightness-110">Start a project</Link>
+              <Link href={builderHref()} className="inline-flex min-h-12 items-center rounded-full bg-accent-strong px-6 text-sm font-semibold text-black transition hover:brightness-110 active:scale-[0.98]">Start a project</Link>
+              <Link href={commissionHref()} className="inline-flex min-h-12 items-center rounded-full border border-white/15 px-6 text-sm font-medium text-zinc-100 transition hover:border-accent/50">Commission a design</Link>
               {hasWhatsApp() && (
-                <a href={whatsappLink('Hello, I saw your art gallery and I would like a design. ')} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 px-6 text-sm font-medium text-zinc-100 transition hover:border-white/30 hover:bg-white/5">
+                <a href={whatsappLink('Hello, I saw your art gallery and I would like a design. ')} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 px-6 text-sm text-zinc-200 transition hover:border-accent/50">
                   <Icon name="chat" size={16} /> Chat on WhatsApp
                 </a>
               )}
             </div>
           </div>
-          <ul className="grid gap-3">
+          {/* what I can make: a plain ruled list, not a stack of identical cards */}
+          <ul className="divide-y divide-white/10 border-y border-white/10">
             {KINDS.map((k) => (
-              <li key={k.title} className="flex gap-4 rounded-2xl border border-white/10 bg-black/30 p-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent"><Icon name={k.icon} size={18} /></span>
+              <li key={k.title} className="flex gap-4 py-4">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent"><Icon name={k.icon} size={18} /></span>
                 <span><span className="block text-sm font-semibold text-white">{k.title}</span><span className="mt-0.5 block text-[13px] leading-snug text-zinc-400">{k.text}</span></span>
               </li>
             ))}

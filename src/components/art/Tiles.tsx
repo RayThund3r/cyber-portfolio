@@ -33,6 +33,8 @@ function Tile({ art, even, onOpen, priority, n, on, onFav }: { art: Art; even: b
         className={`h-full w-full transition duration-700 motion-reduce:transition-none ${even ? 'object-cover' : 'object-cover'} ${ok ? 'opacity-100' : 'opacity-0'} group-hover:scale-[1.04] motion-reduce:group-hover:scale-100`} />
       {/* the piece's own colour glows around it on hover */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl opacity-0 transition duration-300 group-hover:opacity-100 group-focus-visible:opacity-100" style={{ boxShadow: `0 0 0 1px ${c}99, 0 18px 50px -14px ${c}aa` }} />
+      {/* a thin strip of the piece's own colour, like the colour bar on a proof; it also shows the colour on phones where there is no hover */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px]" style={{ background: c }} />
       {/* the caption sits on its own soft shade, so the words never blend into the picture. The shade eases in first, the words follow. */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 max-h-28 sm:h-2/3 sm:max-h-56 bg-gradient-to-t from-black/95 via-black/65 to-transparent opacity-100 transition-opacity duration-500 ease-in-out sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100" />
       <span className="pointer-events-none absolute inset-x-0 bottom-0 p-3 opacity-100 transition-[opacity,transform] duration-500 ease-out sm:translate-y-2 sm:opacity-0 sm:delay-75 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 motion-reduce:transition-none">

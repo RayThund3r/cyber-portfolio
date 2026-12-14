@@ -13,6 +13,8 @@ import { trackEvent } from '@/utils/analytics';
 import { buildIcs, downloadIcs } from '@/lib/calendar';
 import Icon from '@/components/ui/Icon';
 import ReviewForm, { ShareUs } from '@/components/track/ReviewForm';
+import UssdPay from '@/components/pay/UssdPay';
+import OtherWays from '@/components/pay/OtherWays';
 import { withGsap } from '@/lib/motion';
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString('en-UG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Kampala' });
@@ -285,6 +287,8 @@ function TrackInner() {
                   {ticket.pay.note && <li className="px-1 text-xs text-zinc-400">{ticket.pay.note}</li>}
                   {!ticket.pay.mtn && !ticket.pay.airtel && <li className="text-zinc-400">Payment numbers aren&apos;t set up yet. Please contact us.</li>}
                 </ul>
+                <UssdPay amount={ticket.depositUGX} mtn={ticket.pay.mtn} airtel={ticket.pay.airtel} mtnName={ticket.pay.mtnName} airtelName={ticket.pay.airtelName} reference={ticket.pay.reference} />
+                <OtherWays methods={ticket.pay.methods} reference={ticket.pay.reference} />
                 <div className="flex gap-3 text-sm text-zinc-300"><span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-300">2</span>
                   <span>Use <strong className="font-mono">{ticket.pay.reference}</strong> as the reference/reason <CopyBtn text={ticket.pay.reference} label="payment reference" /></span></div>
                 <div className="flex gap-3 text-sm text-zinc-300"><span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-300">3</span><span>Enter the transaction ID from the confirmation SMS:</span></div>

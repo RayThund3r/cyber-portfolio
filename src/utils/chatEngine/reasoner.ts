@@ -291,6 +291,8 @@ function factLines(ids: FactId[], n: string, dlg: DialogueState, mode: PersonaMo
 
 function facts(n: string, mode: PersonaMode, dlg: DialogueState): ReasonReply | null {
   if (n.length > 220) return null;
+  // Mobile-money charges ("what is the cash out fee", "how much does mobile money charge") are one question with its own answer in the knowledge base.
+  if (/\b(cash ?out|withdraw\w*|mobile money|momo|mtn|airtel|send(?:ing)? money)\b/.test(n) && /\b(fee|fees|charge|charges|charged|tariff|tariffs)\b/.test(n) && !/\b(repair|battery|screen|website|logo|design)\b/.test(n)) return null;
   const ids = FACT_RX.filter(([, rx]) => rx.test(n)).map(([id]) => id);
   const questionish = /\?|^(how|what|when|where|do|does|can|is|are|will|would|and)\b/.test(n) || /\b(and|also|plus)\b/.test(n);
   // Two or more different questions in one message; a single question is handled by the knowledge base.

@@ -13,6 +13,8 @@ import { formatMoney, type Rates } from '@/lib/builder/pricing';
 import { rememberProject } from '@/utils/useProjectRef';
 import { IconCheck, IconClock, IconClose, IconDownload, IconLock, IconPencil, IconRefresh, IconShield, IconWallet, IconWarn, IconWifiOff, IconZip } from './icons';
 import { btnGhost, btnGreen, btnPrimary, field, kbFocus, Skeleton } from './ui';
+import UssdPay from '@/components/pay/UssdPay';
+import OtherWays from '@/components/pay/OtherWays';
 import { downloadProject, fetchStatus, lsDel, lsGet, lsSet, post, type OrderStatus } from './lib';
 
 type Step = 'choose' | 'pay' | 'download';
@@ -261,6 +263,9 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
                   <div className="text-xs text-red-300 space-y-2"><p role="alert">{ticketErr}</p><div className="flex flex-wrap gap-2"><button className={btnGhost} onClick={() => { ticketTried.current = ''; loadTicket(order!.ticket, contact); }}><IconRefresh size={16} /> Try again</button><Link className={btnGhost} href={`/track?id=${order!.ticket}`}>Open the tracking page</Link></div></div>
                 ) : <div className="space-y-2" aria-busy="true"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>}
               </div>
+
+              {ticket?.pay && (ticket.pay.mtn || ticket.pay.airtel) && <UssdPay amount={ticket.depositUGX} mtn={ticket.pay.mtn} airtel={ticket.pay.airtel} mtnName={ticket.pay.mtnName} airtelName={ticket.pay.airtelName} reference={ticket.pay.reference} />}
+              {ticket?.pay?.methods && ticket.pay.methods.length > 0 && <OtherWays methods={ticket.pay.methods} reference={ticket.pay.reference} />}
 
               {ticket?.pay && (
                 <form onSubmit={submitPayment} className="space-y-3">

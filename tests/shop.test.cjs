@@ -61,9 +61,17 @@ const jpg = 'data:image/jpeg;base64,' + Buffer.from('ffd8ffe000104a4649460001010
   await PD.savePay({ mtnNumber: '0701', mtnName: 'Panel MTN Name', airtelNumber: '', airtelName: '' });
   const gd = await PD.getPayDetails();
   ok('pay: saved values are read back', gd.mtnNumber === '0701' && gd.mtnName === 'Panel MTN Name');
+  // extra ways to pay: saved with the numbers, never wiped by a save that does not mention them
+  await PD.savePay({ mtnNumber: '0701', mtnName: 'Panel MTN Name', airtelNumber: '', airtelName: '', methods: [{ kind: 'bank', label: 'Bank transfer', details: 'Acc 123', link: '' }] });
+  ok('pay: methods are saved and read back', (await PD.getPayDetails()).methods.length === 1 && (await PD.getPayDetails()).methods[0].label === 'Bank transfer');
+  await PD.savePay({ mtnNumber: '0702', mtnName: 'Panel MTN Name', airtelNumber: '', airtelName: '' });
+  ok('pay: a save that does not send the list keeps the saved methods', (await PD.getPayDetails()).mtnNumber === '0702' && (await PD.getPayDetails()).methods.length === 1);
+  await PD.savePay({ mtnNumber: '0702', methods: [] });
+  ok('pay: sending an empty list removes them', (await PD.getPayDetails()).methods.length === 0);
   const TV = H.req('server/ticketView');
-  const pub = TV.toPublic({ id: 'T-1', kind: 'template', status: 'NEW', createdAt: '', updatedAt: '', history: [], payments: [], depositUGX: 5000 }, { mtnNumber: '1', mtnName: 'X', airtelNumber: '2', airtelName: 'Y', note: '' });
+  const pub = TV.toPublic({ id: 'T-1', kind: 'template', status: 'NEW', createdAt: '', updatedAt: '', history: [], payments: [], depositUGX: 5000 }, { mtnNumber: '1', mtnName: 'X', airtelNumber: '2', airtelName: 'Y', note: '', methods: [{ id: 'm1', kind: 'cash', label: 'Cash', details: 'Shop', link: '' }] });
   ok('pay: a ticket shows each network with its own name', pub.pay && pub.pay.mtnName === 'X' && pub.pay.airtelName === 'Y');
+  ok('pay: a ticket carries the extra ways to pay', pub.pay.methods.length === 1 && pub.pay.methods[0].label === 'Cash');
 
   console.log(fail ? `\n${fail} FAILED` : '\nALL PASS'); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

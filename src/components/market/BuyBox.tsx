@@ -3,17 +3,20 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import { fmtUGX } from '@/lib/market';
+import UssdPay from '@/components/pay/UssdPay';
+import OtherWays from '@/components/pay/OtherWays';
 
 interface OrderView { id: string; productName: string; amountUGX: number; status: 'pending' | 'paid' | 'rejected'; network: string; txId: string; token?: string; licenseKey?: string; expiresAt: string; downloads: number; note: string }
-interface Pay { mtnNumber: string; mtnName: string; airtelNumber: string; airtelName: string; note: string }
+interface Pay { mtnNumber: string; mtnName: string; airtelNumber: string; airtelName: string; note: string; methods?: unknown[] }
 const field = 'min-h-12 w-full rounded-xl border border-white/10 bg-zinc-950 px-4 text-sm text-white placeholder:text-zinc-600 focus:border-accent focus:outline-none';
 const cta = 'inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50';
 
 async function call(body: object) { const r = await fetch('/api/market', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, website: '' }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.'); return d; }
 
 export function OrderCard({ order, pay, email, onChange }: { order: OrderView; pay: Pay | null; email: string; onChange: (o: OrderView) => void }) {
-  const [net, setNet] = useState<'MTN' | 'AIRTEL'>('MTN'); const [tx, setTx] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
-  const number = net === 'MTN' ? pay?.mtnNumber : pay?.airtelNumber; const holder = net === 'MTN' ? pay?.mtnName : pay?.airtelName;
+  const [net, setNet] = useState<'MTN' | 'AIRTEL' | 'OTHER'>('MTN'); const [tx, setTx] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const number = net === 'MTN' ? pay?.mtnNumber : net === 'AIRTEL' ? pay?.airtelNumber : ''; const holder = net === 'MTN' ? pay?.mtnName : net === 'AIRTEL' ? pay?.airtelName : '';
+  const extra = Array.isArray(pay?.methods) && pay!.methods!.length > 0;
   // while payment is being checked, look again every 20 seconds
   useEffect(() => {
     if (order.status !== 'pending' || !order.txId) return;
@@ -35,11 +38,13 @@ export function OrderCard({ order, pay, email, onChange }: { order: OrderView; p
   return (
     <form onSubmit={submit} className="space-y-4 rounded-2xl border border-accent/30 bg-accent/[0.04] p-5">
       <div className="text-sm font-semibold text-white">Pay {fmtUGX(order.amountUGX)} by mobile money</div>
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Network">
-        {(['MTN', 'AIRTEL'] as const).map((n) => <button key={n} type="button" role="radio" aria-checked={net === n} onClick={() => setNet(n)} className={`min-h-11 cursor-pointer rounded-xl border text-sm font-medium ${net === n ? 'border-accent bg-accent/15 text-accent' : 'border-white/10 text-zinc-300'}`}>{n === 'MTN' ? 'MTN MoMo' : 'Airtel Money'}</button>)}
+      <div className={`grid gap-2 ${extra ? 'grid-cols-3' : 'grid-cols-2'}`} role="radiogroup" aria-label="Network">
+        {((extra ? ['MTN', 'AIRTEL', 'OTHER'] : ['MTN', 'AIRTEL']) as ('MTN' | 'AIRTEL' | 'OTHER')[]).map((n) => <button key={n} type="button" role="radio" aria-checked={net === n} onClick={() => setNet(n)} className={`min-h-11 cursor-pointer rounded-xl border text-sm font-medium ${net === n ? 'border-accent bg-accent/15 text-accent' : 'border-white/10 text-zinc-300'}`}>{n === 'MTN' ? 'MTN MoMo' : n === 'AIRTEL' ? 'Airtel Money' : 'Other'}</button>)}
       </div>
-      {number ? <div className="rounded-xl bg-black/40 p-3.5 text-sm"><div className="text-xs text-zinc-400">Send exactly {fmtUGX(order.amountUGX)} to</div><div className="mt-1 select-all font-mono text-lg tracking-wide text-white">{number}</div>{holder && <div className="text-xs text-zinc-400">Name: {holder}</div>}<div className="mt-1 text-xs text-zinc-500">Use {order.id} as the reference if it asks for one.</div></div>
+      {net === 'OTHER' ? null : number ? <div className="rounded-xl bg-black/40 p-3.5 text-sm"><div className="text-xs text-zinc-400">Send exactly {fmtUGX(order.amountUGX)} to</div><div className="mt-1 select-all font-mono text-lg tracking-wide text-white">{number}</div>{holder && <div className="text-xs text-zinc-400">Name: {holder}</div>}<div className="mt-1 text-xs text-zinc-500">Use {order.id} as the reference if it asks for one.</div></div>
         : <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-200">No number is set for {net === 'MTN' ? 'MTN' : 'Airtel'} yet. Try the other network or contact us.</p>}
+      {pay && net !== 'OTHER' && order.amountUGX > 0 && <UssdPay amount={order.amountUGX} mtn={pay.mtnNumber} airtel={pay.airtelNumber} mtnName={pay.mtnName} airtelName={pay.airtelName} reference={order.id} />}
+      {extra && <OtherWays methods={pay!.methods} reference={order.id} />}
       {pay?.note && <p className="text-xs text-zinc-400">{pay.note}</p>}
       <label className="block text-xs text-zinc-400">Transaction ID from the confirmation SMS
         <input value={tx} onChange={(e) => setTx(e.target.value.toUpperCase())} required minLength={6} maxLength={30} placeholder="e.g. 8A3K2LM9QX" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" className={`${field} mt-1 font-mono tracking-wide`} /></label>

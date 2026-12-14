@@ -55,7 +55,12 @@ ${rows.length ? `<ul>${rows.join('')}</ul>` : ''}
 <script>
 (function(){var s=document.getElementById('state');
 document.getElementById('retry').addEventListener('click',function(){if(navigator.onLine){location.reload()}else{s.textContent='Still no connection. Try again in a moment.'}});
-addEventListener('online',function(){s.textContent='Back online. Loading...';location.reload()});})();
+addEventListener('online',function(){s.textContent='Back online. Loading...';try{sessionStorage.removeItem('sysRetry')}catch(e){}location.reload()});
+// The browser can say "online" a moment before the network really works (Wi-Fi joined, no data yet). If this page was served while
+// the browser believes it is online, try again after growing pauses (2, 4, 8, 15, 30, 60 s), then stop so the battery is not drained.
+var n=0,t=0;try{var v=(sessionStorage.getItem('sysRetry')||'').split(':');n=+v[0]||0;t=+v[1]||0}catch(e){}
+if(Date.now()-t>120000)n=0;
+if(navigator.onLine&&n<6){s.textContent='Connecting...';setTimeout(function(){try{sessionStorage.setItem('sysRetry',(n+1)+':'+Date.now())}catch(e){}location.reload()},[2,4,8,15,30,60][n]*1000)}})();
 </script>
 </body></html>`;
 }
