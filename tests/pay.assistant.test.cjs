@@ -12,7 +12,7 @@ const ask = async (q, p = '/') => E.processChatQuery(q, 'HUMAN', { interactionCo
   ok('"how do I pay" still gets the general payments answer, now mentioning the shortcut', (await ask('how do I pay')).matchedEntryId === 'site-payments' && /shortcut/i.test((await ask('how do I pay')).reply));
   ok('"I forgot my phone pin" still gets the phone-lock safety answer', (await ask('I forgot my phone pin')).matchedEntryId !== 'site-ussd-pay');
   ok('"what are your repair prices" is unaffected', (await ask('what are your repair prices')).matchedEntryId === 'site-packages');
-  ok('"what\'s new" lists the shortcut and the art page', (() => { const c = K.CHANGELOG[0]; return /shortcut/i.test(c.title) && /Start a project/.test(c.detail) && /builder/.test(c.detail); })());
+  ok('"what\'s new" lists the shortcut and the art page', (() => { const c = K.CHANGELOG.find((x) => /shortcut/i.test(x.title)) || {}; return /shortcut/i.test(c.title || '') && /Start a project/.test(c.detail) && /builder/.test(c.detail); })());
   for (const q of ['can I pay cash', 'do you accept paypal', 'can I pay by bank transfer', 'other payment methods', 'do you take visa', 'payment options', 'I want to pay from abroad']) {
     const r = await ask(q, '/track'); ok(`"${q}" -> the other-ways-to-pay answer`, r.matchedEntryId === 'site-other-payments' && /Other ways to pay/.test(r.reply), r.matchedEntryId);
   }

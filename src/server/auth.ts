@@ -180,22 +180,28 @@ export const noteFailure = () => { fails.push(Date.now()); };
    The in-memory counters above reset whenever a serverless instance restarts, and every parallel instance has its own,
    so a patient attacker could spread guesses across instances. This copy lives in the store, shared by all instances. */
 const GUARD = 'login-guard';
-interface Guard { ips: Record<string, number[]>; all: number[] }
+interface Guard { ips: Record<string, number[]>; all: number[]; trusted?: Record<string, number> }
+/** An address the owner has signed in from stays able to try while the global lock is on, so a stranger's burst of bad guesses can never lock the owner out. */
+const TRUST_MS = 30 * 24 * 3600_000;
+const trustedMem = new Map<string, number>();
 const ipKey = (ip: string) => crypto.createHash('sha256').update(`g:${ip}`).digest('hex').slice(0, 16);
 const prune = (g: Guard, now: number) => {
   g.all = (g.all || []).filter((t) => now - t < WINDOW).slice(-300);
   for (const k of Object.keys(g.ips || {})) { g.ips[k] = g.ips[k].filter((t) => now - t < WINDOW); if (!g.ips[k].length) delete g.ips[k]; }
   const keys = Object.keys(g.ips); if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete g.ips[k];
+  if (g.trusted) { for (const k of Object.keys(g.trusted)) if (now - g.trusted[k] > TRUST_MS) delete g.trusted[k]; const tk = Object.keys(g.trusted); if (tk.length > 50) for (const k of tk.sort((a, b) => g.trusted![a] - g.trusted![b]).slice(0, tk.length - 50)) delete g.trusted[k]; }
 };
 /** '' = may try, otherwise why not. Counts nothing by itself. */
 export async function loginBlocked(ip: string): Promise<'' | 'ip' | 'global'> {
-  if (lockedOut()) return 'global';
-  try {
-    const g = await readJson<Guard>(GUARD, { ips: {}, all: [] });
-    const now = Date.now(); prune(g, now);
-    if ((g.ips[ipKey(ip)] || []).length >= 6) return 'ip';
-    if (g.all.length >= 40) return 'global';
-  } catch { /* a storage hiccup must not lock the owner out: the in-memory limits still apply */ }
+  const k = ipKey(ip), now = Date.now();
+  let trusted = now - (trustedMem.get(k) || 0) < TRUST_MS;
+  let g: Guard | null = null;
+  try { g = await readJson<Guard>(GUARD, { ips: {}, all: [] }); prune(g, now); if (g.trusted && now - (g.trusted[k] || 0) < TRUST_MS) trusted = true; } catch { g = null; /* a storage hiccup must not lock the owner out: the in-memory limits still apply */ }
+  if (!trusted && lockedOut()) return 'global';
+  if (g) {
+    if ((g.ips[k] || []).length >= 6) return 'ip';
+    if (!trusted && g.all.length >= 40) return 'global';
+  }
   return '';
 }
 export async function loginFailed(ip: string): Promise<void> {
@@ -203,7 +209,8 @@ export async function loginFailed(ip: string): Promise<void> {
   try { await update<Guard>(GUARD, { ips: {}, all: [] }, (g) => { const now = Date.now(); prune(g, now); (g.ips[ipKey(ip)] ||= []).push(now); g.all.push(now); }); } catch { /* best effort */ }
 }
 export async function loginPassed(ip: string): Promise<void> {
-  try { await update<Guard>(GUARD, { ips: {}, all: [] }, (g) => { delete g.ips[ipKey(ip)]; }); } catch { /* best effort */ }
+  const k = ipKey(ip); if (ip && ip !== 'unknown') { if (trustedMem.size > 200) trustedMem.clear(); trustedMem.set(k, Date.now()); }
+  try { await update<Guard>(GUARD, { ips: {}, all: [] }, (g) => { delete g.ips[k]; if (ip && ip !== 'unknown') (g.trusted ||= {})[k] = Date.now(); prune(g, Date.now()); }); } catch { /* best effort */ }
 }
 
 /* ───────── sessions (with revocable epoch) ───────── */

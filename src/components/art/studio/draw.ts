@@ -1,6 +1,6 @@
 // src/components/art/studio/draw.ts — paints a studio document onto a canvas. The same function draws the live preview,
 // the little template thumbnails and the exported picture, so what you see is what you download.
-import { FONTS, ICONS, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure, type Palette } from '@/lib/designStudio/model';
+import { FONTS, iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure, type Palette } from '@/lib/designStudio/model';
 
 export type Imgs = Map<string, HTMLImageElement>;
 export const fontCss = (l: Layer) => { const f = fontOf(l.font); return `${l.italic ? 'italic ' : ''}${l.bold === false ? f.reg : f.weight} ${l.size ?? 40}px ${f.css}`; };
@@ -120,7 +120,7 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
       shapePath(c, l); c.fillStyle = fillFor(c, l, pal, b); c.fill();
       if (hasStroke) { c.shadowColor = 'transparent'; c.lineWidth = sw; c.lineJoin = 'round'; c.strokeStyle = colorOf(l.stroke!, pal); dashFor(c, l, sw); c.stroke(); c.setLineDash([]); }
     } else if (l.kind === 'icon') {
-      const ic = ICONS[l.icon ?? 'star'] ?? ICONS.star; const k = Math.min(l.w, l.h) / 24;
+      const ic = iconOf(l.icon); const k = Math.min(l.w, l.h) / 24;
       c.save(); c.translate(l.x + (l.w - 24 * k) / 2, l.y + (l.h - 24 * k) / 2); c.scale(k, k);
       const p = new Path2D(ic.d);
       if (ic.fill) { c.fillStyle = fillFor(c, l, pal, { x: 0, y: 0, w: 24, h: 24 }); c.fill(p); if (hasStroke) { c.shadowColor = 'transparent'; c.strokeStyle = colorOf(l.stroke!, pal); c.lineWidth = sw / k; c.lineJoin = 'round'; c.stroke(p); } }

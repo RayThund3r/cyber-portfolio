@@ -4,7 +4,7 @@
 // re-sanitizes everything, so a hallucinating or prompt-injected model can never produce unsafe or malformed
 // output: unknown operations are skipped, unknown fields are dropped, URLs/colours/enums are re-validated.
 // Isomorphic: used by the server (real AI) and the browser (offline assistant).
-import { CATEGORIES, FONT_PAIRS, PALETTES, SECTION_DEFS, SECTION_ORDER, newSection, type Field, type SectionInstance, type SectionType, type SiteConfig } from './schema';
+import { CATEGORIES, FONT_PAIRS, PALETTES, SECTION_DEFS, SECTION_ORDER, defOf, label as safeLabel, newSection, type Field, type SectionInstance, type SectionType, type SiteConfig } from './schema';
 import { sanitizeConfig, type SanitizeCtx } from './sanitize';
 import { PRO_GROUPS, proSchemaDoc } from './pro';
 import { collectSlots } from './translate';
@@ -26,7 +26,7 @@ function findSection(cfg: SiteConfig, raw: Op): SectionInstance | undefined {
   const byId = typeof raw.id === 'string' ? cfg.sections.find((s) => s.id === raw.id) : undefined;
   if (byId) return byId;
   const type = raw.type as SectionType;
-  return type && SECTION_DEFS[type] ? cfg.sections.find((s) => s.type === type && s.visible) ?? cfg.sections.find((s) => s.type === type) : undefined;
+  return defOf(type) ? cfg.sections.find((s) => s.type === type && s.visible) ?? cfg.sections.find((s) => s.type === type) : undefined;
 }
 
 export function applyOps(input: SiteConfig, ops: unknown, ctx: ApplyCtx = {}): ApplyResult {
@@ -46,7 +46,7 @@ export function applyOps(input: SiteConfig, ops: unknown, ctx: ApplyCtx = {}): A
           break;
         case 'applyPalette': {
           const p = PALETTES.find((x) => x.id === raw.id);
-          if (!p) { skipped.push(`unknown palette ${raw.id}`); break; }
+          if (!p) { skipped.push(`unknown palette ${safeLabel(raw.id)}`); break; }
           cfg.theme = { ...cfg.theme, mode: p.mode, primary: p.primary, secondary: p.secondary, bg: p.bg, alt: p.alt, text: p.text };
           applied.push(`Applied the ${p.label} colour theme`);
           break;
@@ -54,7 +54,7 @@ export function applyOps(input: SiteConfig, ops: unknown, ctx: ApplyCtx = {}): A
         case 'setPro': {
           if (cfg.kind !== 'pro' || !cfg.pro) { skipped.push('setPro: this is not a Pro site'); break; }
           const g = PRO_GROUPS.find((x) => x.id === raw.group && x.id !== 'owner'); // the AI can never touch the owner passcode
-          if (!g) { skipped.push(`setPro: unknown group ${raw.group}`); break; }
+          if (!g) { skipped.push(`setPro: unknown group ${safeLabel(raw.group)}`); break; }
           const vals = pick(raw.values, g.fields.map((f) => f.key));
           // models often send pictures as plain strings — the schema wants {u: url}
           const objify = (arr: unknown) => (Array.isArray(arr) ? arr.map((x) => (typeof x === 'string' ? { u: x } : x)) : arr);
@@ -80,8 +80,8 @@ export function applyOps(input: SiteConfig, ops: unknown, ctx: ApplyCtx = {}): A
         }
         case 'addSection': {
           const type = raw.type as SectionType;
-          const def = SECTION_DEFS[type];
-          if (!def || def.fixed) { skipped.push(`addSection: bad type ${raw.type}`); break; }
+          const def = defOf(type);
+          if (!def || def.fixed) { skipped.push(`addSection: bad type ${safeLabel(raw.type)}`); break; }
           if (type === 'html' && !ctx.allowCode) { skipped.push('custom HTML is off — turn on “Let AI write code” first'); break; }
           const s = newSection(type, pick(raw.values, def.fields.map((f) => f.key)));
           let at = cfg.sections.length - 1; // before the footer
@@ -140,7 +140,7 @@ export function applyOps(input: SiteConfig, ops: unknown, ctx: ApplyCtx = {}): A
           const incoming = Array.isArray(raw.sections) ? raw.sections.slice(0, 30) : [];
           const next: SectionInstance[] = [];
           for (const it of incoming) {
-            const def = SECTION_DEFS[it?.type as SectionType];
+            const def = defOf(it?.type);
             if (!def || def.fixed || (it.type === 'html' && !ctx.allowCode)) continue;
             next.push(newSection(it.type, pick(it.values, def.fields.map((f) => f.key))));
           }

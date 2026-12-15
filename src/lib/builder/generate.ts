@@ -7,12 +7,17 @@ import { FONT_PAIRS, SECTION_DEFS, type SectionInstance, type SiteConfig } from 
 import { ASSET_RE, safeUrl } from './sanitize';
 import { buildPro } from './pro';
 import { faviconFor, iconHtml } from '../icons';
+import { BS_SRI } from './sri';
 
 export const BS_VERSION = '5.3.3';
 export const BS_CDN = {
   css: `https://cdn.jsdelivr.net/npm/bootstrap@${BS_VERSION}/dist/css/bootstrap.min.css`,
   js: `https://cdn.jsdelivr.net/npm/bootstrap@${BS_VERSION}/dist/js/bootstrap.bundle.min.js`,
 };
+
+/** `integrity` for the first CDN copy of Bootstrap in an export (only once pinned, see sri.ts). Not for the bundled copy or our own address; the cdnjs fallback is not pinned because its bytes are not guaranteed identical. */
+const sriAttr = (opts: { bootstrap?: { css: string; js: string }; mode?: string }, url: string, hash: string) =>
+  hash && !opts.bootstrap && opts.mode === 'export' && url.startsWith('https://cdn.jsdelivr.net/') ? ` integrity="${hash.replace(/[^A-Za-z0-9+/=-]/g, '')}" crossorigin="anonymous"` : '';
 
 /** Second source for Bootstrap, tried only when the first CDN fails (blocked, slow or offline-then-online mobile data). */
 const BS_BACKUP = {
@@ -446,7 +451,7 @@ export function buildSite(cfg: SiteConfig, opts: BuildOptions): BuiltSite {
 <meta name="theme-color" content="${t.primary}">
 <link rel="icon" href="${fav}">
 ${fp.google && !opts.lite ? `<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fp.google}&display=swap" media="print" onload="this.media='all'">\n<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fp.google}&display=swap"></noscript>` : ''}
-${bsCss.length > 1 ? `<script>window.__bsU=${JSON.stringify({ css: bsCss, js: bsJs }).replace(/</g, '\\u003c')}</script>\n${BS_LOADER}\n` : ''}<link rel="stylesheet" href="${e(bsCss[0])}" onload="document.documentElement.classList.add('bs-ok')"${bsCss.length > 1 ? ` onerror="__bsCss(this,1)"` : ''}>
+${bsCss.length > 1 ? `<script>window.__bsU=${JSON.stringify({ css: bsCss, js: bsJs }).replace(/</g, '\\u003c')}</script>\n${BS_LOADER}\n` : ''}<link rel="stylesheet" href="${e(bsCss[0])}"${sriAttr(opts, bsCss[0], BS_SRI.css)} onload="document.documentElement.classList.add('bs-ok')"${bsCss.length > 1 ? ` onerror="__bsCss(this,1)"` : ''}>
 ${inline ? `<style>${inCss(css)}</style>` : '<link rel="stylesheet" href="css/style.css">'}
 ${code.css ? (inline ? `<style id="custom-css">${inCss(code.css)}</style>` : '<link rel="stylesheet" href="css/custom.css">') : ''}
 ${code.head || ''}
@@ -455,7 +460,7 @@ ${code.head || ''}
 <body>
 ${body}
 <button id="toTop" type="button" aria-label="${e(L.top)}">↑</button>
-<script src="${e(bsJs[0])}"${bsJs.length > 1 ? ` onerror="__bsJs(1)"` : ''}></script>
+<script src="${e(bsJs[0])}"${sriAttr(opts, bsJs[0], BS_SRI.js)}${bsJs.length > 1 ? ` onerror="__bsJs(1)"` : ''}></script>
 ${inline ? `<script>${SITE_JS}</script>\n<script>${prev ? PREVIEW_JS : VIEW_JS}</script>` : '<script src="js/script.js"></script>'}
 ${code.js ? (inline ? `<script>${inJs(code.js)}</script>` : '<script src="js/custom.js"></script>') : ''}
 </body>

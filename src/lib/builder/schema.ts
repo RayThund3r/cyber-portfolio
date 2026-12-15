@@ -309,3 +309,8 @@ export function fieldDoc(f: Field): string {
   if (f.type === 'list') return `${f.key}[{${f.fields!.map(fieldDoc).join(', ')}}]`;
   return `${f.key}(${f.type}${f.type === 'text' || f.type === 'textarea' ? (f.max ? `≤${f.max}` : '') : f.type === 'number' ? `${f.min ?? 0}..${f.max}` : ''})`;
 }
+
+/** Section definition for an UNTRUSTED type name: only own, string keys — never an inherited property ("__proto__", "constructor"…) and never an object that would be coerced via its own toString(). */
+export const defOf = (t: unknown): SectionDef | undefined => (typeof t === 'string' && Object.prototype.hasOwnProperty.call(SECTION_DEFS, t) ? SECTION_DEFS[t as SectionType] : undefined);
+/** A short, safe rendering of an untrusted value for messages (a template literal would call its toString(), which can throw). */
+export const label = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 40) : typeof v);

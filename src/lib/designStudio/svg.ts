@@ -1,6 +1,6 @@
 // src/lib/designStudio/svg.ts — turns a design into a real vector SVG (editable in Illustrator, Figma, Inkscape and Canva),
 // and builds a one-page PDF around a picture for printing. Pure functions: no DOM, so they can be tested in Node.
-import { ICONS, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure } from './model';
+import { iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure } from './model';
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n = (v: number) => Math.round(v * 100) / 100;
@@ -41,7 +41,7 @@ export function docToSvg(doc: Doc, imgs: Record<string, string>, measure: Measur
     if (l.kind === 'rect') el = `<rect x="${n(l.x)}" y="${n(l.y)}" width="${n(l.w)}" height="${n(l.h)}" rx="${n(Math.min(l.radius ?? 0, l.w / 2, l.h / 2))}" fill="${grad(l, b)}"${sk}/>`;
     else if (l.kind === 'ellipse') el = `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(l.w / 2)}" ry="${n(l.h / 2)}" fill="${grad(l, b)}"${sk}/>`;
     else if (l.kind === 'poly') el = `<polygon points="${poly(l)}" fill="${grad(l, b)}"${sk}/>`;
-    else if (l.kind === 'icon') { const ic = ICONS[l.icon ?? 'star'] ?? ICONS.star; const k = Math.min(l.w, l.h) / 24; const col = grad(l, { x: 0, y: 0, w: 24, h: 24 });
+    else if (l.kind === 'icon') { const ic = iconOf(l.icon); const k = Math.min(l.w, l.h) / 24; const col = grad(l, { x: 0, y: 0, w: 24, h: 24 });
       el = `<path transform="translate(${n(l.x + (l.w - 24 * k) / 2)} ${n(l.y + (l.h - 24 * k) / 2)}) scale(${n(k)})" d="${ic.d}" ${ic.fill ? `fill="${col}"` : `fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`}/>`; }
     else if (l.kind === 'draw') {
       const p = l.pts ?? []; const P = (i: number) => [l.x + p[i] * l.w, l.y + p[i + 1] * l.h]; let d = ''; if (p.length >= 4) { const [x0, y0] = P(0); d = `M${n(x0)} ${n(y0)}`;

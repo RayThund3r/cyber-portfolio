@@ -133,12 +133,16 @@ var Core = (function () {
 
   /** Allow only safe URLs. images=true additionally allows small inline pictures. */
   function url(u, images) {
-    u = String(u == null ? '' : u).trim();
+    u = typeof u === 'string' ? u.trim() : '';   // (String(x) would THROW on an object like {"toString":1})
     if (!u) return '';
+    // Refuse outright: backslashes (browsers read them as "/": "/\evil.com" is really "//evil.com"), control characters, and invisible / bidirectional
+    // characters (a link that LOOKS like another one). Then let the platform's own URL parser — the algorithm browsers use — have the last word.
+    if (/[\\\u0000-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/.test(u)) return '';
     if (u.slice(0, 2) === '//') return ''; // protocol-relative URLs would leave the site
-    if (/^(#|\/(?!\/)|\.\/|[a-z0-9_\-./]+$)/i.test(u) && !/^[a-z][a-z0-9+.\-]*:/i.test(u)) return u;
-    if (/^https?:\/\/[^\s"'<>]+$/i.test(u)) return u;
-    if (/^(mailto|tel):[^\s"'<>]+$/i.test(u)) return u;
+    var parsed = function (x) { try { return new URL(x, 'https://base.invalid/'); } catch (e) { return null; } }, r;
+    if (/^(#|\/(?!\/)|\.\/|[a-z0-9_\-./]+$)/i.test(u) && !/^[a-z][a-z0-9+.\-]*:/i.test(u)) { r = parsed(u); return r && r.origin === 'https://base.invalid' && !/[\s"'<>`]/.test(u) ? u : ''; }
+    if (/^https?:\/\/[^\s"'<>`]+$/i.test(u)) { r = parsed(u); return r && (r.protocol === 'http:' || r.protocol === 'https:') ? u : ''; }
+    if (/^(mailto|tel):[^\s"'<>`]+$/i.test(u)) return u;
     if (images && /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(u) && u.length < 1500000) return u;
     return '';
   }

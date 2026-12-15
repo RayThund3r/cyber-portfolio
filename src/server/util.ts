@@ -2,15 +2,23 @@
 import 'server-only';
 import { stripEmoji } from '@/lib/icons';
 
+/**
+ * Safe string coercion for UNTRUSTED values. Only real primitives are converted; an object, array or function becomes ''.
+ * (Plain `String(x)` THROWS for `{"toString": 1}`, so a request could crash any handler that coerced it, and turns objects into junk like "[object Object]".)
+ */
+export const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint' ? String(v) : '');
+/** Invisible characters that can disguise text: bidi overrides/isolates/marks (an RLO flips how a name is displayed), zero-width space, word joiner, BOM. (ZWJ/ZWNJ are kept: some scripts need them.) */
+export const INVISIBLE = /[\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\u061c\ufeff]/g;
+
 export const esc = (v: unknown): string =>
-  String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  str(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 export const oneLine = (v: unknown, max: number): string =>
-  String(v ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, max);
+  str(v).replace(INVISIBLE, '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, max);
 
 /** Visitor text: no NUL bytes and no emoji (the site shows icons, never emoji). */
 export const clean = (v: unknown, max: number): string =>
-  typeof v === 'string' ? stripEmoji(v.replace(/\u0000/g, '')).trim().slice(0, max) : '';
+  typeof v === 'string' ? stripEmoji(v.replace(/\u0000/g, '').replace(INVISIBLE, '')).trim().slice(0, max) : '';
 
 /** Plain addresses only: no commas, semicolons, angle brackets or quotes, so one field can never mean "several recipients" or a display-name trick. */
 export const EMAIL_RE = /^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,24}$/;

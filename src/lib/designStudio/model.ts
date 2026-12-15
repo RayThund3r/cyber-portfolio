@@ -156,6 +156,8 @@ Object.assign(ICONS, {
   moon: { name: 'Moon', fill: true, d: 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z' },
   sun: { name: 'Sun', fill: false, d: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800' },
 } as Record<string, IconDef>);
+/** Icon for a layer's stored key. Untrusted keys ("constructor", "__proto__") never resolve to an inherited property; unknown keys give the star. */
+export const iconOf = (k: unknown): IconDef => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(ICONS, k) ? ICONS[k] : ICONS.star);
 
 export const colorOf = (p: Paint, pal: Palette): string => ('hex' in p ? p.hex : pal[p.role]);
 

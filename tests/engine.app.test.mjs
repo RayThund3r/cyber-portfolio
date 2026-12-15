@@ -16,8 +16,9 @@ const base = (over = {}) => ({ v: 1, key: 'k1', updatedAt: 1760000000000, mode: 
   bk: { title: 'Book', slots: '09:00, 10:00, 14:00', ahead: 7, closed: [0], deposit: 'Wedding cakes=50000' },
   gal: { title: 'Gallery', items: [{ u: 'https://x.com/g1.jpg', c: 'One' }, { u: 'https://x.com/g2.jpg', c: 'Two' }, { u: 'https://x.com/g3.jpg' }] }, ts: { title: 'Reviews', items: [{ n: 'Ann', q: 'Great' }] }, faq: { title: 'FAQ', items: [{ q: 'Delivery?', a: 'Yes' }] },
   ct: { title: 'Contact' }, f: {}, adm: { h: Core.hashPass('k1', PASS) }, ep: '', ...over });
-function boot(site, opts = {}) {
+function boot(site, opts = {}, pre = {}) {   // `pre` = raw browser-storage entries present BEFORE the page loads (to simulate corruption)
   const e = makeEnv('<div id="app"></div><script type="application/json" id="site-data"></script>', opts);
+  for (const [k, v] of Object.entries(pre)) e.localStorage.setItem(k, v);
   e.doc.getElementById('site-data').textContent = JSON.stringify(site);
   e.load('core.js'); e.load('app.js'); return e;
 }
@@ -264,4 +265,29 @@ t('FUZZ: 6,000 random clicks/inputs/changes across public site + admin never thr
   }
   assert.equal(e.errors.length, 0, 'engine reported errors: ' + e.errors.slice(0, 3).join(' | '));
 });
+t('CORRUPT BROWSER STORAGE: every key × 26 hostile values (wrong types, junk, __proto__, 100 KB, 5,000-deep nesting) — the site still renders and a visitor can browse, order, and the owner can sign in and use every admin tab', () => {
+  const deep = '['.repeat(5000) + ']'.repeat(5000), huge = JSON.stringify('x'.repeat(100000));
+  const VALUES = ['"str"', '123', '-1', '1e999', 'true', 'false', 'null', '[]', '{}', '[1,2,3]', '[null]', '["a"]', '[{"id":1}]', '{"a":1}', '{"orders":"x"}', '{"orders":[null,1,"x",{"items":"x","total":"y"}],"bookings":{},"enquiries":5,"subs":"s","visits":[]}', '{"patch":"x"}', '{"patch":{"cat":"x","b":5},"at":"y"}', '{"n":"x","t":"y"}', '{"__proto__":{"polluted":1}}', '{"patch":{"__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":2}}},"at":9e15}', 'not json {{{', '', '\u0000', huge, deep];
+  const KEYS = ['db', 'cart', 'fav', 'lg', 'th', 'own', 'lk', 'q'];
+  const protoBefore = Object.getOwnPropertyNames(Object.prototype).sort().join(); const failures = []; let cases = 0;
+  const run = (site, key, raw, label) => {
+    cases++; let step = 'boot';
+    try {
+      const e = boot(site, {}, { ['se_k1_' + key]: raw }); step = 'render';
+      if (!e.$('#app') || !e.$$('section').length) throw new Error('page did not render');
+      if (site.mode === 'shop') { step = 'browse'; e.click(e.$('.pc[data-id=p1] [data-act=add]')); e.click(e.$('[data-act=cart]')); step = 'checkout'; e.type(e.$('#ck_name'), 'Ann Ouma'); e.type(e.$('#ck_phone'), '0700555666'); e.click(e.$('[data-act=place]')); const close = e.$$('[data-act=close]'); if (close.length) e.click(close.pop()); }
+      else { step = 'booking'; e.type(e.$('#bk_s'), 'Haircut'); const free = e.$$('#slots button').find((b) => !('disabled' in b.attrs)); if (free) { e.click(free); e.type(e.$('#bk_n'), 'Bob'); e.type(e.$('#bk_p'), '0700111222'); e.click(e.$('[data-act=book]')); const c = e.$$('[data-act=close]'); if (c.length) e.click(c.pop()); } }
+      step = 'chrome'; const fav = e.$('[data-act=fav]'); if (fav) e.click(fav); const th = e.$('.na [data-act=theme]'); if (th) e.click(th); const lg = e.$('.na [data-act=lang]'); if (lg) e.click(lg);
+      step = 'admin'; e.loc.hash = '#admin'; e.type(e.$('#pw'), PASS); e.click(e.$('[data-act=login]'));
+      if (e.$('.am')) for (const v of ['dash', 'ord', 'bk', 'prod', 'set', 'sec', 'enq']) { step = 'admin-' + v; const b = e.$$('.sb [data-act=at]').find((x) => x.dataset.v === v); if (b) e.click(b); }
+      else if (key !== 'lk') throw new Error('owner could not sign in');   // a corrupted lockout record may legitimately delay sign-in; everything else must not
+      if (e.errors.length) throw new Error('page errors: ' + e.errors.slice(0, 2).join(' | ').slice(0, 160));
+    } catch (err) { failures.push(`${label} ${key}=${raw.slice(0, 30)}${raw.length > 30 ? '…' : ''} @${step}: ${String(err.message).slice(0, 110)}`); }
+  };
+  for (const key of KEYS) for (const raw of VALUES) { run(base(), key, raw, 'shop'); if (['db', 'q', 'own'].includes(key)) run(base({ mode: 'book' }), key, raw, 'book'); }
+  if (process.env.FUZZ_DUMP) console.error('FUZZ-FAILURES\n' + failures.join('\n'));
+  assert.equal(Object.getOwnPropertyNames(Object.prototype).sort().join(), protoBefore, 'Object.prototype was modified'); assert.equal(({}).polluted, undefined);
+  assert.equal(failures.length, 0, `${failures.length}/${cases} corrupted-storage cases broke the site:\n   ` + failures.slice(0, 60).join('\n   '));
+});
+
 (async () => { const only = process.env.ONLY; for (const [name, fn] of queue) { if (only && !name.includes(only)) continue; try { await fn(); pass++; console.log('PASS ', name); } catch (e) { failed++; console.log('FAIL ', name, '\n     ', String(e.stack || e).split('\n').slice(0, 5).join('\n      ')); } } console.log(`\n${pass} passed, ${failed} failed`); process.exit(failed ? 1 : 0); })();

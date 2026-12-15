@@ -30,6 +30,18 @@ Forged and tampered cookies, a cookie forged with the admin password as key, spo
 damaged data files, analytics flooding, guessing a request's contact detail, 39 studio fields and all template-builder fields with script
 payloads (page and translations, in a real browser), wrong/blank/legacy admin passcodes, CSP blocking outside scripts and frames. See `NOTES.md`.
 
+## Hostile-input suites (round 92)
+`tests/security.*` throws thousands of hostile requests and configs at the real code: prototype-pollution keys, objects whose `toString` throws, path
+escapes, bidi/zero-width characters, oversized and lying streams, 1,200 concurrent bookings and deletes, repeated admin guessing, and 20,000 link
+strings checked against the platform's own URL parser. What they found and what was fixed:
+- Cancelling, deleting or replaying an OLD booking could free or reuse a slot a newer customer holds (double booking). A slot is now only freed by the booking that owns it, and a replayed reference never un-cancels.
+- Strangers could lock the owner out of admin with ~40 wrong guesses. An address that has signed in successfully in the last 30 days now bypasses the global lock (the per-address limit of 6 still applies).
+- `/api/site` returned a 500 (and sent an error report) for a crafted `action` object. It now uses the same capped, key-stripping reader as the other routes.
+- Links like `/\\evil.com` or `https://good.example\\@evil.example` passed the link check in the website builder and in generated sites. Backslashes, invisible characters and anything the browser would resolve differently are now refused.
+- Hostile section types (`__proto__`, `constructor`) made the builder throw; sanitising was not always idempotent (lone surrogates). Fixed.
+- Names, messages and booking fields could store hidden direction-changing characters. They are stripped.
+- Classic exports can pin Bootstrap with SHA-384 (`node scripts/vendor-bootstrap.mjs`, needs internet; compare the printed hashes with getbootstrap.com).
+
 ## Still true (limits you should know)
 - Rate limits and lockouts live in server memory: with several server instances they are per instance, and they reset on restart.
 - The generated sites' in-site admin is client-side software. Anyone can read the page's code, and the passcode hash can be attacked offline; the default 12-character

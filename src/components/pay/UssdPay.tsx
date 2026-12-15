@@ -12,7 +12,7 @@ import { MENU_CODE, buildUssd, localNumber, pairKey, telHref } from '@/lib/pay/u
 
 const ugx = (n: number) => 'UGX ' + Math.round(n).toLocaleString('en-US');
 const LABEL: Record<Net, string> = { MTN: 'MTN MoMo', AIRTEL: 'Airtel Money' };
-interface Props { amount: number; mtn?: string; airtel?: string; mtnName?: string; airtelName?: string; reference?: string }
+interface Props { amount?: number | null; mtn?: string; airtel?: string; mtnName?: string; airtelName?: string; reference?: string }
 
 export default function UssdPay({ amount, mtn, airtel, mtnName, airtelName, reference }: Props) {
   const [cfg, setCfg] = useState<PayConfig>(DEFAULT_PAY_CONFIG);

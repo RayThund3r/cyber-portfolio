@@ -134,16 +134,22 @@ export const ICONS: Record<string, string> = {
 
 export const ICON_NAMES = Object.keys(ICONS);
 
+/** Own-key lookup: a stored name such as "constructor" or "__proto__" must never resolve to an inherited function. */
+const own = (n: unknown): string | undefined => (typeof n === 'string' && Object.prototype.hasOwnProperty.call(ICONS, n) ? ICONS[n] : undefined);
+
+/** Path markup for an icon name from untrusted data; unknown (or inherited-property) names give the star. */
+export const iconBody = (n: unknown): string => own(n) ?? ICONS.star;
+
 /** Inline SVG markup (string) for server-side / generated-site use. */
 export function iconSvg(name: string, opts: { size?: number; stroke?: number; cls?: string; label?: string } = {}): string {
-  const body = ICONS[name] ?? ICONS.star;
+  const body = own(name) ?? ICONS.star;
   const { size = 24, stroke = 2, cls = '', label } = opts;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"${cls ? ` class="${cls}"` : ''}${label ? ` role="img" aria-label="${label}"` : ' aria-hidden="true"'}>${body}</svg>`;
 }
 
 /** A small circular favicon (icon on a coloured disc) as a data URL: replaces the old emoji favicon. */
 export function iconFavicon(name: string, color = '#0d6efd'): string {
-  const body = ICONS[name] ?? ICONS.star;
+  const body = own(name) ?? ICONS.star;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="${color}"/><g transform="translate(6 6) scale(.833)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body.replace(/currentColor/g, '#fff')}</g></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
@@ -206,13 +212,13 @@ export function stripEmoji(text: string): string {
 
 /** A stored "icon" value (an icon name, or an emoji saved by an older version) -> an inline SVG. Unknown values give ''. */
 export function iconHtml(value: string, size: string | number = '1em'): string {
-  const v = (value || '').trim();
+  const v = typeof value === 'string' ? value.trim() : '';
   if (!v) return '';
   const draw = (n: string) => iconSvg(n, { cls: 'ico' }).replace(/width="24" height="24"/, `width="${size}" height="${size}"`);
-  if (ICONS[v]) return draw(v);
+  if (own(v)) return draw(v);
   const m = v.match(new RegExp(EMOJI_RE.source, EMOJI_RE.flags));
   const n = m ? emojiToIcon(m[0]) : null;
-  return n && ICONS[n] ? draw(n) : '';
+  return n && own(n) ? draw(n) : '';
 }
 
 /** Icon names that can be picked for a card (shown in the builder's icon picker). */
@@ -220,8 +226,8 @@ export const PICKABLE_ICONS = ['star', 'rocket', 'lightbulb', 'wrench', 'smartph
 
 /** A stored favicon value (icon name, or an emoji from an older project) -> a data-URL icon. */
 export function faviconFor(value: string, color?: string): string {
-  const v = (value || '').trim();
-  let n = ICONS[v] ? v : '';
+  const v = typeof value === 'string' ? value.trim() : '';
+  let n = own(v) ? v : '';
   if (!n) { const m = v.match(new RegExp(EMOJI_RE.source, EMOJI_RE.flags)); n = (m && emojiToIcon(m[0])) || 'star'; }
   return iconFavicon(n, color);
 }

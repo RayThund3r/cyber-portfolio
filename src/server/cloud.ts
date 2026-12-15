@@ -13,7 +13,7 @@ import 'server-only';
 import crypto from 'crypto';
 import { createExclusive, listNames, readJson, removeJson, removeTree, update, writeJson } from './store';
 import { CAN_EMAIL_CUSTOMERS, FROM, SITE_URL, reportServerError, resend } from './mail';
-import { EMAIL_RE, esc, rateLimit } from './util';
+import { EMAIL_RE, esc, rateLimit, str, INVISIBLE } from './util';
 
 export type Kind = 'order' | 'booking' | 'enquiry' | 'sub';
 export interface SiteRecord { id: string; projectId: string; name: string; ownerEmail: string; verifier: string; configVerifier: string; createdAt: string; updatedAt: string; /** operator kill switch (scripts/cloud-admin.mjs): the shop's cloud API answers 403 */ disabled?: boolean;
@@ -52,7 +52,7 @@ export async function registerSite(i: { id: string; projectId: string; name: str
     if (d.id && d.projectId !== i.projectId) { conflict = true; return; }
     if (!d.id) { Object.assign(d, { id: i.id, projectId: i.projectId, verifier: i.verifier, configVerifier: i.verifier, createdAt: now, scheme: normScheme(i.scheme) }); }
     else if (d.configVerifier !== i.verifier) { d.verifier = i.verifier; d.configVerifier = i.verifier; d.scheme = normScheme(i.scheme); }
-    d.name = String(i.name || '').slice(0, 80); d.ownerEmail = EMAIL_RE.test(i.ownerEmail || '') ? i.ownerEmail.slice(0, 120) : ''; d.updatedAt = now;
+    d.name = line(i.name, 80); d.ownerEmail = EMAIL_RE.test(i.ownerEmail || '') ? i.ownerEmail.slice(0, 120) : ''; d.updatedAt = now;
   });
   return conflict ? { ok: false, reason: 'id_taken' } : { ok: true };
 }
@@ -93,10 +93,12 @@ export function verifyOwner(site: SiteRecord, token: unknown, ip: string): boole
 }
 
 /* ───────── validation helpers ───────── */
-const line = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-const para = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\r/g, '').trim().slice(0, max);
+/** Truncate text for storage: drop lone surrogates (half characters), never cut a pair in half, trim last. */
+const fit = (s: string, max: number) => { let t = s.replace(/([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uD800-\uDFFF]/g, (m, pair) => (pair ? m : '')).trim().slice(0, max); if (/[\uD800-\uDBFF]$/.test(t)) t = t.slice(0, -1); return t.trim(); };
+const line = (v: unknown, max: number) => fit(str(v).replace(INVISIBLE, '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' '), max);
+const para = (v: unknown, max: number) => fit(str(v).replace(INVISIBLE, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\r/g, ''), max);
 const nnum = (v: unknown, hi: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(0, Math.round(n))) : 0; };
-const phone = (v: unknown) => { let p = String(v ?? '').replace(/\D/g, ''); if (p.startsWith('00')) p = p.slice(2); else if (p.startsWith('0')) p = '256' + p.slice(1); return p; };
+const phone = (v: unknown) => { let p = str(v).replace(/\D/g, ''); if (p.startsWith('00')) p = p.slice(2); else if (p.startsWith('0')) p = '256' + p.slice(1); return p; };
 const phoneOk = (p: string) => p.length >= 9 && p.length <= 15;
 const A32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newRef = (prefix: string) => `${prefix}-${Array.from(crypto.randomBytes(7), (b) => A32[b % 32]).join('')}`;
@@ -131,10 +133,12 @@ export async function submit(site: SiteRecord, kind: unknown, raw: unknown): Pro
   }
 
   if (kind === 'booking') {
-    const name = line(d.name, 80), ph = phone(d.phone), date = String(d.date ?? ''), time = String(d.time ?? '');
+    const name = line(d.name, 80), ph = phone(d.phone), date = str(d.date), time = str(d.time);
     if (name.length < 2 || !phoneOk(ph)) return bad('invalid_contact');
     if (!dateOk(date) || !TIME_RE.test(time)) return bad('invalid_slot');
     const rec = { ref: wantRef.startsWith('BKG-') ? wantRef : newRef('BKG'), at, name, phone: ph, svc: line(d.svc, 80), date, time, note: para(d.note, 300), st: 'Pending', dep: nnum(d.dep, 1e9) };
+    // A booking that already exists (in ANY state, including cancelled by the owner) is never re-created by a replayed request: a re-sent reference is a retry, not a new booking.
+    if (wantRef.startsWith('BKG-') && (await readJson(`${dataDir(id, 'booking')}/${rec.ref}`, null))) return { status: 200, body: { ok: true, ref: rec.ref, duplicate: true } };
     const claim = await createExclusive(`${slotDir(id, date)}/${slotName(time)}`, { ref: rec.ref, at });
     if (!claim) { // already taken — unless it is THIS booking being re-sent after a network hiccup
       const mine = await readJson<{ ref?: string } | null>(`${slotDir(id, date)}/${slotName(time)}`, null);
@@ -225,7 +229,7 @@ const retentionCutoff = () => { const d = Number(process.env.CLOUD_RETENTION_DAY
 const num0 = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 async function expire(id: string, kind: Kind, old: any[]) {
   for (const r of old) {
-    const name = kind === 'sub' ? sha(String(r.email)).slice(0, 24) : r.ref;
+    const name = kind === 'sub' ? sha(str(r.email)).slice(0, 24) : r.ref;
     if (kind === 'booking' && r.date && r.time) { const cur = await readJson<{ ref?: string } | null>(`${slotDir(id, r.date)}/${slotName(r.time)}`, null); if (cur?.ref === r.ref) await removeJson(`${slotDir(id, r.date)}/${slotName(r.time)}`); }
     if (name) await removeJson(`${dataDir(id, kind)}/${name}`);
   }
@@ -271,7 +275,10 @@ export async function ownerUpdate(id: string, kind: unknown, ref: unknown, statu
     const f = `${dataDir(id, kind)}/${ref}`; const r = await readJson<any>(f, null); if (!r) return bad('not_found', 404);
     r.st = status; await writeJson(f, r); bust(id, kind);
     if (kind === 'booking') { // a cancelled booking frees its slot; un-cancelling must re-claim it
-      if (status === 'Cancelled') await removeJson(`${slotDir(id, r.date)}/${slotName(r.time)}`);
+      if (status === 'Cancelled') {   // free the slot, but ONLY if it is still THIS booking's (it may have been re-booked by someone else since an earlier cancel)
+        const cur = await readJson<{ ref?: string } | null>(`${slotDir(id, r.date)}/${slotName(r.time)}`, null);
+        if (cur?.ref === r.ref) await removeJson(`${slotDir(id, r.date)}/${slotName(r.time)}`);
+      }
       else if (!(await createExclusive(`${slotDir(id, r.date)}/${slotName(r.time)}`, { ref: r.ref, at: r.at }))) {
         const cur = await readJson<{ ref?: string } | null>(`${slotDir(id, r.date)}/${slotName(r.time)}`, null);
         if (cur?.ref !== r.ref) { r.st = 'Cancelled'; await writeJson(f, r); bust(id, kind); return bad('slot_taken', 409); }

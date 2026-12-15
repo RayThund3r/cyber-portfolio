@@ -2,7 +2,7 @@
 // wildcard origin is safe: owner endpoints need the owner token in the body, visitor endpoints are write-only / non-personal.
 import { NextResponse } from 'next/server';
 import { cloudEnabled, getSite, ownerDelete, ownerList, ownerRotate, ownerBlocked, ownerUpdate, siteScheme, slotsTaken, submit, trackOrder, verifyOwner } from '@/server/cloud';
-import { clientIp, rateLimit } from '@/server/util';
+import { clientIp, rateLimit, readJsonLimited, str } from '@/server/util';
 import { reportServerError } from '@/server/mail';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store' };
@@ -25,14 +25,14 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!cloudEnabled()) return out({ error: 'disabled' }, 503);
   try {
-    const text = await req.text();
-    if (text.length > MAX_BODY) return out({ error: 'too_large' }, 413);
-    let b: any; try { b = JSON.parse(text); } catch { return out({ error: 'bad_json' }, 400); }
-    if (!b || typeof b !== 'object') return out({ error: 'bad_json' }, 400);
+    // streamed with a hard byte cap (never holds more than MAX_BODY in memory) and stripped of keys that make String()/valueOf() throw
+    const parsed = await readJsonLimited(req, MAX_BODY);
+    if (!parsed.ok) return out({ error: parsed.status === 413 ? 'too_large' : 'bad_json' }, parsed.status);
+    const b: any = parsed.body;
     const ip = clientIp(req), site = await getSite(b.id);
     if (!site) return out({ error: 'not_found' }, 404);
     if (site.disabled) return out({ error: 'disabled' }, 403);   // the operator switched this shop off (abuse, non-payment…)
-    const action = String(b.action || '');
+    const action = str(b.action);
 
     // ── visitor actions ──
     if (action === 'submit') {

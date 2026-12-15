@@ -24,5 +24,7 @@ if (cmd === 'list') {
 } else if (cmd === 'purge' || cmd === 'delete') {
   need(); const s = readSite(id); const n = KINDS.reduce((a, k) => a + count(id, k), 0);
   if (!yes) { console.error(`This permanently deletes ${n} records of "${s.name}"${cmd === 'delete' ? ' and its registration' : ''}. Re-run with --yes to confirm.`); process.exit(1); }
-  rmSync(join(FILES, id), { recursive: true, force: true }); if (cmd === 'delete') for (const ext of ['.json', '.json.bak']) rmSync(join(SITES, id + ext), { force: true });   // the server keeps a .bak of the last good copy and would bring the shop back from it console.log(`${cmd === 'delete' ? 'deleted' : 'purged'} ${id}: ${n} records removed`);
+  rmSync(join(FILES, id), { recursive: true, force: true }); // the server keeps a .bak of the last good copy and would bring the shop back from it, so delete both
+  if (cmd === 'delete') for (const ext of ['.json', '.json.bak']) rmSync(join(SITES, id + ext), { force: true });
+  console.log(`${cmd === 'delete' ? 'deleted' : 'purged'} ${id}: ${n} records removed`);
 } else { console.error('Usage: cloud-admin.mjs list | disable <id> | enable <id> | purge <id> --yes | delete <id> --yes   [--data <dir>]'); process.exit(2); }

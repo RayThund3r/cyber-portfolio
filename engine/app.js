@@ -17,14 +17,30 @@
   /* ---------- storage (never throws; falls back to memory when blocked) ---------- */
   var KEY = String(BASE.key || 'site'), NS = 'se_' + KEY + '_', mem = {};
   var ls = {
-    g: function (k, d) { try { var v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch (e) { return mem.hasOwnProperty(k) ? mem[k] : d; } },
+    // A saved value of the wrong shape (damaged or tampered browser storage) is treated as missing, so the site can never be crashed by what is stored on a device.
+    g: function (k, d) { var v; try { var raw = localStorage.getItem(NS + k); if (raw == null) return d; v = JSON.parse(raw); } catch (e) { if (!mem.hasOwnProperty(k)) return d; v = mem[k]; }
+      if (Array.isArray(d)) return Array.isArray(v) ? v : d;
+      if (d && typeof d === 'object') return v && typeof v === 'object' && !Array.isArray(v) ? v : d;
+      if (typeof d === 'boolean') return typeof v === 'boolean' ? v : d;
+      return v; },
     s: function (k, v) { mem[k] = v; try { localStorage.setItem(NS + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
-  var DB = ls.g('db', null) || {};
-  ['orders', 'bookings', 'enquiries', 'subs'].forEach(function (k) { if (!Array.isArray(DB[k])) DB[k] = []; });
-  if (!DB.visits || typeof DB.visits !== 'object') DB.visits = {};
+  var isObj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); };
+  var objs = function (a) { return Array.isArray(a) ? a.filter(isObj) : []; };
+  var S = function (v) { return v == null ? '' : String(v).slice(0, 2000); };
+  var N0 = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
+  function normOrder(o) { o.ref = S(o.ref); o.name = S(o.name); o.phone = S(o.phone); o.st = S(o.st) || 'Pending'; o.total = Math.max(0, N0(o.total)); o.at = N0(o.at); o.addr = S(o.addr); o.note = S(o.note); o.pay = S(o.pay); o.dl = S(o.dl); o.code = S(o.code); o.items = objs(o.items).map(function (i) { return { id: S(i.id), n: S(i.n), p: Math.max(0, N0(i.p)), q: Math.max(1, Math.floor(N0(i.q)) || 1) }; }); return o; }
+  function normBooking(b) { b.ref = S(b.ref); b.name = S(b.name); b.phone = S(b.phone); b.svc = S(b.svc); b.date = S(b.date); b.time = S(b.time); b.note = S(b.note); b.st = S(b.st) || 'Pending'; b.dep = Math.max(0, N0(b.dep)); b.at = N0(b.at); return b; }
+  function normEnq(q) { q.ref = S(q.ref); q.name = S(q.name); q.contact = S(q.contact); q.msg = S(q.msg); q.kind = S(q.kind); q.st = S(q.st) || 'New'; q.at = N0(q.at); return q; }
+  function normSub(x) { x.email = S(x.email); x.at = N0(x.at); return x; }
+  var DB = ls.g('db', null); DB = isObj(DB) ? DB : {};
+  DB.orders = objs(DB.orders).map(normOrder); DB.bookings = objs(DB.bookings).map(normBooking); DB.enquiries = objs(DB.enquiries).map(normEnq); DB.subs = objs(DB.subs).map(normSub);
+  if (!isObj(DB.visits)) DB.visits = {};
   var OWN = ls.g('own', null), CART = ls.g('cart', []), FAV = ls.g('fav', []), LG = ls.g('lg', 'en'), TH = ls.g('th', null);
-  if (!Array.isArray(CART)) CART = []; if (!Array.isArray(FAV)) FAV = [];
+  CART = (Array.isArray(CART) ? CART : []).filter(function (c) { return isObj(c) && typeof c.id === 'string' && isFinite(c.q) && c.q > 0; }).map(function (c) { return { id: c.id, q: Math.min(99, Math.floor(c.q)) }; });
+  FAV = (Array.isArray(FAV) ? FAV : []).filter(function (x) { return typeof x === 'string'; });
+  var readQ = function () { return objs(ls.g('q', [])).filter(function (it) { return isObj(it.o); }); };   // the unsent-copies queue
+  if (OWN && !isObj(OWN)) OWN = null; if (typeof LG !== 'string') LG = 'en'; if (TH && (typeof TH !== 'object' || Array.isArray(TH))) TH = null;
   // Warn once, and never inside a preview: previews (the gallery, the editor, "View") run in a sandboxed frame on purpose, where the
   // browser blocks storage; that is expected there, so data just stays in memory and the visitor is not told their storage is "full".
   var warnedStore = false;
@@ -100,7 +116,7 @@
   var KIND = { orders: 'order', bookings: 'booking', enquiries: 'enquiry' };
   function delRecord(list, ref) {
     DB[list] = DB[list].filter(function (r) { return r.ref !== ref; }); if (CL) CL[list] = CL[list].filter(function (r) { return r.ref !== ref; }); saveDB();
-    ls.s('q', ls.g('q', []).filter(function (it) { return !(it && it.o && it.o.ref === ref); }));    // never let a deleted record come back through the retry queue
+    ls.s('q', readQ().filter(function (it) { return it.o.ref !== ref; }));    // never let a deleted record come back through the retry queue
     if (CL && TOKEN) cpost('owner.delete', { token: TOKEN, kind: KIND[list], ref: ref }).then(function (r) { if (!r.ok && r.status !== 404) { toast('Could not delete it on the server — check your connection.'); cloudRefresh(); } });
   }
   function setStatus(list, ref, st) {
@@ -172,7 +188,7 @@
   function deliver(kind, obj, cloudDone) {
     var needC = !!cloud() && !cloudDone, needE = !!emailEp();
     if (!needC && !needE) return;
-    var q = ls.g('q', []); q.push({ k: kind, o: obj, n: 0, c: needC ? 0 : 1, e: needE ? 0 : 1 }); ls.s('q', q.slice(-100)); flush();
+    var q = readQ(); q.push({ k: kind, o: obj, n: 0, c: needC ? 0 : 1, e: needE ? 0 : 1 }); ls.s('q', q.slice(-100)); flush();
   }
   function adoptRef(kind, oldRef, newRef) {   // the server may (very rarely) assign a different reference
     if (!newRef || newRef === oldRef) return; var list = { order: 'orders', booking: 'bookings', enquiry: 'enquiries' }[kind];
@@ -192,12 +208,12 @@
     return Promise.race([fetch(SITE.ep, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: body }).then(function (r) { return r.ok; }, function () { return false; }), to]);
   }
   function flush() {
-    if (flushing || !window.fetch) return; var q = ls.g('q', []); if (!q.length) return; flushing = true;
+    if (flushing || !window.fetch) return; var q = readQ(); if (!q.length) return; flushing = true;
     var it = q[0], jobs = [];
     if (!it.c) { if (cloud()) jobs.push(cloudSend(it).then(function (r) { if (r === 'ok') it.c = 1; })); else it.c = 1; }
     if (!it.e) { if (emailEp()) jobs.push(endpointSend(it).then(function (ok) { if (ok) it.e = 1; })); else it.e = 1; }
     Promise.all(jobs).then(function () {
-      var cur2 = ls.g('q', []), done = it.c && it.e;
+      var cur2 = readQ(), done = it.c && it.e;
       if (done) cur2.shift(); else { it.n++; if (it.n >= 8) cur2.shift(); else cur2[0] = it; }
       ls.s('q', cur2); flushing = false; if (done && cur2.length) flush();
     });
@@ -506,7 +522,7 @@
 
   /* ---------- owner admin (convenience, not security: everything is stored on this device) ---------- */
   var authed = false, AT = 'dash', EDIT = null;
-  function lock() { return ls.g('lk', { n: 0, t: 0 }); }
+  function lock() { var l = ls.g('lk', null); return isObj(l) ? { n: N0(l.n), t: N0(l.t), k: Math.max(0, Math.min(LOCKS.length, Math.floor(N0(l.k)))) } : { n: 0, t: 0, k: 0 }; }
   var LOGGING = false;
   // Which scheme protects this site's owner passcode? v2 = PBKDF2-stretched (new); anything else = the legacy single SHA-256.
   function admScheme() { var o = OWN && OWN.patch && OWN.patch.adm && OWN.patch.adm.h && num(OWN.at) > num(BASE.updatedAt) ? OWN.patch.adm : null; return o || BASE.adm || {}; }
