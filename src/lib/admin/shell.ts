@@ -43,7 +43,7 @@ export const COMMANDS: Array<{ name: string; usage: string; desc: string }> = [
 const PAGES: Record<string, string> = {
   desk: '/admin', home: '/admin', tickets: '/admin', analytics: '/admin/analytics', overview: '/admin/analytics?tab=today', pulse: '/admin/analytics?tab=today', lab: '/admin/analytics?tab=tools',
   chat: '/admin/chat', site: '/admin/site', events: '/admin/site?tab=events', games: '/admin/site?tab=games', health: '/admin/health', launch: '/admin/health?tab=readiness',
-  ai: '/admin/ai', providers: '/admin/ai?tab=providers', security: '/admin/security', activity: '/admin/security?tab=activity', board: '/admin/board', shell: '/admin/shell',
+  ai: '/admin/ai', premium: '/admin/premium', providers: '/admin/ai?tab=providers', security: '/admin/security', activity: '/admin/security?tab=activity', board: '/admin/board', shell: '/admin/shell',
 };
 
 const pad = (s: string | number, n: number) => String(s).padEnd(n).slice(0, n);

@@ -5,6 +5,8 @@ import { NextResponse } from 'next/server';
 import { aiSetup, askForOps, systemPrompt, type AiFile, type AiMsg } from '@/server/ai';
 import { extractOfficeText } from '@/server/docx';
 import { authProject, isLocked } from '@/server/projects';
+import { deviceOf } from '@/server/aiAccess';
+import { entitlementsFor } from '@/server/premium';
 import { update } from '@/server/store';
 import { clean, clientIp, isLimited, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
 import { sanitizeConfig } from '@/lib/builder/sanitize';
@@ -18,7 +20,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 120;
 
 // read per request so the limits can be changed without restarting the server
-const perProject = () => Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 40);
+const perProject = (mult = 1) => Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 40) * Math.max(1, mult);
 const perDay = () => Math.max(1, Number(process.env.AI_GLOBAL_DAILY_LIMIT) || 600);
 const MAX_FILES = 6;
 const MAX_FILE_B64 = 14 * 1024 * 1024;   // ≈10 MB file
@@ -59,6 +61,7 @@ export async function POST(req: Request) {
   if (!p) { rateLimit(`b-loadfail:${ip}`, 20, 10 * 60_000); rateLimit(`b-guess:${pid}`, 10, 60 * 60_000); return bad('Project not found.', 404); }
   if (isLocked(p)) return bad('This site is locked because an order was placed. Unlock it to keep using the AI.', 409);
 
+  const mult = (await entitlementsFor(deviceOf(req), p.id)).limits.aiMultiplier;   // Premium 'AI boost'
   const setup = aiSetup();
   if (!setup) return bad('AI is not connected on this server yet.', 501, { code: 'no_ai' });
 
@@ -103,9 +106,9 @@ export async function POST(req: Request) {
   await update<any>(`projects/${p.id}`, null, (d) => {
     if (!d) return;
     d.ai = d.ai?.day === day ? d.ai : { day, n: 0 };
-    if (d.ai.n >= perProject()) over = true; else d.ai.n++;
+    if (d.ai.n >= perProject(mult)) over = true; else d.ai.n++;
   });
-  if (over) return bad(`You have used today's ${perProject()} AI requests for this project. It resets tomorrow.`, 429);
+  if (over) return bad(`You have used today's ${perProject(mult)} AI requests for this project. It resets tomorrow.`, 429);
 
   // ── translate: a list of texts in, the same list out in another language ──
   if (translating) {
@@ -162,7 +165,7 @@ export async function POST(req: Request) {
         }
       } catch { /* the first result is still good; keep it */ }
     }
-    return NextResponse.json({ message, config: r.config, applied: r.applied, skipped: r.skipped, notes, remaining: Math.max(0, perProject() - (p.ai?.day === day ? p.ai.n : 0) - 1) }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ message, config: r.config, applied: r.applied, skipped: r.skipped, notes, remaining: Math.max(0, perProject(mult) - (p.ai?.day === day ? p.ai.n : 0) - 1) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e: any) {
     // the model never produced a usable answer — don't charge the customer's daily allowance
     await update<any>(`projects/${p.id}`, null, (d) => { if (d?.ai?.day === day && d.ai.n > 0) d.ai.n--; }).catch(() => {});

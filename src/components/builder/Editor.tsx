@@ -24,6 +24,8 @@ import CodePanel from './CodePanel';
 import UiIcon from '@/components/ui/Icon';
 import GuidedTour, { type TourStep } from './GuidedTour';
 import Portal from '@/components/ui/Portal';
+import HistoryModal from './HistoryModal';
+import PremiumDialog from '@/components/premium/PremiumDialog';
 import { BuyModal, NewProjectModal } from './Modals';
 import { quote as smartQuote, type RateCard } from '@/lib/builder/smartPricing';
 import { compressImage, lsDel, lsGet, lsSet, post, setPath } from './lib';
@@ -89,6 +91,8 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
   const [tour, setTour] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [histOpen, setHistOpen] = useState(false);
+  const [premOpen, setPremOpen] = useState(false);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState(true);
@@ -497,6 +501,11 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
             <nav role="menu" aria-label="Go somewhere else" className="absolute left-0 top-11 z-[80] w-60 rounded-2xl border border-zinc-700 bg-zinc-900 p-1.5 shadow-2xl shadow-black/60">
               {([['/builder', 'All my websites', 'layout'], ['/files', 'My files', 'folder'], ['/art/studio', 'Design studio', 'pencil'], ['/art', 'Art gallery', 'palette'], ['/', 'Home page', 'home']] as const).map(([h, l, i]) => (
                 <Link key={h} href={h} role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-zinc-200 hover:bg-zinc-800"><UiIcon name={i as 'home'} size={16} className="text-zinc-400" />{l}</Link>))}
+              {isProject && <>
+                <div className="my-1 h-px bg-zinc-800" aria-hidden="true" />
+                <button role="menuitem" onClick={() => { setMenuOpen(false); setHistOpen(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-zinc-200 hover:bg-zinc-800"><UiIcon name="clock" size={16} className="text-zinc-400" />Version history</button>
+                <button role="menuitem" onClick={() => { setMenuOpen(false); setPremOpen(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-zinc-200 hover:bg-zinc-800"><UiIcon name="star" size={16} className="text-cyan-300" />Premium</button>
+              </>}
               <p className="px-3 pb-2 pt-1 text-[11px] leading-snug text-zinc-500">Your work saves automatically as you go.</p>
             </nav></>}
         </div>
@@ -643,6 +652,17 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
         </div></div></Portal>}
       <GuidedTour steps={tourSteps} open={tour} onClose={() => setTour(false)} doneKey="sys_builder_tour_done" />
       {newProj && <NewProjectModal busy={busy} onClose={() => setNewProj(false)} onPick={newProject} />}
+      {histOpen && isProject && <HistoryModal id={id} keyStr={keyStr!} locked={locked} onClose={() => setHistOpen(false)} saveFirst={() => flush()} onUpgrade={() => { setHistOpen(false); setPremOpen(true); }}
+        onRestored={(d) => {
+          // show the restored version and treat it as already saved (the server wrote it), so autosave does not write it back again
+          const nv = latest.current.v + 1;
+          savedV.current = { v: nv, n: latest.current.n };
+          setHist({ past: [], present: d.config, future: [], tag: '', t: 0, v: nv, bytes: 0 });
+          setProjName(d.name); revRef.current = d.rev; setSel(null); setConflict(false); setSave('saved');
+          const m = metaRef.current; writeCopy({ id, key: keyStr!, name: d.name, templateId: m?.templateId || 'blank', templateName: m?.templateName || '', config: d.config, rev: d.rev });
+          setHistOpen(false); setNotice('Restored. Your previous version is kept in the history if you want it back.');
+        }} />}
+      {premOpen && isProject && <PremiumDialog open scope="builder" project={{ id, key: keyStr! }} onClose={() => setPremOpen(false)} />}
       </Portal>
     </div>
   );

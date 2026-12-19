@@ -15,6 +15,7 @@ import { IconCheck, IconClock, IconClose, IconDownload, IconLock, IconPencil, Ic
 import { btnGhost, btnGreen, btnPrimary, field, kbFocus, Skeleton } from './ui';
 import UssdPay from '@/components/pay/UssdPay';
 import OtherWays from '@/components/pay/OtherWays';
+import PremiumExtras from './PremiumExtras';
 import { downloadProject, fetchStatus, lsDel, lsGet, lsSet, post, type OrderStatus } from './lib';
 
 type Step = 'choose' | 'pay' | 'download';
@@ -299,6 +300,7 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
             <div className="space-y-4 text-center">
               <div className={`mx-auto w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 flex items-center justify-center ${justPaid ? 'bld-pop' : ''}`}><IconZip size={30} /></div>
               <div><h3 className="text-lg font-bold">Payment confirmed — your website is ready</h3><p className="text-sm text-zinc-400 mt-1">Download the .zip, unzip it and upload the files to your hosting. A README inside explains how.</p></div>
+              {proj && <PremiumExtras project={proj} />}
               <button onClick={download} disabled={busy === 'dl'} className={`${btnGreen} w-full min-h-12 text-base`}><IconDownload size={20} /> {busy === 'dl' ? 'Preparing your .zip…' : 'Download website (.zip)'}</button>
               {err && <p role="alert" className="text-xs text-red-400 text-left flex gap-1.5"><IconWarn size={14} className="mt-0.5 shrink-0" />{err} <button className="underline cursor-pointer" onClick={download}>Try again</button></p>}
               {msg && <p role="status" className="text-xs text-emerald-300">{msg}</p>}

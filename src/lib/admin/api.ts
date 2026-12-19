@@ -3,7 +3,7 @@ import { jsonResponse, requireAdmin, type Session } from './auth';
 import { publishChange } from '@/server/liveVersion';
 
 /** Owner areas whose saves never change what visitors see: no need to refresh every open page for them. */
-const QUIET = /\/api\/admin\/(board|desk|chat|health|launch|stats|live|me|security|llm|llm-providers|ai-access|brain|backup|zip)(\/|$)/;
+const QUIET = /\/api\/admin\/(board|desk|chat|health|launch|stats|live|me|security|llm|llm-providers|ai-access|premium|brain|backup|zip)(\/|$)/;
 
 export interface Ctx { session: Session; req: Request; url: URL; body: Record<string, unknown> }
 type Handler = (ctx: Ctx) => Promise<unknown>;

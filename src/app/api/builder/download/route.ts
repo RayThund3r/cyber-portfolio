@@ -2,6 +2,9 @@
 import { guessBlocked, guessNoted } from '@/server/guard';
 import { NextResponse } from 'next/server';
 import { authProject, downloadFor, loadProject } from '@/server/projects';
+import { deviceOf } from '@/server/aiAccess';
+import { entitlementsFor, has } from '@/server/premium';
+import { cleanDomain } from '@/lib/premium/seo';
 import { findTicket } from '@/server/store';
 import { ownsTicket } from '@/server/ticketView';
 import { clean, clientIp, isLimited, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
@@ -32,10 +35,13 @@ export async function POST(req: Request) {
   }
   if (!project) { await guessNoted(`b-dlfail:${ip}`, 20, 10 * 60_000); await guessNoted(`b-guess:${ref}`, 10, 60 * 60_000); return err('We could not verify that order.', 404); }
 
-  const out = await downloadFor(project);
+  // Premium extras follow whoever proved they own this project (the device's own pass, or the pass tied to this site)
+  const ent = await entitlementsFor(deviceOf(req), project.id);
+  const extras = { seo: has(ent, 'seo'), deploy: has(ent, 'deploy'), domain: cleanDomain(b?.domain) };
+  const out = await downloadFor(project, extras);
   if ('error' in out) return err(out.error, out.status);
   const fname = (project.order?.snapshot.brand.name || 'website').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'website';
   return new NextResponse(new Uint8Array(out), {
-    headers: { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${fname}-website.zip"`, 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${fname}-website.zip"`, 'Cache-Control': 'no-store', ...(extras.seo || extras.deploy ? { 'X-Premium-Extras': [extras.seo && 'seo', extras.deploy && 'deploy'].filter(Boolean).join(',') } : {}) },
   });
 }

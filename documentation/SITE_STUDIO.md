@@ -35,3 +35,6 @@ and an owner admin page (add `#admin` to the site address).
 ## Where the code is
 `src/lib/studio/` (schema, generator, importer, looks, presets, engine), `src/server/studio.ts`,
 `src/app/api/studio/route.ts`, `src/app/demo/[slug]/`, `src/components/studio/`.
+
+## Premium tools in the design studio
+The Studio **Export** menu has a **Premium tools** block: **Print-ready PDF** (paper size, bleed, crop marks, built on the server and gated), **Social pack** (all common social sizes in one zip), **Hi-res x4** export and **Brand kits** (colours, fonts and logo in one tap). Details and limits: `documentation/PREMIUM.md`.

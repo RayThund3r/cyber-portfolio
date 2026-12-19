@@ -45,3 +45,6 @@ Admin -> Settings -> **Mobile-money details** has an **Other ways to pay (option
 - It is the same **manual** flow: the customer pays, chooses **Other** as the network, enters the receipt or reference number, and you confirm it in Requests. Nothing talks to a bank or a card company, and the site never sees card details. A card payment can only happen on a link you provide (for example PayPal).
 - Text is plain: markup is stripped and only https links are kept. Saving the mobile-money numbers never removes the list; remove a method with its Remove button.
 - Nothing shows until you add one.
+
+## Premium (paid passes)
+Admin -> System -> **Premium** manages optional paid passes for the website builder and the design studio: approve payments, switch Premium on or off, edit plans and prices, create gift or sold codes, extend, cancel, delete, and tie a pass to a customer's website. See `documentation/PREMIUM.md` for what each feature does, how it is enforced, and the honest limits (three studio tools are soft-gated in the browser; the print PDF and every builder feature are enforced on the server).

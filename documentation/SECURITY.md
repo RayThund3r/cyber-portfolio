@@ -49,3 +49,10 @@ strings checked against the platform's own URL parser. What they found and what 
 - The main site's CSP covers framing, plugins, form targets and `<base>` only. A full script policy needs nonces and was left out to avoid breaking Next.js.
 - Data is stored on the server's disk. Download backups (Admin → DATA, and each Studio site's Backup).
 - Keep `ADMIN_PASSWORD` long and unique, turn on `ADMIN_TOTP_SECRET`, and consider `ADMIN_ALLOWED_IPS` if you have a fixed address.
+
+## Premium (round 95)
+- Passes are random 12-character codes from a 32-letter alphabet (about 60 bits); redeem is limited to 8 tries per 10 minutes per address, requests to 4 per hour, checks to 120 per 10 minutes, print files to 20 per 10 minutes and 3 at once.
+- A pass is tied to a signed device cookie (the same one the AI access uses) and, for websites, to a project id proven with its edit key. Wrong edit keys share the builder's existing lock-out counters, so Premium cannot be used to guess keys faster.
+- The print endpoint accepts a large body only on `?a=print` (14 MB); every other action is capped at 8 KB. It only accepts an RGB JPEG of a sane size and shape, so the output cannot be stretched, and it never reads files or URLs.
+- Owner text (plan names, notes, payment instructions) is stored without markup and control characters; business facts placed in the SEO head are HTML-escaped and the JSON-LD cannot close its script tag.
+- Studio social pack, hi-res and brand kits are browser tools behind a soft check. They are a convenience gate, not a lock.

@@ -5,6 +5,7 @@
 //   assets/<PRJ-ID>/<assetId>.json    one file per picture (base64)  (written once)
 import 'server-only';
 import crypto from 'crypto';
+import zlib from 'zlib';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { createExclusive, createTicket, findTicket, getRateCard, getSiteSettings, listNames, mutateTicket, readJson, removeJson, update, type Ticket } from './store';
@@ -22,6 +23,9 @@ import { quote as smartQuote, type RateCard } from '@/lib/builder/smartPricing';
 import { getRates } from './rates';
 import { notifyOwner } from './mail';
 import { esc } from './util';
+import { FREE_LIMITS, type Limits } from '@/lib/premium/plans';
+import { buildSeoPack, injectHead } from '@/lib/premium/seo';
+import { buildDeployKit } from '@/lib/premium/deploy';
 
 export interface AssetMeta { mime: string; bytes: number }
 export interface Asset { mime: string; data: string /* base64 */ }
@@ -45,8 +49,7 @@ const aname = (pid: string, aid: string) => `assets/${pid}/${aid}`;
 const AID_RE = /^[a-z0-9]{8}$/;
 
 export const MAX_ASSET_BYTES = 600 * 1024;
-const MAX_ASSETS = 60;
-const MAX_TOTAL_BYTES = 14 * 1024 * 1024;
+const MAX_ASSETS = 200;   // hard ceiling (the Premium 'More pictures' limit); the limit per site is FREE_LIMITS, or the pass's limits
 export const MIME_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 function magicOk(mime: string, b: Buffer): boolean {
@@ -107,12 +110,13 @@ export async function deleteOwnProject(id: string, key: string): Promise<{ ok: t
   if (!p) return { error: 'Project not found.', status: 404 };
   if (p.order) return { error: 'This site has an order, so it cannot be deleted here. Please contact us.', status: 409 };
   await removeTree(`assets/${p.id}`);
+  await removeJson(hname(p.id));
   await removeJson(pname(p.id));
   return { ok: true };
 }
 
 export async function saveProject(
-  id: string, key: string, input: { config: unknown; name?: string; baseRev?: number; force?: boolean }
+  id: string, key: string, input: { config: unknown; name?: string; baseRev?: number; force?: boolean; keep?: number; snap?: boolean }
 ): Promise<{ rev: number; updatedAt: string } | { error: string; status: number; rev?: number }> {
   const p = await authProject(id, key);
   if (!p) return { error: 'Project not found.', status: 404 };
@@ -125,20 +129,86 @@ export async function saveProject(
   try { config = sanitizeConfig(input.config, { assetIds: new Set(Object.keys(p.assets)) }); } catch (e: any) { return { error: e.message, status: 400 }; }
   const name = typeof input.name === 'string' ? input.name.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) : p.name;
   let out: { rev: number; updatedAt: string } | { error: string; status: number; rev?: number } = { error: 'Project not found.', status: 404 };
+  let replaced: { config: SiteConfig; name: string; rev: number } | null = null;
   await update<Project | null>(pname(p.id), null, (d) => {
     if (!d) return;
     // re-check inside the lock: the check above can be stale when saves race
     if (isLocked(d)) { out = { error: 'This site is locked because an order was placed. Unlock it to keep editing.', status: 409 }; return; }
     if (typeof baseRev === 'number' && baseRev !== (d.rev || 0)) { out = { error: 'This project was changed in another tab or device.', status: 409, rev: d.rev || 0 }; return; }
+    replaced = { config: d.config, name: d.name, rev: d.rev || 0 };
     d.config = config; d.name = name || d.name; d.rev = (d.rev || 0) + 1; d.updatedAt = new Date().toISOString();
     out = { rev: d.rev, updatedAt: d.updatedAt };
+  });
+  // A history failure must never lose a save, so it is swallowed here.
+  if ('rev' in out && replaced) {
+    const r = replaced as { config: SiteConfig; name: string; rev: number };
+    try { await snapshot(p.id, r.config, r.name, r.rev, input.snap ? 'Saved by you' : 'Autosave', input.keep ?? FREE_LIMITS.history, !!input.snap); } catch { /* ignore */ }
+  }
+  return out;
+}
+
+/* ───────── version history ─────────
+   history/<PRJ-ID>.json holds the configs that were REPLACED by a save, gzipped. Everyone gets the last few; a pass with the "history"
+   feature keeps many more. A new snapshot is taken at most every 5 minutes (so autosave does not fill it with near-identical copies)
+   unless it is forced (a manual save, or just before a restore). */
+export interface HistoryEntry { n: number; at: string; rev: number; name: string; why: string; bytes: number }
+interface HistoryDoc { next: number; v: Array<HistoryEntry & { z: string }> }
+const SNAP_GAP_MS = 5 * 60_000;
+const HISTORY_MAX_BYTES = 6 * 1024 * 1024;
+const hname = (id: string) => `history/${id}`;
+
+async function snapshot(id: string, config: SiteConfig, name: string, rev: number, why: string, keep: number, force: boolean) {
+  const raw = Buffer.from(JSON.stringify(config));
+  const z = zlib.gzipSync(raw).toString('base64');
+  const now = Date.now();
+  await update<HistoryDoc | null>(hname(id), null, (d) => {
+    const doc: HistoryDoc = d && Array.isArray(d.v) ? d : { next: 1, v: [] };
+    const last = doc.v[doc.v.length - 1];
+    if (!force && last && now - Date.parse(last.at) < SNAP_GAP_MS) return doc as never;
+    if (last && last.z === z) return doc as never; // identical to the newest copy: nothing to keep
+    doc.v.push({ n: doc.next++, at: new Date(now).toISOString(), rev, name, why, bytes: raw.length, z });
+    const cap = Math.max(1, Math.min(200, Math.floor(keep)));
+    while (doc.v.length > cap) doc.v.shift();
+    let total = doc.v.reduce((a, e) => a + e.z.length, 0);
+    while (doc.v.length > 1 && total > HISTORY_MAX_BYTES) { total -= doc.v[0].z.length; doc.v.shift(); }
+    return doc as never;
+  });
+}
+
+export async function listHistory(id: string): Promise<HistoryEntry[]> {
+  if (!PID_RE.test(id)) return [];
+  const d = await readJson<HistoryDoc | null>(hname(id), null);
+  if (!d || !Array.isArray(d.v)) return [];
+  return d.v.map(({ z: _z, ...e }) => e).reverse(); // newest first
+}
+
+export async function restoreVersion(
+  id: string, key: string, n: number, keep: number
+): Promise<{ ok: true; rev: number; config: SiteConfig; name: string } | { error: string; status: number }> {
+  const p = await authProject(id, key);
+  if (!p) return { error: 'Project not found.', status: 404 };
+  if (isLocked(p)) return { error: 'This site is locked because an order was placed. Unlock it to keep editing.', status: 409 };
+  const d = await readJson<HistoryDoc | null>(hname(id), null);
+  const e = d?.v?.find((x) => x.n === n);
+  if (!e) return { error: 'That version is no longer available.', status: 404 };
+  let config: SiteConfig;
+  try { config = sanitizeConfig(JSON.parse(zlib.gunzipSync(Buffer.from(e.z, 'base64')).toString('utf8')), { assetIds: new Set(Object.keys(p.assets)) }); }
+  catch { return { error: 'That version could not be read.', status: 500 }; }
+  // keep what is being replaced, so a restore can itself be undone
+  try { await snapshot(id, p.config, p.name, p.rev, 'Before restoring an older version', keep, true); } catch { /* ignore */ }
+  let out: { ok: true; rev: number; config: SiteConfig; name: string } | { error: string; status: number } = { error: 'Project not found.', status: 404 };
+  await update<Project | null>(pname(id), null, (cur) => {
+    if (!cur) return;
+    if (isLocked(cur)) { out = { error: 'This site is locked because an order was placed. Unlock it to keep editing.', status: 409 }; return; }
+    cur.config = config; cur.name = e.name || cur.name; cur.rev = (cur.rev || 0) + 1; cur.updatedAt = new Date().toISOString();
+    out = { ok: true, rev: cur.rev, config, name: cur.name };
   });
   return out;
 }
 
 /* ───────── pictures ───────── */
 /** Validates and stores one picture for an already-authorised project. `aid` is chosen by the caller (restore) or generated (upload). */
-async function storeAsset(p: Project, aid: string | null, mime: string, base64: string): Promise<{ id: string } | { error: string; status: number }> {
+async function storeAsset(p: Project, aid: string | null, mime: string, base64: string, lim: Pick<Limits, 'maxAssets' | 'maxTotalBytes'> = FREE_LIMITS): Promise<{ id: string } | { error: string; status: number }> {
   if (!MIME_EXT[mime]) return { error: 'Only JPG, PNG, WebP or GIF images are allowed.', status: 400 };
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return { error: 'Invalid image data.', status: 400 };
   const buf = Buffer.from(base64, 'base64');
@@ -155,7 +225,7 @@ async function storeAsset(p: Project, aid: string | null, mime: string, base64: 
     if (!d) { res.refused = { error: 'Project not found.', status: 404 }; return; }
     const have = Object.entries(d.assets).filter(([k]) => k !== id);
     const total = have.reduce((n, [, a]) => n + a.bytes, 0);
-    if (have.length >= MAX_ASSETS || total + buf.length > MAX_TOTAL_BYTES) { res.refused = { error: 'Picture storage for this project is full. Remove unused pictures first.', status: 413 }; return; }
+    if (have.length >= Math.min(MAX_ASSETS, lim.maxAssets) || total + buf.length > lim.maxTotalBytes) { res.refused = { error: 'Picture storage for this project is full. Remove unused pictures first.', status: 413 }; return; }
     d.assets[id] = { mime, bytes: buf.length }; d.updatedAt = new Date().toISOString();
   });
   if (res.refused) { await removeJson(aname(p.id, id)).catch(() => undefined); return res.refused; }
@@ -174,11 +244,11 @@ async function takeUploadBudget(bytes: number): Promise<boolean> {
   return got.ok;
 }
 
-export async function addAsset(id: string, key: string, mime: string, base64: string): Promise<{ id: string } | { error: string; status: number }> {
+export async function addAsset(id: string, key: string, mime: string, base64: string, lim?: Pick<Limits, 'maxAssets' | 'maxTotalBytes'>): Promise<{ id: string } | { error: string; status: number }> {
   const p = await authProject(id, key);
   if (!p) return { error: 'Project not found.', status: 404 };
   if (isLocked(p)) return { error: 'Site is locked.', status: 409 };
-  return storeAsset(p, null, mime, base64);
+  return storeAsset(p, null, mime, base64, lim);
 }
 
 /* ───────── restore: put a site back when the server lost it ─────────
@@ -221,13 +291,13 @@ export async function restoreProject(
 }
 
 /** Re-attaches one picture of a restored site under its ORIGINAL id (the site's config already points at it). */
-export async function restoreAsset(id: string, key: string, aid: string, mime: string, base64: string): Promise<{ id: string } | { error: string; status: number }> {
+export async function restoreAsset(id: string, key: string, aid: string, mime: string, base64: string, lim?: Pick<Limits, 'maxAssets' | 'maxTotalBytes'>): Promise<{ id: string } | { error: string; status: number }> {
   const p = await authProject(id, key);
   if (!p) return { error: 'Project not found.', status: 404 };
   if (isLocked(p)) return { error: 'Site is locked.', status: 409 };
   if (!AID_RE.test(aid)) return { error: 'Invalid picture id.', status: 400 };
   if (p.assets[aid]) return { id: aid }; // already there: restoring twice is harmless
-  return storeAsset(p, aid, mime, base64);
+  return storeAsset(p, aid, mime, base64, lim);
 }
 
 export async function deleteAsset(id: string, key: string, aid: string): Promise<{ ok: true } | { error: string; status: number }> {
@@ -346,6 +416,7 @@ export async function cancelOrder(id: string, key: string): Promise<{ ok: true }
 export async function deleteProject(id: string) {
   if (!PID_RE.test(id)) return;
   await removeTree(`assets/${id}`);
+  await removeJson(hname(id));
   await removeJson(pname(id));
 }
 
@@ -376,7 +447,10 @@ async function vendorBootstrap(): Promise<{ css: Buffer; js: Buffer } | null> {
 // No built-in default in production: the generated owner passcodes are derived from this, so it must be a real secret.
 const serverSecret = () => process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'local-development-only-secret');
 
-export async function buildProjectZip(cfg: SiteConfig, p: Project): Promise<Buffer> {
+/** Premium extras for an export. All off for a free export. */
+export interface ExportExtras { seo?: boolean; deploy?: boolean; domain?: string }
+
+export async function buildProjectZip(cfg: SiteConfig, p: Project, extras: ExportExtras = {}): Promise<Buffer> {
   const used = [...referencedAssets(cfg)].filter((id) => p.assets[id]);
   const assets = await readAssets(p, used);
   const fileOf = (id: string) => `assets/img-${id}.${MIME_EXT[assets[id].mime]}`;
@@ -411,15 +485,22 @@ export async function buildProjectZip(cfg: SiteConfig, p: Project): Promise<Buff
     files.push({ name: 'README.txt', data: Buffer.from(readmePro(cfg, passcode, !!cloudUrl)) });
     if (passcode) files.push({ name: 'ADMIN-PASSCODE.txt', data: Buffer.from(`Your owner admin passcode: ${passcode}\n\nOpen yoursite.com/#admin and sign in. Change it under Admin → Backup & security.\nKeep this file private — delete it after you have saved the passcode somewhere safe.\n`) });
   }
+  const addIfNew = (name: string, text: string) => { if (!files.some((f) => f.name === name)) files.push({ name, data: Buffer.from(text) }); };
+  if (extras.seo) {   // SEO pack: share tags + business data inside index.html, plus sitemap.xml, robots.txt and a checklist
+    const pack = buildSeoPack(cfg, extras.domain);
+    for (const f of files) if (f.name === 'index.html') f.data = Buffer.from(injectHead(f.data.toString('utf8'), pack.head));
+    for (const f of pack.files) addIfNew(f.name, f.text);
+  }
+  if (extras.deploy) for (const f of buildDeployKit(cfg.brand?.name || p.name, extras.domain).files) addIfNew(f.name, f.text);   // Deploy kit: host config files and DEPLOY.md
   for (const id of used) if (assets[id]) files.push({ name: fileOf(id), data: Buffer.from(assets[id].data, 'base64'), store: true });
   if (vendor) files.push({ name: 'vendor/bootstrap/bootstrap.min.css', data: vendor.css }, { name: 'vendor/bootstrap/bootstrap.bundle.min.js', data: vendor.js });
   return makeZip(files);
 }
 
 /** Customer download: only for a PAID order, always from the frozen snapshot. */
-export async function downloadFor(p: Project): Promise<Buffer | { error: string; status: number }> {
+export async function downloadFor(p: Project, extras: ExportExtras = {}): Promise<Buffer | { error: string; status: number }> {
   const st = await orderState(p);
   if (!p.order || !st || st.cancelled) return { error: 'Confirm your design first.', status: 402 };
   if (!st.paid) return { error: 'Your payment has not been confirmed yet.', status: 402 };
-  return buildProjectZip(p.order.snapshot, p);
+  return buildProjectZip(p.order.snapshot, p, extras);
 }

@@ -1,7 +1,9 @@
 // src/app/api/builder/route.ts — public template-builder API (customers). Auth = project id + secret edit key.
 import { guessBlocked, guessNoted } from '@/server/guard';
 import { NextResponse } from 'next/server';
-import { addAsset, assetDataUrls, authProject, cancelOrder, createProject, deleteAsset, deleteOwnProject, duplicateProject, orderState, placeOrder, priceNow, smartInfoFor, restoreAsset, restoreProject, saveProject } from '@/server/projects';
+import { addAsset, assetDataUrls, authProject, cancelOrder, createProject, deleteAsset, deleteOwnProject, duplicateProject, orderState, placeOrder, priceNow, smartInfoFor, restoreAsset, restoreProject, restoreVersion, listHistory, saveProject } from '@/server/projects';
+import { deviceOf } from '@/server/aiAccess';
+import { entitlementsFor } from '@/server/premium';
 import { clean, clientIp, EMAIL_RE, isLimited, PHONE_RE, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
 
 export const runtime = 'nodejs';
@@ -28,7 +30,7 @@ export async function POST(req: Request) {
   const key = clean(b?.key, 64);
 
   // every action that opens a site with its key goes through the same wrong-key guard
-  const keyed = ['load', 'status', 'save', 'upload', 'restoreAsset', 'duplicate', 'deleteAsset', 'delete', 'order', 'unorder'].includes(action);
+  const keyed = ['load', 'status', 'save', 'history', 'restoreVersion', 'upload', 'restoreAsset', 'duplicate', 'deleteAsset', 'delete', 'order', 'unorder'].includes(action);
   if (keyed && await tooManyGuesses(ip, id)) return bad(GUESS_MSG, 429);
   const wrong = async (error: string) => { if (error === 'Project not found.') await noteWrongKey(ip, id); }; // only a wrong KEY counts
 
@@ -65,14 +67,31 @@ export async function POST(req: Request) {
 
     case 'save': {
       if (rateLimit(`b-save:${ip}`, 400, 10 * 60_000)) return bad('Saving too fast — slow down a little.', 429);
-      const r = await saveProject(id, key, { config: b?.config, name: b?.name, baseRev: typeof b?.baseRev === 'number' ? b.baseRev : undefined, force: b?.force === true });
+      const keep = (await entitlementsFor(deviceOf(req), id)).limits.history;
+      const r = await saveProject(id, key, { config: b?.config, name: b?.name, baseRev: typeof b?.baseRev === 'number' ? b.baseRev : undefined, force: b?.force === true, keep, snap: b?.snap === true });
       if ('error' in r) { await wrong(r.error); return NextResponse.json({ error: r.error, rev: r.rev, conflict: r.status === 409 && r.rev !== undefined }, { status: r.status, headers: { 'Cache-Control': 'no-store' } }); }
       return ok({ ok: true, ...r });
     }
 
+    case 'history': {
+      const p = await authProject(id, key);
+      if (!p) { await noteWrongKey(ip, id); return bad('We could not open that project. Check the link or code.', 404); }
+      const ent = await entitlementsFor(deviceOf(req), id);
+      return ok({ versions: await listHistory(id), keep: ent.limits.history, premium: ent.owner || ent.features.includes('history') });
+    }
+
+    case 'restoreVersion': {
+      if (rateLimit(`b-rv:${ip}`, 30, 10 * 60_000)) return bad('Too many restores. Wait a few minutes.', 429);
+      const n = typeof b?.n === 'number' && Number.isInteger(b.n) ? b.n : -1;
+      const keep = (await entitlementsFor(deviceOf(req), id)).limits.history;
+      const r = await restoreVersion(id, key, n, keep);
+      if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
+      return ok(r);
+    }
+
     case 'upload': {
       if (rateLimit(`b-up:${ip}`, 60, 10 * 60_000) || rateLimit(`b-up-day:${ip}`, 300, 24 * 3600_000)) return bad('Too many uploads. Try again shortly.', 429);
-      const r = await addAsset(id, key, clean(b?.mime, 30), typeof b?.data === 'string' ? b.data : '');
+      const r = await addAsset(id, key, clean(b?.mime, 30), typeof b?.data === 'string' ? b.data : '', (await entitlementsFor(deviceOf(req), id)).limits);
       if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }
@@ -86,7 +105,7 @@ export async function POST(req: Request) {
 
     case 'restoreAsset': {
       if (rateLimit(`b-restore-asset:${ip}`, 400, 60 * 60_000)) return bad('Too many uploads. Try again shortly.', 429);
-      const r = await restoreAsset(id, key, clean(b?.assetId, 8), clean(b?.mime, 30), typeof b?.data === 'string' ? b.data : '');
+      const r = await restoreAsset(id, key, clean(b?.assetId, 8), clean(b?.mime, 30), typeof b?.data === 'string' ? b.data : '', (await entitlementsFor(deviceOf(req), id)).limits);
       if ('error' in r) { await wrong(r.error); return bad(r.error, r.status); }
       return ok(r);
     }

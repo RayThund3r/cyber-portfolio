@@ -69,9 +69,10 @@ export interface OrderStatus {
 export const fetchStatus = (id: string, key: string): Promise<OrderStatus> => post('/api/builder', { action: 'status', id, key });
 
 /** Downloads the .zip. The server refuses (402) until the payment is confirmed, so this is safe to call from any button. */
-export async function downloadProject(project: string, key: string): Promise<void> {
+export async function downloadProject(project: string, key: string, domain?: string): Promise<void> {
   let r: Response;
-  try { r = await fetch('/api/builder/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project, key }) }); }
+  const dom = (domain ?? lsGet(`sys_domain_${project}`) ?? '').slice(0, 120);   // the address typed next to the download button (Premium SEO pack and deploy kit)
+  try { r = await fetch('/api/builder/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project, key, domain: dom || undefined }) }); }
   catch { throw new Error('Could not reach the server. Check your connection and try again.'); }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Download failed');
   const a = document.createElement('a');

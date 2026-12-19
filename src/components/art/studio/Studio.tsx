@@ -14,6 +14,10 @@ import {
 import { drawDoc, ensureFonts, handlePoints, hitTest, layerBox, measure, MASKS, type Handle, type Imgs } from './draw';
 import { docToSvg, jpegToPdf } from '@/lib/designStudio/svg';
 import { registerJarvis, type JarvisAction } from '@/lib/jarvis/bus';
+import PremiumStudio from './PremiumStudio';
+import PremiumDialog from '@/components/premium/PremiumDialog';
+import { premiumPost } from '@/components/premium/usePremium';
+import { MAX_PIXELS } from '@/lib/premium/studioTools';
 import { publishScreen } from '@/lib/jarvis/screen';
 
 type Tab = 'looks' | 'add' | 'edit' | 'layers' | 'colours' | 'coach' | 'learn';
@@ -76,8 +80,9 @@ export default function Studio() {
   const strokeRef = useRef<{ pts: number[] } | null>(null);
   const [fit, setFit] = useState(0);
   const [menu, setMenu] = useState(false);
-  const [exp, setExp] = useState<{ type: 'png' | 'jpeg' | 'svg' | 'pdf'; scale: 1 | 2 }>({ type: 'png', scale: 1 });
+  const [exp, setExp] = useState<{ type: 'png' | 'jpeg' | 'svg' | 'pdf'; scale: 1 | 2 | 4 }>({ type: 'png', scale: 1 });
 
+  const [hiresAsk, setHiresAsk] = useState(false);
   const say = (m: string) => { setNote(m); if (toast.current) clearTimeout(toast.current); toast.current = setTimeout(() => setNote(''), 2600); };
 
   // ---- history ------------------------------------------------------------------------------------------------------
@@ -351,7 +356,7 @@ export default function Studio() {
     const d = docRef.current; if (!d) return null;
     if (exp.type === 'svg') { await ensureFonts(d.layers.filter((l) => l.kind === 'text').map((l) => l.font || 'clean')); const im: Record<string, string> = {}; imgs.current.forEach((v, k) => { if (v.src.startsWith('data:')) im[k] = v.src; }); return new Blob([docToSvg(d, im, measure)], { type: 'image/svg+xml' }); }
     if (exp.type === 'pdf') { const c = await render(2, false); if (!c) return null; const jb = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.95)); if (!jb) return null; const bytes = new Uint8Array(await jb.arrayBuffer()); const k = 72 / 150 / 2; return new Blob([jpegToPdf(bytes, c.width, c.height, c.width * k * 2, c.height * k * 2) as BlobPart], { type: 'application/pdf' }); }
-    const c = await render(exp.scale, exp.type === 'png' && !!d.transparent); if (!c) return null; return new Promise<Blob | null>((res) => c.toBlob(res, exp.type === 'jpeg' ? 'image/jpeg' : 'image/png', 0.93));
+    const c = await render(Math.min(exp.scale, Math.sqrt(MAX_PIXELS / (d.w * d.h))), exp.type === 'png' && !!d.transparent); if (!c) return null; return new Promise<Blob | null>((res) => c.toBlob(res, exp.type === 'jpeg' ? 'image/jpeg' : 'image/png', 0.93));
   };
   const download = async () => { const b = await blobOf(); if (!b) { say('Could not create the picture.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(extOf()); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMenu(false); say('Saved to your device.'); };
   const share = async () => { const b = await blobOf(); if (!b) return; const f = new File([b], fileName(extOf()), { type: b.type }); try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: doc?.title }); else void download(); } catch { /* cancelled */ } };
@@ -526,12 +531,14 @@ export default function Studio() {
             <button type="button" className={`${primary} !min-h-10`} onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-haspopup="dialog"><Icon name="download" size={16} /> <span className="max-sm:sr-only">Export</span></button>
             {menu && <div role="dialog" aria-label="Export options" className="absolute right-0 top-12 z-30 w-64 space-y-3 rounded-2xl border border-white/10 bg-zinc-900 p-4 shadow-2xl shadow-black/60">
               <div><div className="mb-1 text-xs text-zinc-400">File type</div><div className="flex gap-1.5">{([['png', 'PNG'], ['jpeg', 'JPG'], ['svg', 'SVG'], ['pdf', 'PDF']] as const).map(([k, nm]) => <button key={k} type="button" aria-pressed={exp.type === k} onClick={() => setExp({ ...exp, type: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.type === k ? '!border-accent !text-accent' : ''}`}>{nm}</button>)}</div></div>
-              {(exp.type === 'png' || exp.type === 'jpeg') && <div><div className="mb-1 text-xs text-zinc-400">Size</div><div className="flex gap-1.5">{([[1, `${doc.w} x ${doc.h}`], [2, `Big ${doc.w * 2}`]] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={exp.scale === k} onClick={() => setExp({ ...exp, scale: k })} className={`${btn} flex-1 !px-2 text-xs ${exp.scale === k ? '!border-accent !text-accent' : ''}`}>{n}</button>)}</div></div>}
+              {(exp.type === 'png' || exp.type === 'jpeg') && <div><div className="mb-1 text-xs text-zinc-400">Size</div><div className="flex gap-1.5">{([[1, `${doc.w} x ${doc.h}`], [2, `Big ${doc.w * 2}`], [4, 'Print x4']] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={exp.scale === k} onClick={async () => { if (k !== 4) { setExp({ ...exp, scale: k }); return; } try { const r = await premiumPost<{ ok: boolean }>({ action: 'check', feature: 'hires' }); if (r.ok) setExp({ ...exp, scale: 4 }); else setHiresAsk(true); } catch { say('Could not check your access. Try again.'); } }} className={`${btn} flex-1 !px-2 text-xs ${exp.scale === k ? '!border-accent !text-accent' : ''}`}>{n}</button>)}</div>{exp.scale === 4 && <div className="mt-1 text-[11px] text-zinc-500">{Math.round(doc.w * Math.min(4, Math.sqrt(MAX_PIXELS / (doc.w * doc.h))))} x {Math.round(doc.h * Math.min(4, Math.sqrt(MAX_PIXELS / (doc.w * doc.h))))} pixels</div>}</div>}
               {exp.type === 'png' && <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-xs text-zinc-300"><span>Transparent background</span><input type="checkbox" className="h-5 w-5 accent-cyan-400" checked={!!doc.transparent} onChange={(e) => set({ ...doc, transparent: e.target.checked })} /></label>}
               <button type="button" className={`${primary} w-full`} onClick={download}><Icon name="download" size={16} /> Download</button>
+              <PremiumStudio doc={doc} render={render} fileName={fileName} apply={(d) => set(d, 'brandkit')} addLogo={loadPhoto} say={say} onDone={() => setMenu(false)} />
               <button type="button" className={`${btn} w-full`} onClick={() => { setMenu(false); void share(); }}>Share to WhatsApp or other apps</button>
               <div className="grid grid-cols-2 gap-2"><button type="button" className={`${btn} !px-2 text-xs`} onClick={() => void copyPic()}>Copy picture</button><button type="button" className={`${btn} !px-2 text-xs`} onClick={() => { setMenu(false); saveProject(); }}>Save project</button></div>
             </div>}
+            {hiresAsk && <PremiumDialog open scope="studio" focus="hires" onClose={() => setHiresAsk(false)} onChanged={() => { setHiresAsk(false); setExp((e) => ({ ...e, scale: 4 })); }} />}
           </div>
         </div>
         <div ref={stageRef} className="relative flex min-h-[50dvh] flex-1 flex-col lg:min-h-0 bg-[#0a0d11] bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]" onPointerDown={(e) => { if (e.target === e.currentTarget) setSel(null); }}>

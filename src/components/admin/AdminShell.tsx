@@ -52,6 +52,7 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   ] },
   { label: 'System', items: [
     { href: '/admin/ai', label: 'AI', icon: 'cpu', key: 'i', hint: 'Who may use the assistant, passes, and the free AI services' },
+    { href: '/admin/premium', label: 'Premium', icon: 'star', key: 'u', hint: 'Paid passes for the website builder and the art studio' },
     { href: '/admin/health', label: 'Health', icon: 'bolt', key: 'h', hint: 'Launch readiness, setup checklist, SEO audit, builder shops' },
     { href: '/admin/security', label: 'Security', icon: 'lock', key: 'e', hint: 'Sessions, 2FA, sign-in history, activity log, lock-down' },
     { href: '/admin?tab=data', tab: 'data', label: 'Backup & data', icon: 'disk', hint: 'Backups, restore, CSV export' },

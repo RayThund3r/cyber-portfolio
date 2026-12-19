@@ -18,3 +18,6 @@ Customers can delete their own site (not once an order exists) from "Your projec
 ## Limits and protection
 Only WRONG keys count against a visitor (20 per 10 minutes per IP, 10 per hour per project), so reloading never locks anyone out; up to 30 new sites per hour per IP;
 request bodies are size-capped; text is HTML-escaped in generated pages; downloaded sites carry a Content-Security-Policy (own script, Bootstrap CDN, Google Fonts, https pictures, Google/OSM maps only).
+
+## Premium tools in the builder
+The builder menu has **Version history** (free: last 3 versions, restore keeps what it replaced) and **Premium**. With a pass the download step offers an **SEO pack** and a **Deploy kit** (with an optional custom domain), pictures go up to 200 / 40 MB, and the AI helper allowance is 4 times larger. Details: `documentation/PREMIUM.md`.
