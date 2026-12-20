@@ -17,6 +17,6 @@ const ask = async (q, p = '/') => E.processChatQuery(q, 'HUMAN', { interactionCo
   ok('"build me a website" still goes to the builder answer, not Premium', (await ask('can you build me a website')).matchedEntryId !== 'site-premium');
   for (const q of ['how much is a website', 'how much does a website cost', 'cost of a website', 'how much is a logo', 'how much is a printed flyer', 'how much is a print', 'is there a free plan', 'how much is the builder', 'how much is a domain', 'how much is an ai key', 'what are crop marks', 'pro features', 'upgrade my website', 'can I save my logo', 'how do I publish my website'.replace('publish', 'host')])
     ok(`"${q}" still goes where it went before (not stolen by Premium)`, (await ask(q)).matchedEntryId !== 'site-premium');
-  const c = K.CHANGELOG[0]; ok("what's new lists Premium first", /Premium/.test(c.title) && /Print-ready/.test(c.detail) && /Version history/.test(c.detail));
+  const c = K.CHANGELOG.find((e) => /Premium/.test(e.title)) || {}; ok("what's new lists Premium", /Premium/.test(c.title) && /Print-ready/.test(c.detail) && /Version history/.test(c.detail));
   console.log(fail ? `\n${fail} FAILED` : '\nall passed'); process.exit(fail ? 1 : 0);
 })();

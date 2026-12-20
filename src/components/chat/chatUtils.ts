@@ -75,7 +75,7 @@ export function buildExport(messages: Message[], siteName = 'System Portfolio'):
   const body = messages
     .filter((m) => m.id !== 'welcome' && (m.text.trim() || m.attachments?.length))
     .map((m) => {
-      const who = m.sender === 'user' ? 'You' : 'Assistant';
+      const who = m.sender === 'user' ? 'You' : m.notice ? 'System' : 'Assistant';
       const files = m.attachments?.length ? `\n  [files: ${m.attachments.map((a) => a.name).join(', ')}]` : '';
       return `[${m.time || ''}] ${who}: ${plainText(m.text)}${files}`;
     })

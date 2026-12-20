@@ -5,3 +5,6 @@ They need Playwright + esbuild and a small bundling step (see the commands in NO
 
 ## Premium
 `premium.lib`, `premium.server`, `premium.route`, `premium.admin` and `premium.assistant` run in `run-all`. The real-screen check is `node tests/browser/premium.cjs` (after `node tests/build-server.mjs`); like the other browser tests it is not part of `run-all`.
+
+## Festive effects and chat notices
+`fx.scenes` and `fx.assistant` run in `run-all`. The real-screen check is `node tests/browser/fx.cjs` (after `node tests/build-server.mjs`): the real chat bubble and effects layer at phone width, every effect painting and cleaning up. `SHOTS=<dir>` keeps screenshots.

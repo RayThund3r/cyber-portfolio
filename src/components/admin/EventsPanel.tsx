@@ -9,7 +9,7 @@ import { DEFAULT_EVENTS_CFG, eventsNow, type CustomEvent, type EventsConfig } fr
 import Icon from '@/components/ui/Icon';
 
 import { ask } from '@/lib/dialog';
-const FX_OPTS: FxName[] = ['none', 'confetti', 'snow', 'hearts', 'lanterns', 'stars', 'leaves', 'rain'];
+const FX_OPTS: FxName[] = ['none', 'confetti', 'snow', 'hearts', 'lanterns', 'stars', 'leaves', 'rain', 'fireworks', 'lights', 'eggs', 'bats', 'petals', 'gears', 'pi', 'warp', 'flag'];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const blank = (): CustomEvent => ({ id: '', name: '', ribbon: '', say: '', tone: 'celebrate', fx: 'confetti', from: today(), to: today() });
 const SCOPES: Record<string, string> = { uganda: 'Uganda', africa: 'Africa', world: 'World', faith: 'Faith', seasonal: 'Seasonal', tech: 'Tech & fun', us: 'United States' };

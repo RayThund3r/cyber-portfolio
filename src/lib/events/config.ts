@@ -23,7 +23,7 @@ export interface EventsConfig { enabled: boolean; fx: boolean; off: string[]; /*
 export const DEFAULT_EVENTS_CFG: EventsConfig = { enabled: true, fx: true, off: [], approved: [], custom: [] };
 export const MAX_CUSTOM = 40;
 
-const FX: FxName[] = ['confetti', 'snow', 'hearts', 'lanterns', 'stars', 'leaves', 'rain', 'none'];
+const FX: FxName[] = ['confetti', 'snow', 'hearts', 'lanterns', 'stars', 'leaves', 'rain', 'fireworks', 'lights', 'eggs', 'bats', 'petals', 'gears', 'pi', 'warp', 'flag', 'none'];
 const TONES: Tone[] = ['celebrate', 'solemn', 'awareness'];
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F<>]/g, '').trim().slice(0, max) : '');
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

@@ -127,6 +127,8 @@ export interface Message {
   id: string;
   /** Milliseconds since epoch (older saved messages may not have it). */
   ts?: number;
+  /** A system notice line (for example a mode change), not a reply: shown as a centred status line, never as a chat bubble. */
+  notice?: boolean;
   /** UI only: reveal this reply progressively. Never saved. */
   reveal?: boolean;
   /** Answered by the guided dialogue; the widget offers "why?" for these. */

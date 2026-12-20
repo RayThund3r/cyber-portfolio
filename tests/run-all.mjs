@@ -69,6 +69,8 @@ const results = [
   run('premium: public API and print PDF', ['tests/premium.route.test.cjs']),
   run('premium: owner API', ['tests/premium.admin.test.cjs']),
   run('premium: assistant', ['tests/premium.assistant.test.cjs']),
+  run('festive effects: scenes, calendar and notice wiring', ['tests/fx.scenes.test.cjs']),
+  run('festive effects: assistant', ['tests/fx.assistant.test.cjs']),
   run('automation', ['tests/automation.test.cjs']),
   run('assistant: wikipedia accuracy', ['tests/chat.web.test.cjs']),
   run('assistant: wikipedia stress (249 questions)', ['tests/chat.web2.test.cjs']),

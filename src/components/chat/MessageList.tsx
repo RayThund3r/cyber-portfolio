@@ -80,7 +80,7 @@ export default function MessageList(p: Props) {
     return () => window.clearTimeout(t);
   }, [p.isThinking]);
 
-  const lastBot = [...p.messages].reverse().find((m) => m.sender === 'bot');
+  const lastBot = [...p.messages].reverse().find((m) => m.sender === 'bot' && !m.notice);
   const lastUser = [...p.messages].reverse().find((m) => m.sender === 'user');
   const streaming = p.messages.length > 0 && !!p.messages[p.messages.length - 1].streaming;
 
@@ -99,8 +99,8 @@ export default function MessageList(p: Props) {
         {p.messages.map((m, i) => {
           const prev = p.messages[i - 1];
           const next = p.messages[i + 1];
-          const first = !prev || prev.sender !== m.sender || !sameDay(prev.ts, m.ts);
-          const last = !next || next.sender !== m.sender || !sameDay(m.ts, next.ts);
+          const first = !prev || !!prev.notice || !!m.notice || prev.sender !== m.sender || !sameDay(prev.ts, m.ts);
+          const last = !next || !!next.notice || !!m.notice || next.sender !== m.sender || !sameDay(m.ts, next.ts);
           const newDay = !!m.ts && (!prev || !sameDay(prev.ts, m.ts)) && i > 0;
           return (
             <div key={m.id}>

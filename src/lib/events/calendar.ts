@@ -3,7 +3,7 @@
 // can differ by one in some countries). Surprise events (a national mourning, a big sports night) are added by the owner in Admin → Site → Events.
 import type { IconName } from '@/components/ui/Icon';
 
-export type FxName = 'confetti' | 'snow' | 'hearts' | 'lanterns' | 'stars' | 'leaves' | 'rain' | 'matrix' | 'barrel' | 'none';
+export type FxName = 'confetti' | 'snow' | 'hearts' | 'lanterns' | 'stars' | 'leaves' | 'rain' | 'matrix' | 'barrel' | 'fireworks' | 'lights' | 'eggs' | 'bats' | 'petals' | 'gears' | 'pi' | 'warp' | 'flag' | 'none';
 export type Scope = 'uganda' | 'africa' | 'world' | 'faith' | 'seasonal' | 'tech' | 'us' | 'custom';
 export type Tone = 'celebrate' | 'solemn' | 'awareness';
 
@@ -36,11 +36,11 @@ const D = (id: string, name: string, scope: Scope, tone: Tone, icon: IconName, f
 
 export const EVENTS: Def[] = [
   // ---- Uganda -------------------------------------------------------------
-  D('ug-independence', 'Uganda Independence Day', 'uganda', 'celebrate', 'flag', 'confetti', 95, 'Happy Independence Day, Uganda! 9 October. Black, yellow, red, and the crested crane.', 'Happy Independence Day, Uganda! 🇺🇬 Proud to build from Kampala. Here is to more years of making things.', { m: 10, d: 9, span: 1, lead: 1 }),
+  D('ug-independence', 'Uganda Independence Day', 'uganda', 'celebrate', 'flag', 'flag', 95, 'Happy Independence Day, Uganda! 9 October. Black, yellow, red, and the crested crane.', 'Happy Independence Day, Uganda! 🇺🇬 Proud to build from Kampala. Here is to more years of making things.', { m: 10, d: 9, span: 1, lead: 1 }),
   D('ug-liberation', 'NRM Liberation Day', 'uganda', 'awareness', 'flag', 'none', 40, 'Liberation Day (26 January), a public holiday in Uganda.', 'It is Liberation Day in Uganda today, a public holiday. Orders and messages still reach us.', { m: 1, d: 26 }),
   D('ug-luwum', 'Archbishop Janani Luwum Day', 'uganda', 'solemn', 'bell', 'none', 40, 'Archbishop Janani Luwum Day (16 February), a day of remembrance in Uganda.', 'Today is Archbishop Janani Luwum Day in Uganda, a quiet day of remembrance.', { m: 2, d: 16 }),
-  D('ug-womens', "International Women's Day", 'world', 'celebrate', 'heart', 'hearts', 70, "Happy International Women's Day, to the women who build, fix, design and lead.", "Happy International Women's Day! Hats off to every woman building something.", { m: 3, d: 8 }),
-  D('ug-labour', 'Labour Day', 'world', 'celebrate', 'wrench', 'none', 55, 'Happy Labour Day. Rest well, makers and fixers.', 'Happy Labour Day! Rest up if you can. The work will still be there tomorrow.', { m: 5, d: 1 }),
+  D('ug-womens', "International Women's Day", 'world', 'celebrate', 'heart', 'petals', 70, "Happy International Women's Day, to the women who build, fix, design and lead.", "Happy International Women's Day! Hats off to every woman building something.", { m: 3, d: 8 }),
+  D('ug-labour', 'Labour Day', 'world', 'celebrate', 'wrench', 'gears', 55, 'Happy Labour Day. Rest well, makers and fixers.', 'Happy Labour Day! Rest up if you can. The work will still be there tomorrow.', { m: 5, d: 1 }),
   D('africa-day', 'Africa Day', 'africa', 'celebrate', 'compass', 'stars', 75, 'Happy Africa Day. Built in Africa, for the world.', 'Happy Africa Day! Built in Africa, for the world.', { m: 5, d: 25 }),
   D('ug-martyrs', 'Uganda Martyrs Day', 'uganda', 'solemn', 'bell', 'none', 85, 'Uganda Martyrs Day (3 June). Namugongo remembers. Please travel safely.', 'Today is Uganda Martyrs Day. Many are making the pilgrimage to Namugongo. Travel safely, and peace to you.', { m: 6, d: 3 }),
   D('ug-heroes', 'National Heroes Day', 'uganda', 'celebrate', 'star', 'none', 60, 'National Heroes Day (9 June). We honour those who served Uganda.', 'It is National Heroes Day in Uganda. We honour those who served this country.', { m: 6, d: 9 }),
@@ -49,11 +49,11 @@ export const EVENTS: Def[] = [
   D('eid-fitr', 'Eid al-Fitr', 'faith', 'celebrate', 'star', 'lanterns', 90, 'Eid Mubarak! Wishing you joy and peace.', 'Eid Mubarak! Wishing you and your family joy and peace.', { span: 3, table: { 2026: '03-20', 2027: '03-09', 2028: '02-26', 2029: '02-14', 2030: '02-04' } }, { approx: true }),
   D('eid-adha', 'Eid al-Adha', 'faith', 'celebrate', 'star', 'lanterns', 90, 'Eid al-Adha Mubarak. Blessings to you and yours.', 'Eid al-Adha Mubarak! Blessings to you and yours.', { span: 3, table: { 2026: '05-27', 2027: '05-16', 2028: '05-05', 2029: '04-24', 2030: '04-13' } }, { approx: true }),
   D('good-friday', 'Good Friday', 'faith', 'solemn', 'bell', 'none', 80, 'Good Friday. A quiet day for many; wishing you a peaceful one.', 'Wishing you a peaceful Good Friday.', { easter: -2 }),
-  D('easter', 'Easter', 'faith', 'celebrate', 'gift', 'confetti', 88, 'Happy Easter! Wishing you a joyful weekend.', 'Happy Easter! Wishing you a joyful weekend with the people you love.', { easter: 0, span: 2 }),
+  D('easter', 'Easter', 'faith', 'celebrate', 'gift', 'eggs', 88, 'Happy Easter! Wishing you a joyful weekend.', 'Happy Easter! Wishing you a joyful weekend with the people you love.', { easter: 0, span: 2 }),
   D('diwali', 'Diwali', 'faith', 'celebrate', 'spark', 'lanterns', 65, 'Happy Diwali, the festival of lights.', 'Happy Diwali! May your year be bright.', { span: 3, table: { 2026: '11-08', 2027: '10-29', 2028: '10-17', 2029: '11-05', 2030: '10-26' } }, { approx: true }),
   D('lunar-new-year', 'Lunar New Year', 'faith', 'celebrate', 'gift', 'lanterns', 65, 'Happy Lunar New Year! Wishing you luck and prosperity.', 'Happy Lunar New Year! Wishing you luck and prosperity.', { span: 3, table: { 2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-03' } }, { approx: true }),
   // ---- World & seasonal ----------------------------------------------------
-  D('new-year', 'New Year', 'seasonal', 'celebrate', 'spark', 'confetti', 99, 'Happy New Year! New year, new builds.', 'Happy New Year! New year, new builds. What are we making?', { m: 12, d: 31, span: 3 }),
+  D('new-year', 'New Year', 'seasonal', 'celebrate', 'spark', 'fireworks', 99, 'Happy New Year! New year, new builds.', 'Happy New Year! New year, new builds. What are we making?', { m: 12, d: 31, span: 3 }),
   D('valentine', "Valentine's Day", 'seasonal', 'celebrate', 'heart', 'hearts', 60, "Happy Valentine's Day. Show someone some love today.", "Happy Valentine's Day! Show someone some love, even a small message counts.", { m: 2, d: 13, span: 2 }),
   D('earth-day', 'Earth Day', 'world', 'awareness', 'compass', 'leaves', 45, 'Earth Day. Repair, reuse, keep devices out of the bin.', 'It is Earth Day! Fun fact: repairing a device is almost always greener than replacing it.', { m: 4, d: 22 }),
   D('env-day', 'World Environment Day', 'world', 'awareness', 'compass', 'leaves', 40, 'World Environment Day (5 June). Repair before you replace.', 'It is World Environment Day. Repairing before replacing is one of the easiest green habits.', { m: 6, d: 5 }),
@@ -61,12 +61,12 @@ export const EVENTS: Def[] = [
   D('youth-day', 'International Youth Day', 'world', 'celebrate', 'spark', 'stars', 40, 'International Youth Day (12 August). Young builders, this is for you.', 'Happy International Youth Day! Young builders, this one is for you.', { m: 8, d: 12 }),
   D('peace-day', 'International Day of Peace', 'world', 'awareness', 'heart', 'none', 40, 'International Day of Peace (21 September).', 'It is the International Day of Peace. A kind word costs nothing.', { m: 9, d: 21 }),
   D('mental-health', 'World Mental Health Day', 'world', 'awareness', 'heart', 'none', 45, 'World Mental Health Day (10 October). Check in on someone, and on yourself.', 'It is World Mental Health Day. Check in on someone today, and on yourself too.', { m: 10, d: 10 }),
-  D('halloween', 'Halloween', 'seasonal', 'celebrate', 'terminal', 'matrix', 50, 'Spooky season. Beware of unplugged chargers.', 'Happy Halloween! The scariest thing in tech: "it worked yesterday".', { m: 10, d: 28, span: 4 }),
-  D('christmas', 'Christmas', 'seasonal', 'celebrate', 'gift', 'snow', 92, 'Merry Christmas! Wishing you peace, joy and good food.', 'Merry Christmas! Wishing you peace, joy and a lot of good food.', { m: 12, d: 20, span: 7 }),
+  D('halloween', 'Halloween', 'seasonal', 'celebrate', 'terminal', 'bats', 50, 'Spooky season. Beware of unplugged chargers.', 'Happy Halloween! The scariest thing in tech: "it worked yesterday".', { m: 10, d: 28, span: 4 }),
+  D('christmas', 'Christmas', 'seasonal', 'celebrate', 'gift', 'lights', 92, 'Merry Christmas! Wishing you peace, joy and good food.', 'Merry Christmas! Wishing you peace, joy and a lot of good food.', { m: 12, d: 20, span: 7 }),
   D('boxing', 'Boxing Day', 'seasonal', 'celebrate', 'gift', 'none', 50, 'Boxing Day. Enjoy the rest, we are back soon.', 'Happy Boxing Day! Rest up.', { m: 12, d: 26 }),
   // ---- More Uganda (public holidays show by default; the rest wait for approval) ----
   D('easter-monday', 'Easter Monday', 'uganda', 'celebrate', 'gift', 'none', 60, 'Easter Monday, a public holiday in Uganda. Enjoy the long weekend.', 'It is Easter Monday, a public holiday in Uganda. Replies may be slower today.', { easter: 1 }),
-  D('ug-mothers', "Mother's Day", 'world', 'celebrate', 'heart', 'hearts', 55, "Happy Mother's Day to every mother, and to everyone who mothers.", "Happy Mother's Day! Call your mum if you can.", { nth: { m: 5, dow: 0, n: 2 } }),
+  D('ug-mothers', "Mother's Day", 'world', 'celebrate', 'heart', 'petals', 55, "Happy Mother's Day to every mother, and to everyone who mothers.", "Happy Mother's Day! Call your mum if you can.", { nth: { m: 5, dow: 0, n: 2 } }),
   D('ug-fathers', "Father's Day", 'world', 'celebrate', 'heart', 'none', 50, "Happy Father's Day to the dads and father figures.", "Happy Father's Day!", { nth: { m: 6, dow: 0, n: 3 } }),
   D('world-refugee', 'World Refugee Day', 'world', 'awareness', 'heart', 'none', 45, 'World Refugee Day (20 June). Uganda hosts more refugees than almost any country in Africa.', 'It is World Refugee Day. Uganda is one of the largest refugee-hosting countries in Africa.', { m: 6, d: 20 }),
   D('world-aids', 'World AIDS Day', 'world', 'awareness', 'heart', 'none', 45, 'World AIDS Day (1 December). Know your status, support each other.', 'It is World AIDS Day. Know your status and support each other.', { m: 12, d: 1 }),
@@ -97,7 +97,7 @@ export const EVENTS: Def[] = [
   D('password-day', 'World Password Day', 'tech', 'awareness', 'code', 'none', 30, 'World Password Day. Change that one you reuse everywhere.', 'It is World Password Day. Change the one you reuse everywhere.', { nth: { m: 5, dow: 4, n: 1 } }),
   D('telecom-day', 'World Telecommunication Day', 'tech', 'awareness', 'wifi', 'none', 20, 'World Telecommunication and Information Society Day (17 May).', 'It is World Telecommunication Day.', { m: 5, d: 17 }, { review: true }),
   D('ewaste-day', 'International E-Waste Day', 'tech', 'awareness', 'cpu', 'leaves', 40, 'International E-Waste Day (14 October). Repair it, do not bin it.', 'It is International E-Waste Day. Repairing a device keeps it out of the bin.', { m: 10, d: 14 }),
-  D('repair-day', 'Right to Repair Day', 'tech', 'awareness', 'wrench', 'none', 40, 'Right to Repair Day. Your device, your right to fix it.', 'It is Right to Repair Day. Your device, your right to fix it.', { nth: { m: 10, dow: 6, n: 3 } }),
+  D('repair-day', 'Right to Repair Day', 'tech', 'awareness', 'wrench', 'gears', 40, 'Right to Repair Day. Your device, your right to fix it.', 'It is Right to Repair Day. Your device, your right to fix it.', { nth: { m: 10, dow: 6, n: 3 } }),
   D('ada-day', 'Ada Lovelace Day', 'tech', 'celebrate', 'code', 'none', 25, 'Ada Lovelace Day. Celebrating women in tech.', 'It is Ada Lovelace Day, celebrating women in science and tech.', { nth: { m: 10, dow: 2, n: 2 } }, { review: true }),
   D('towel-day', 'Towel Day', 'tech', 'celebrate', 'spark', 'none', 15, 'Towel Day (25 May). Do not panic.', 'Happy Towel Day! Do not panic.', { m: 5, d: 25 }, { review: true }),
   // ---- United States ----
@@ -105,8 +105,8 @@ export const EVENTS: Def[] = [
   D('us-presidents', "Presidents' Day", 'us', 'awareness', 'flag', 'none', 40, "Presidents' Day (US public holiday). US orders may ship a day later.", "It is Presidents' Day in the US.", { nth: { m: 2, dow: 1, n: 3 } }),
   D('us-memorial', 'Memorial Day', 'us', 'solemn', 'flag', 'none', 60, 'Memorial Day (US). Remembering those who died in service.', 'It is Memorial Day in the US, a day of remembrance.', { nth: { m: 5, dow: 1, n: -1 } }),
   D('us-juneteenth', 'Juneteenth', 'us', 'celebrate', 'star', 'none', 55, 'Juneteenth (19 June, US). Celebrating freedom and emancipation.', 'Happy Juneteenth!', { m: 6, d: 19 }),
-  D('us-july4', 'Fourth of July', 'us', 'celebrate', 'flag', 'confetti', 80, 'Happy Fourth of July to our US friends.', 'Happy Fourth of July to our friends in the US!', { m: 7, d: 4 }),
-  D('us-labor', 'Labor Day (US)', 'us', 'celebrate', 'wrench', 'none', 55, 'Labor Day (US). Rest well, workers.', 'Happy Labor Day to our US friends!', { nth: { m: 9, dow: 1, n: 1 } }),
+  D('us-july4', 'Fourth of July', 'us', 'celebrate', 'flag', 'fireworks', 80, 'Happy Fourth of July to our US friends.', 'Happy Fourth of July to our friends in the US!', { m: 7, d: 4 }),
+  D('us-labor', 'Labor Day (US)', 'us', 'celebrate', 'wrench', 'gears', 55, 'Labor Day (US). Rest well, workers.', 'Happy Labor Day to our US friends!', { nth: { m: 9, dow: 1, n: 1 } }),
   D('us-veterans', 'Veterans Day', 'us', 'solemn', 'flag', 'none', 55, 'Veterans Day (11 November, US). Thank you to those who served.', 'It is Veterans Day in the US. Thank you to those who served.', { m: 11, d: 11 }),
   D('us-thanksgiving', 'Thanksgiving', 'us', 'celebrate', 'gift', 'leaves', 80, 'Happy Thanksgiving to our US friends.', 'Happy Thanksgiving to our friends in the US!', { nth: { m: 11, dow: 4, n: 4 } }),
   D('us-blackfriday', 'Black Friday', 'us', 'celebrate', 'gift', 'none', 50, 'Black Friday. Fix the old one before you buy a new one.', 'It is Black Friday. Before buying a new phone, ask me if the old one can be fixed.', { nth: { m: 11, dow: 4, n: 4, plus: 1 } }, { review: true }),
@@ -120,8 +120,8 @@ export const EVENTS: Def[] = [
   D('us-pearl', 'Pearl Harbor Remembrance Day', 'us', 'solemn', 'bell', 'none', 35, 'Pearl Harbor Remembrance Day (7 December).', 'Today the US remembers Pearl Harbor.', { m: 12, d: 7 }, { review: true }),
   D('us-taxday', 'Tax Day (US)', 'us', 'awareness', 'bell', 'none', 20, 'Tax Day (15 April, US).', 'It is Tax Day in the US.', { m: 4, d: 15 }, { review: true }),
   // ---- Tech & fun ----------------------------------------------------------
-  D('pi-day', 'Pi Day', 'tech', 'celebrate', 'cpu', 'none', 30, 'Happy Pi Day (3.14159...). Slice responsibly.', 'Happy Pi Day! 3.14159265358979... I could go on, but you would stop reading.', { m: 3, d: 14 }),
-  D('may-4', 'Star Wars Day', 'tech', 'celebrate', 'spark', 'stars', 30, 'May the 4th be with you.', 'May the 4th be with you!', { m: 5, d: 4 }),
+  D('pi-day', 'Pi Day', 'tech', 'celebrate', 'cpu', 'pi', 30, 'Happy Pi Day (3.14159...). Slice responsibly.', 'Happy Pi Day! 3.14159265358979... I could go on, but you would stop reading.', { m: 3, d: 14 }),
+  D('may-4', 'Star Wars Day', 'tech', 'celebrate', 'spark', 'warp', 30, 'May the 4th be with you.', 'May the 4th be with you!', { m: 5, d: 4 }),
   D('programmer', "Programmers' Day", 'tech', 'celebrate', 'code', 'matrix', 55, "Happy Programmers' Day. The 256th day of the year.", "Happy Programmers' Day! It is the 256th day of the year, because 2⁸ was always going to be special.", { programmer: true }),
   D('internet-day', 'Internet Day', 'tech', 'celebrate', 'wifi', 'none', 30, 'Internet Day (29 October). Thank you for reading this over a cable somewhere.', 'It is Internet Day! Thanks for being on it with us.', { m: 10, d: 29 }),
 ];

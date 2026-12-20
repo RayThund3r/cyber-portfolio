@@ -51,7 +51,7 @@ export default function VoiceMode({ vc, messages, isThinking, onClose }: { vc: V
             : 'paused';
 
   const lastUser = [...messages].reverse().find((m) => m.sender === 'user');
-  const lastBot = [...messages].reverse().find((m) => m.sender === 'bot' && m.id !== 'welcome' && !m.streaming);
+  const lastBot = [...messages].reverse().find((m) => m.sender === 'bot' && !m.notice && m.id !== 'welcome' && !m.streaming);
   const heard = voice.interim.trim();
   const showReply = (phase === 'speaking' || phase === 'paused' || phase === 'thinking') && lastBot && lastUser;
   const reply = showReply ? plainText(lastBot.text) : '';

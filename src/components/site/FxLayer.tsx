@@ -5,6 +5,7 @@
 import { useEffect, useRef } from 'react';
 import { FX_EVENT } from '@/lib/events/fx';
 import type { FxName } from '@/lib/events/calendar';
+import { isSceneFx, makeScene } from '@/lib/events/fxScenes';
 
 interface P { x: number; y: number; vx: number; vy: number; r: number; a: number; va: number; c: string; w: number }
 const PALETTE = ['#22d3ee', '#fbbf24', '#f472b6', '#34d399', '#a78bfa', '#f87171'];
@@ -28,6 +29,23 @@ export default function FxLayer() {
       const small = window.innerWidth < 640;
       const max = small ? 36 : 70;
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#22d3ee';
+      if (isSceneFx(fx)) {
+        const scene = makeScene(fx, { w: cv.width, h: cv.height, small, accent });
+        const s0 = performance.now(); let last = s0; let id = 0; let go = true;
+        const halt = () => { go = false; cancelAnimationFrame(id); cv.style.opacity = ''; ctx.clearRect(0, 0, cv.width, cv.height); if (run.current?.stop === halt) run.current = null; };
+        const loop = (now: number) => {
+          if (!go) return;
+          if (document.hidden) { last = now; id = requestAnimationFrame(loop); return; }
+          const f = Math.min((now - last) / 16.667, 3); last = now;
+          const t = now - s0; const fading = t > ms;
+          scene.step(f, t, fading);
+          cv.style.opacity = fading ? String(Math.max(0, 1 - (t - ms) / 1500)) : ''; // slow things (eggs, gears) fade out instead of being cut
+          ctx.clearRect(0, 0, cv.width, cv.height); scene.draw(ctx);
+          if ((fading && scene.done()) || t > ms + 1500) { halt(); return; }
+          id = requestAnimationFrame(loop);
+        };
+        run.current = { stop: halt }; id = requestAnimationFrame(loop); return;
+      }
       const ps: P[] = [];
       const t0 = performance.now(); let raf = 0; let alive = true; let cols: number[] = [];
       const spawn = (): P => {
@@ -73,10 +91,11 @@ export default function FxLayer() {
           else { ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); }
           ctx.restore();
         }
-        if (fading && ps.length === 0) { stop(); return; }
+        if (fading) cv.style.opacity = String(Math.max(0, 1 - (t - ms) / 1500)); // everything fades out; stars and slow flakes never "leave" on their own
+        if ((fading && ps.length === 0) || t > ms + 1500) { stop(); return; }
         raf = requestAnimationFrame(draw);
       };
-      const stop = () => { alive = false; cancelAnimationFrame(raf); ctx.clearRect(0, 0, cv.width, cv.height); if (run.current?.stop === stop) run.current = null; };
+      const stop = () => { alive = false; cancelAnimationFrame(raf); cv.style.opacity = ''; ctx.clearRect(0, 0, cv.width, cv.height); if (run.current?.stop === stop) run.current = null; };
       run.current = { stop };
       raf = requestAnimationFrame(draw);
     };

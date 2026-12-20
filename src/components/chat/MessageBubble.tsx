@@ -7,7 +7,7 @@
 
 import AssistantMark from './AssistantMark';
 
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { Message } from '@/utils/chatEngine/types';
 import RichText from './RichText';
 import { useVoiceUi } from './VoiceContext';
@@ -39,6 +39,35 @@ interface Props {
   onToast: (t: string) => void;
 }
 
+const GLYPHS = '01<>/\\_#=+*';
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** A system notice (mode change and the like): a centred status line, not a chat bubble. A fresh one "decodes" into place for a moment, like a terminal locking on. */
+function NoticeLine({ msg }: { msg: Message }) {
+  const fresh = !!msg.ts && Date.now() - msg.ts < 2500;
+  const [shown, setShown] = useState(msg.text);
+  useEffect(() => {
+    if (!fresh || reducedMotion()) return;
+    const text = msg.text; let step = 0; const total = 14;
+    const id = window.setInterval(() => {
+      step++;
+      if (step >= total) { setShown(text); window.clearInterval(id); return; }
+      const lock = Math.floor((step / total) * text.length);
+      setShown(text.split('').map((c, i) => (i < lock || c === ' ' ? c : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join(''));
+    }, 45);
+    return () => window.clearInterval(id);
+  }, [fresh, msg.text]);
+  return (
+    <div role="status" className="mt-3 flex justify-center animate-msg-in">
+      <span className="sr-only">{msg.text}</span>
+      <span aria-hidden="true" className="inline-flex max-w-full items-start gap-2 rounded-lg border border-accent/25 bg-accent/[0.06] px-3 py-1.5 font-mono text-[11px] leading-snug text-accent">
+        <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+        <span className="break-words">{shown}</span>
+      </span>
+    </div>
+  );
+}
+
 function Bubble({ msg, first, last, showActions, onRevealDone, onTick, onRate, onRetry, onEdit, onCard, onNav, onToast }: Props) {
   const isUser = msg.sender === 'user';
   const [why, setWhy] = useState(false);
@@ -54,6 +83,8 @@ function Bubble({ msg, first, last, showActions, onRevealDone, onTick, onRate, o
 
   const badge = msg.source ? SOURCE_BADGE[msg.source] : undefined;
   const hasActions = !isUser && !msg.streaming && !typing && (msg.text.length > 0 || !!msg.retryText);
+
+  if (msg.notice) return <NoticeLine msg={msg} />;
 
   return (
     <div className={`group/msg flex gap-2 ${isUser ? 'justify-end' : 'justify-start'} ${first ? 'mt-3' : 'mt-1'} animate-msg-in`}>

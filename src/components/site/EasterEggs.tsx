@@ -9,17 +9,26 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { triggerFx } from '@/lib/events/fx';
+import type { FxName } from '@/lib/events/calendar';
 import Icon from '@/components/ui/Icon';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 const SWIPES = ['U', 'U', 'D', 'D', 'L', 'R', 'L', 'R', 'T', 'T'];
-const WORDS: Record<string, { fx: 'confetti' | 'matrix' | 'snow' | 'hearts' | 'stars' | 'barrel' | 'none'; msg: string }> = {
+const WORDS: Record<string, { fx: FxName; msg: string }> = {
   party: { fx: 'confetti', msg: 'Party mode!' },
   matrix: { fx: 'matrix', msg: 'Wake up, visitor...' },
   snow: { fx: 'snow', msg: 'Let it snow.' },
   hearts: { fx: 'hearts', msg: 'Spreading love.' },
   stars: { fx: 'stars', msg: 'Look up.' },
   barrel: { fx: 'barrel', msg: 'Do a barrel roll!' },
+  // festive effects, the same ones the calendar plays on holidays
+  firework: { fx: 'fireworks', msg: 'Three, two, one...' },
+  xmas: { fx: 'lights', msg: 'Lights on. Merry whenever-you-read-this.' },
+  eggs: { fx: 'eggs', msg: 'Egg hunt! (None are hidden. The eggs are on strike.)' },
+  bats: { fx: 'bats', msg: 'Something is flapping about in the footer.' },
+  petals: { fx: 'petals', msg: 'Petals, courtesy of the front-end team.' },
+  gears: { fx: 'gears', msg: 'Gears turning. That is what repairs look like from the inside.' },
+  warp: { fx: 'warp', msg: 'Engaging hyperspace. Hold on to your phone.' },
   sudo: { fx: 'none', msg: 'visitor is not in the sudoers file. This incident will be reported.' },
   // printing and money words, for the art gallery and pay card
   cmyk: { fx: 'none', msg: 'C, M, Y, K: four inks make every colour in print.' },

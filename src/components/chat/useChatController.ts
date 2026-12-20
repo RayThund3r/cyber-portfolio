@@ -216,7 +216,9 @@ export function useChatController({ pathname, isOpen, isMobile, runCommand, requ
         pushBot(
           next === 'EXPERT'
             ? 'SYS_MODE: [EXPERT] // Technical, compact responses enabled.'
-            : 'Friendly mode on. Warm, conversational and simple.'
+            : 'Friendly mode on. Warm, conversational and simple.',
+          undefined,
+          { notice: true }
         );
       }
     },
