@@ -71,6 +71,7 @@ const results = [
   run('premium: assistant', ['tests/premium.assistant.test.cjs']),
   run('festive effects: scenes, calendar and notice wiring', ['tests/fx.scenes.test.cjs']),
   run('festive effects: assistant', ['tests/fx.assistant.test.cjs']),
+  run('place: follows the Admin location everywhere', ['tests/place.test.cjs']),
   run('automation', ['tests/automation.test.cjs']),
   run('assistant: wikipedia accuracy', ['tests/chat.web.test.cjs']),
   run('assistant: wikipedia stress (249 questions)', ['tests/chat.web2.test.cjs']),

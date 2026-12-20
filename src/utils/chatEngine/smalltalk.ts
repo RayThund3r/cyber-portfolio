@@ -5,7 +5,7 @@
 
 import { PersonaMode, TopicDomain } from './types';
 import { normalize, pick } from './text';
-import { SITE } from './siteConfig';
+import { SITE, siteNode, sitePlace } from './siteConfig';
 
 export interface SmallTalkResult {
   reply: string;
@@ -21,7 +21,7 @@ interface Rule {
   id: string;
   test: RegExp;
   human: (name?: string) => string[];
-  expert: string[];
+  expert: string[] | (() => string[]);
   suggestions?: string[];
   keepTopic?: boolean;
 }
@@ -61,7 +61,7 @@ const RULES: Rule[] = [
       `Hi${hello(n)}! Good to see you. What can I help you with today?`,
       `Hello${hello(n)}! Need a device fixed, a logo designed, a website built — or something else?`,
     ],
-    expert: ['SYS_INIT // Neural link established. Secure relay active in Ndejje, UG. Standing by for telemetry, hardware diagnostics, or software architecture queries.'],
+    expert: () => [`SYS_INIT // Neural link established. Secure relay active${siteNode() ? ` in ${siteNode()}` : ''}. Standing by for telemetry, hardware diagnostics, or software architecture queries.`],
     suggestions: ['My device is not working', 'I need a logo', 'Build me a website', 'Get a quote'],
   },
   {
@@ -127,7 +127,7 @@ const RULES: Rule[] = [
     human: () => [
       `This is a one-person studio based in **${SITE.location}**: hardware repair (phones and PCs), graphic and brand design, embroidery/print file prep, and web development. I don't have a personal biography to share here, and I won't make one up. The best way to get to know the work is the **projects** section, and for anything personal you can message the owner directly through me.`,
     ],
-    expert: [`OWNER // Solo studio, ${SITE.location}. Bio not published in-chat. Use "show projects" or "send a message to the owner".`],
+    expert: () => [`OWNER // Solo studio, ${SITE.location}. Bio not published in-chat. Use "show projects" or "send a message to the owner".`],
     suggestions: ['Show me your projects', 'Send a message to the owner', 'Give me a tour'],
     keepTopic: true,
   },
@@ -137,7 +137,7 @@ const RULES: Rule[] = [
     human: () => [
       `This is the portfolio and work shop of a one-person studio in **${SITE.location}**. It does:\n${SITE.services.map((x) => '- ' + x.split(' (')[0]).join('\n')}\n\nYou can browse past projects, try the **games** page, build a website from a template, book a repair or track an order. Want me to take you somewhere?`,
     ],
-    expert: [`SITE // Solo studio, ${SITE.location}. Repair · design · web. Routes: /portfolio /services /contact /games /builder /track.`],
+    expert: () => [`SITE // Solo studio, ${SITE.location}. Repair · design · web. Routes: /portfolio /services /contact /games /builder /track.`],
     suggestions: ['Show me your projects', 'Open services', 'Give me a tour', 'Play a game'],
     keepTopic: true,
   },
@@ -211,8 +211,8 @@ const RULES: Rule[] = [
   {
     id: 'where-live',
     test: /\bwhere do you (live|stay|come from|work)\b|\bwhere are you from\b/,
-    human: () => ["I live right here in this chat window, on the website. The person behind the site is based in **Ndejje, Makindye Ssabagabo, Uganda**, if you mean the workshop."],
-    expert: ['LOCATION // Assistant: this site. Owner: Ndejje, Makindye Ssabagabo, Uganda.'],
+    human: () => [`I live right here in this chat window, on the website.${sitePlace().full ? ` The person behind the site is based in **${sitePlace().full}**, if you mean the workshop.` : ' The person behind the site runs the workshop, and the contact page has the details.'}`],
+    expert: () => [`LOCATION // Assistant: this site.${sitePlace().full ? ` Owner: ${sitePlace().full}.` : ' Owner: see the contact module.'}`],
     keepTopic: true,
   },
   {
@@ -360,7 +360,7 @@ export function handleSmallTalk(
       };
     }
 
-    const list = mode === 'EXPERT' ? rule.expert : rule.human(name);
+    const list = mode === 'EXPERT' ? (typeof rule.expert === 'function' ? rule.expert() : rule.expert) : rule.human(name);
     if (list.length === 0) continue;
     return {
       reply: pick(list),

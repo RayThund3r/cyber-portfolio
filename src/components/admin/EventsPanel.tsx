@@ -58,7 +58,8 @@ export default function EventsPanel() {
         <Card title="Master switches" icon="spark">
           <div className="space-y-3">
             <Toggle checked={cfg.enabled} onChange={(v) => void persist({ ...cfg, enabled: v }, v ? 'World events on' : 'World events off')} label="React to world events" hint="The ribbon, effects and the assistant's greetings. Off = the site ignores the calendar completely." />
-            <Toggle checked={cfg.fx} onChange={(v) => void persist({ ...cfg, fx: v }, v ? 'Effects on' : 'Effects off')} label="Allow effects (confetti, snow, lanterns...)" hint="Off keeps just the quiet ribbon. Visitors who prefer reduced motion never see effects either way." />
+            <Toggle checked={cfg.fx} onChange={(v) => void persist({ ...cfg, fx: v }, v ? 'Effects on' : 'Effects off')} label="Allow effects (fireworks, lights, eggs, bats, petals...)" hint="Off keeps just the quiet ribbon. Visitors who prefer reduced motion never see effects either way." />
+            <Toggle checked={cfg.ambient} onChange={(v) => void persist({ ...cfg, ambient: v }, v ? 'Effects keep playing' : 'Effects play once a day')} label="Keep celebrating through the day" hint="On: the effect opens the day for each visitor, then returns now and then (about every 100 seconds, at most 5 times) while they browse. Off: once per visitor per day." />
           </div>
         </Card>
 

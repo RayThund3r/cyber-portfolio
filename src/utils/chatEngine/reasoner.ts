@@ -18,6 +18,7 @@
 
 import type { ChatCard, PersonaMode, SessionMemory, SiteCommand, TopicDomain } from './types';
 import { SERVICES } from '@/data/servicesData';
+import { SITE } from './siteConfig';
 import type { DialogueState, LastAnswer } from './dialogue';
 import { deviceLabel, detectBrand, detectDevice, detectModel, detectProject, detectSymptom, flat, mergeEntities } from './entities';
 import { comparisonFromAnswer } from './compare';
@@ -282,7 +283,7 @@ function factLines(ids: FactId[], n: string, dlg: DialogueState, mode: PersonaMo
     else if (id === 'warranty') out.push(['Warranty', "depends on the job and the part, and I don't want to promise one I can't back up — the owner states exactly what's covered in the quote."]);
     else if (id === 'payment') out.push(['Payment', "I don't have the accepted methods or deposit rules, so I won't say yes or no — the owner confirms with the quote."]);
     else if (id === 'visit') out.push(['Visits / delivery', 'design and web work is done remotely; for repairs, drop-off, pickup or delivery is arranged per job — ask the owner what works for your location.']);
-    else if (id === 'location') out.push(['Where', 'based in **Ndejje, Makindye Ssabagabo, Uganda**.']);
+    else if (id === 'location') out.push(['Where', `based in **${SITE.location}**.`]);
     else if (id === 'hours') out.push(['Hours', "no set opening hours are listed, and I won't guess — message the owner to check who's free."]);
   }
   void mode;

@@ -3,6 +3,7 @@
 'use client';
 
 import { isCoords } from '@/lib/siteSettings';
+import { SITE } from '@/utils/chatEngine/siteConfig';
 import { useRef } from 'react';
 import Link from 'next/link';
 import { useCountUp, useStaggerIn } from '@/lib/useGsapEffects';
@@ -122,7 +123,7 @@ export function MapCard() {
   const { business } = useSiteSettings();
   if (!local.showMap) return null;
   // Only the area is shown and searched unless the owner chose to publish the exact address; a pasted Google Maps link is ignored then too (it can pin the exact door).
-  const place = business.address || 'Ndejje, Makindye Ssabagabo, Uganda'; // already the public version (see publicSettings)
+  const place = business.address || SITE.location; // already the public version (see publicSettings)
   const q = business.mapQuery || place;
   const open = local.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   return (

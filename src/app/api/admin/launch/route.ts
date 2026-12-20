@@ -5,6 +5,7 @@ import { missions, readiness } from '@/lib/admin/launch';
 import { anyAvailable } from '@/server/llmProviders';
 import { credentialState } from '@/server/auth';
 import { getPayDetails } from '@/server/payDetails';
+import { getPayConfig } from '@/server/payConfig';
 import { runLiveChecks } from '@/lib/admin/liveChecks';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,11 +15,14 @@ export const GET = admin(async ({ req }) => {
   try { aiAvailable = (await anyAvailable()).available; } catch { /* provider store unreachable */ }
   const cs = await credentialState().catch(() => null);
   const pay = await getPayDetails().catch(() => null);
+  const pc = await getPayConfig().catch(() => null);
+  // tested = the shortcut is off, or every dial code that has text in it has been ticked "Tested OK"
+  const ussdTested = !!pc && (!pc.enabled || Object.values(pc.templates).filter((t) => t.code).every((t) => t.verified));
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
   const siteUrl = host && !/localhost|127\.0\.0\.1/.test(host) ? `https://${host}` : '';
   const ms = missions(process.env, {
     storeConfigured: storeConfigured(), aiAvailable, totp: !!e.totp || !!cs?.totpEnabled, passwordLen: e.password.length, secretLen: e.secret.length,
-    passwordSaved: !!cs?.passwordSaved, payConfigured: !!(pay && (pay.mtnNumber || pay.airtelNumber)), siteUrl,
+    passwordSaved: !!cs?.passwordSaved, payConfigured: !!(pay && (pay.mtnNumber || pay.airtelNumber)), ussdTested, siteUrl,
   });
   return { missions: ms, ...readiness(ms), at: Date.now() };
 });

@@ -5,7 +5,7 @@ let m = L.missions({}, none), r = L.readiness(m);
 ok('empty env scores 0 and is GROUNDED', r.score === 0 && r.level === 'GROUNDED', JSON.stringify([r.score, r.level]));
 ok('next mission is the heaviest required one (storage)', r.next && r.next.id === 'store');
 ok('weights add to 100', m.reduce((a, x) => a + x.weight, 0) === 100);
-m = L.missions({ RESEND_API_KEY: 're_x', NEXT_PUBLIC_SITE_URL: 'https://a.b', MOMO_MTN_NUMBER: '0700', TURNSTILE_SECRET_KEY: 's', NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'k' }, { storeConfigured: true, aiAvailable: true, totp: true, passwordLen: 14, secretLen: 40 });
+m = L.missions({ CRON_SECRET: 'x'.repeat(30), RESEND_API_KEY: 're_x', NEXT_PUBLIC_SITE_URL: 'https://a.b', MOMO_MTN_NUMBER: '0700', TURNSTILE_SECRET_KEY: 's', NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'k' }, { storeConfigured: true, aiAvailable: true, totp: true, passwordLen: 14, secretLen: 40, ussdTested: true });
 r = L.readiness(m); ok('everything set → 100 and FULLY ARMED, no next', r.score === 100 && r.level === 'FULLY ARMED' && r.next === null);
 m = L.missions({ NEXT_PUBLIC_SITE_URL: 'http://localhost:3000' }, none); ok('localhost address does not count', !m.find((x) => x.id === 'url').done);
 m = L.missions({ RESEND_API_KEY: '   ' }, none); ok('blank value does not count', !m.find((x) => x.id === 'mail').done);
@@ -45,3 +45,12 @@ ok('a localhost request does not count as a public address', !m.find((x) => x.id
   ok('unknown, short or hostile keys are not guessed', D('hello') === null && D('') === null && D('gsk_short') === null && D('sk-' + 'x'.repeat(40)) === null);
   process.exit(fail ? 1 : 0);
 })();
+
+{ const base = { storeConfigured: true, aiAvailable: true, totp: true, passwordLen: 14, secretLen: 40 };
+  const get = (env, f, id) => L.missions(env, { ...base, ...f }).find((x) => x.id === id);
+  ok('USSD mission is optional and open until the codes are tested', get({}, {}, 'ussd').optional && !get({}, {}, 'ussd').done && !get({}, { ussdTested: false }, 'ussd').done);
+  ok('USSD mission is done once tested (or the shortcut is off)', get({}, { ussdTested: true }, 'ussd').done);
+  ok('USSD mission points the owner to the test button', get({}, {}, 'ussd').steps.some((x) => /Test with UGX 500/.test(x)) && /settings/.test(get({}, {}, 'ussd').link.href));
+  ok('cron mission is optional, done only with CRON_SECRET, never shows a value', get({}, {}, 'cron').optional && !get({}, {}, 'cron').done && get({ CRON_SECRET: 'abc' }, {}, 'cron').done && !JSON.stringify(L.missions({ CRON_SECRET: 'sekret-value-123' }, base)).includes('sekret-value-123'));
+  ok('missing optional items never push the score under LAUNCH READY on their own', L.readiness(L.missions({ RESEND_API_KEY: 'r', NEXT_PUBLIC_SITE_URL: 'https://a.b', MOMO_MTN_NUMBER: '1' }, base)).score >= 75);
+}

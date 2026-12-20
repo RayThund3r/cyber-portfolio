@@ -26,6 +26,7 @@ import AnnouncementBar from '@/components/layout/AnnouncementBar';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { ProjectsProvider } from '@/context/ProjectsContext';
 import { getProjects, getSiteContent, getSiteSettings } from '@/server/store';
+import { inText, publicPlaceName } from '@/server/place';
 import { DEFAULT_CONTENT } from '@/lib/siteContent';
 import { SiteContentProvider } from '@/context/SiteContentContext';
 import { DEFAULT_SETTINGS, publicSettings } from '@/lib/siteSettings';
@@ -44,8 +45,9 @@ const geistMono = Geist_Mono({
 });
 
 const TITLE = "System Portfolio | Device Repair, Graphic Design and Web Development";
-const DESCRIPTION =
-  "Phone and PC repair, graphic and brand design, UI/UX and web development in Ndejje, Makindye Ssabagabo, Uganda. Send your device details or project brief for a quote.";
+const describe = (place: string) =>
+  `Phone and PC repair, graphic and brand design, UI/UX and web development${inText(place)}. Send your device details or project brief for a quote.`;
+const DESCRIPTION = describe(SITE.location);
 
 const BASE_META: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -66,7 +68,7 @@ const BASE_META: Metadata = {
 /** The owner can set the Google/sharing title and description in Admin → SETTINGS; empty keeps the built-in text. */
 export async function generateMetadata(): Promise<Metadata> {
   let t = TITLE, d = DESCRIPTION;
-  try { const s = (await getSiteSettings()).seo; t = s.title || TITLE; d = s.description || DESCRIPTION; } catch { /* storage unavailable: keep defaults */ }
+  try { const s = (await getSiteSettings()).seo; t = s.title || TITLE; d = s.description || describe(await publicPlaceName()); } catch { /* storage unavailable: keep defaults */ }
   return { ...BASE_META, title: { default: t, template: "%s | System Portfolio" }, description: d, openGraph: { ...BASE_META.openGraph, title: t, description: d }, twitter: { card: "summary_large_image", title: t, description: d } };
 }
 
@@ -92,7 +94,7 @@ const jsonLd = {
   url: SITE.url,
   address: {
     "@type": "PostalAddress",
-    addressLocality: "Ndejje, Makindye Ssabagabo",
+    addressLocality: SITE.location.replace(/, Uganda$/, ""),
     addressCountry: "UG",
   },
   ...(whatsappDigits() ? { telephone: `+${whatsappDigits()}` } : {}),
@@ -118,7 +120,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (settings) {
     const b = settings.business;
     if (b.name) ld.name = b.name;
-    if (b.address) ld.address = { '@type': 'PostalAddress', streetAddress: publicSettings(settings).business.address, addressCountry: 'UG' };
+    if (b.address && !/pinned on the map/i.test(publicSettings(settings).business.address)) ld.address = { '@type': 'PostalAddress', streetAddress: publicSettings(settings).business.address, addressCountry: 'UG' };
     const tel = b.phone || (b.whatsapp ? `+${b.whatsapp}` : '');
     if (tel) ld.telephone = tel;
     if (b.email) ld.email = b.email;

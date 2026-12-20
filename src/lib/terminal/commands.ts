@@ -6,6 +6,7 @@
 import { ALL_PROJECTS, TECH_STACK } from '@/data/portfolioData';
 import { SERVICES } from '@/data/servicesData';
 import { findGame, GAMES } from '@/data/gamesData';
+import { basedIn, siteNode } from '@/utils/chatEngine/siteConfig';
 
 export type LineKind = 'out' | 'ok' | 'err' | 'dim' | 'accent' | 'cmd' | 'head';
 export interface TermLine {
@@ -291,7 +292,7 @@ export function execute(raw: string, ctx: TermContext): TermResult {
       return {
         lines: [
           L('head', 'ABOUT'),
-          L('out', 'Hardware technician and multi-disciplinary designer, based in Ndejje, Makindye Ssabagabo, Uganda.'),
+          L('out', `Hardware technician and multi-disciplinary designer${basedIn() ? `, ${basedIn()}` : ''}.`),
           L('out', 'Phone and PC repair, brand and UI/UX design, embroidery file prep, and web builds.'),
           L('dim', 'meet the projects: ls projects    see what is offered: ls services    talk: ask'),
         ],
@@ -320,7 +321,7 @@ export function execute(raw: string, ctx: TermContext): TermResult {
         `Screen  : ${ctx.specs.resolution}`,
         `CPU     : ${ctx.specs.cores}`,
         `Memory  : ${ctx.specs.memory}`,
-        `Node    : NDEJJE, UG`,
+        `Node    : ${(siteNode() || 'LOCAL').toUpperCase()}`,
         `Shell   : cyber-term v3`,
         `Uptime  : ${fmtDur(ctx.uptimeMs)}`,
       ];
@@ -332,7 +333,7 @@ export function execute(raw: string, ctx: TermContext): TermResult {
     case 'os':
       return { lines: [L('out', `PLATFORM: ${ctx.specs.platform} | ESTIMATED RAM: ${ctx.specs.memory}`)] };
     case 'ping':
-      return { lines: [L('out', 'NETWORK_LATENCY: 14ms // NODE: NDEJJE SECURE RELAY // STATUS: OPTIMAL')] };
+      return { lines: [L('out', `NETWORK_LATENCY: 14ms // NODE: ${siteNode() ? siteNode().split(',')[0].toUpperCase() + ' ' : ''}SECURE RELAY // STATUS: OPTIMAL`)] };
 
     case 'date': {
       const d = ctx.now ?? new Date();

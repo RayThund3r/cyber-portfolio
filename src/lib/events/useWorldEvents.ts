@@ -15,16 +15,16 @@ export function loadEventsCfg(): Promise<EventsConfig> {
 }
 export const cachedEventsCfg = (): EventsConfig => cfgCache || DEFAULT_EVENTS_CFG;
 
-export function useWorldEvents(): { events: WorldEvent[]; fxOn: boolean; preview: boolean } {
-  const [state, setState] = useState<{ events: WorldEvent[]; fxOn: boolean; preview: boolean }>({ events: [], fxOn: true, preview: false });
+export function useWorldEvents(): { events: WorldEvent[]; fxOn: boolean; ambient: boolean; preview: boolean } {
+  const [state, setState] = useState<{ events: WorldEvent[]; fxOn: boolean; ambient: boolean; preview: boolean }>({ events: [], fxOn: true, ambient: true, preview: false });
   useEffect(() => {
     let alive = true;
     const forced = (() => { try { return new URLSearchParams(window.location.search).get('event'); } catch { return null; } })();
     const pv = forced ? eventById(forced) : undefined;
-    if (pv) { setState({ events: [pv], fxOn: true, preview: true }); return; }
-    setState({ events: eventsNow(DEFAULT_EVENTS_CFG), fxOn: true, preview: false }); // instant, offline
-    void loadEventsCfg().then((cfg) => { if (alive) setState({ events: eventsNow(cfg), fxOn: cfg.fx, preview: false }); });
-    const again = () => { cfgCache = null; cfgAsked = null; void loadEventsCfg().then((cfg) => { if (alive) setState({ events: eventsNow(cfg), fxOn: cfg.fx, preview: false }); }); };
+    if (pv) { setState({ events: [pv], fxOn: true, ambient: false, preview: true }); return; }
+    setState({ events: eventsNow(DEFAULT_EVENTS_CFG), fxOn: true, ambient: true, preview: false }); // instant, offline
+    void loadEventsCfg().then((cfg) => { if (alive) setState({ events: eventsNow(cfg), fxOn: cfg.fx, ambient: cfg.ambient, preview: false }); });
+    const again = () => { cfgCache = null; cfgAsked = null; void loadEventsCfg().then((cfg) => { if (alive) setState({ events: eventsNow(cfg), fxOn: cfg.fx, ambient: cfg.ambient, preview: false }); }); };
     window.addEventListener('site:updated', again); // owner changed Admin → Site → Events
     return () => { alive = false; window.removeEventListener('site:updated', again); };
   }, []);

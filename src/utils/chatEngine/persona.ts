@@ -15,6 +15,7 @@
 
 import { PersonaMode, SessionMemory, TopicDomain } from './types';
 import { normalize } from './text';
+import { basedIn } from './siteConfig';
 import { isRemoteLLMConfigured } from './remoteLLM';
 import { isLocalLLMReady } from './localLLM';
 
@@ -132,7 +133,7 @@ function aboutMe(q: string, memory: SessionMemory): PersonaReply | null {
 
   if (/\b(who|what) (made|built|created|programmed|designed|developed|owns|runs) (you|this (bot|chat|assistant|site|website))\b|\bwho'?s behind (you|this)\b/.test(q)) {
     return {
-      human: "I was built for this site as its custom assistant — a knowledge base about the owner's services, some maths and date helpers, and site controls, with an optional AI model that runs in your browser. The site itself belongs to a hardware technician and designer based in Ndejje, Uganda. Want to see their work?",
+      human: `I was built for this site as its custom assistant — a knowledge base about the owner's services, some maths and date helpers, and site controls, with an optional AI model that runs in your browser. The site itself belongs to a hardware technician and designer${basedIn() ? ` ${basedIn()}` : ""}. Want to see their work?`,
       expert: 'ORIGIN // Custom assistant for this portfolio. Components: KB, calc/date engines, site controller, optional WebLLM.',
       suggestions: ['Show me your projects', 'What services do you offer?'],
       keepTopic: true,

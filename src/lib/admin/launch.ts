@@ -5,6 +5,7 @@ export interface LaunchFlags {
   storeConfigured: boolean; aiAvailable: boolean; totp: boolean; passwordLen: number; secretLen: number;
   passwordSaved?: boolean;   // a password saved inside the panel counts as much as the Vercel variable
   payConfigured?: boolean;   // mobile-money details saved in Admin > Settings
+  ussdTested?: boolean;      // every dial code the auto-pay shortcut would use has been test-dialled and ticked (or the shortcut is switched off)
   siteUrl?: string;          // the address the owner is using right now (detected from the request)
 }
 
@@ -13,7 +14,7 @@ const has = (env: Record<string, string | undefined>, k: string) => !!(env[k] &&
 export function missions(env: Record<string, string | undefined>, f: LaunchFlags): Mission[] {
   const siteUrl = (env.NEXT_PUBLIC_SITE_URL || '').trim() || (f.siteUrl || '').trim();
   return [
-    { id: 'store', title: 'Permanent storage', weight: 25, optional: false, done: f.storeConfigured, env: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+    { id: 'store', title: 'Permanent storage', weight: 23, optional: false, done: f.storeConfigured, env: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
       why: 'Without it, builder sites, orders, the inbox and settings are wiped whenever the server restarts.',
       link: { label: 'Open Upstash', href: 'https://console.upstash.com' },
       steps: ['Sign up free at upstash.com and create a Redis database (region closest to you).', 'On the database page copy the REST URL and REST token.', 'In Vercel → Settings → Environment Variables add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.', 'Redeploy.'] },
@@ -24,7 +25,7 @@ export function missions(env: Record<string, string | undefined>, f: LaunchFlags
       why: 'Even if your password leaks, nobody gets in without your phone.',
       link: { label: 'Open Security', href: '/admin/security' },
       steps: ['Open Admin → Security and turn on two-factor.', 'Scan the code with Google Authenticator or Authy and confirm.', 'Nothing to add in Vercel: it is saved in the panel.'] },
-    { id: 'ai', title: 'Free cloud AI', weight: 20, optional: false, done: f.aiAvailable, env: [],
+    { id: 'ai', title: 'Free cloud AI', weight: 19, optional: false, done: f.aiAvailable, env: [],
       why: 'Lets the assistant answer like a real LLM for free, without hosting a model yourself. Without it the assistant uses its built-in rules and the visitor\'s on-device model.',
       link: { label: 'Free AI services', href: '/admin/ai?tab=providers' },
       steps: ['Create a free key at console.groq.com (or aistudio.google.com for Gemini).', 'Open Admin → AI → Free AI services, paste the key into that provider and switch it on.', 'Press "Test" to confirm it answers.'] },
@@ -36,6 +37,13 @@ export function missions(env: Record<string, string | undefined>, f: LaunchFlags
       why: 'Shown to customers when they order a template, so they know where to pay.',
       link: { label: 'Open Settings', href: '/admin?tab=settings' },
       steps: ['Open Admin → Settings → Mobile-money details.', 'Enter the number and the registered name for MTN and for Airtel (each has its own).', 'Save. No redeploy needed.'] },
+    { id: 'ussd', title: 'Auto-pay dial codes tested', weight: 2, optional: true, done: f.ussdTested === true, env: [],
+      why: 'The auto-pay shortcut opens your customers\' phone dialler with a mobile-money code filled in. The network menus can differ from the defaults, so each code should be test-dialled once on your own phone before customers rely on it.',
+      link: { label: 'Open Settings', href: '/admin?tab=settings' },
+      steps: ['Open Admin → Settings → Auto-pay shortcut.', 'For each code press "Test with UGX 500" on your own phone. It only opens the PIN screen; nothing is sent without a PIN.', 'If a code opens the wrong screen, edit it and test again.', 'Tick "Tested OK" for each code that works, then save. (Or switch the shortcut off until you have time.)'] },
+    { id: 'cron', title: 'Lock the daily check', weight: 1, optional: true, done: has(env, 'CRON_SECRET'), env: ['CRON_SECRET'],
+      why: 'The site runs a daily automatic check (reminders and clean-up). With CRON_SECRET set, only Vercel\'s own scheduler can start it. Without it the check still works, but anyone who finds the address can trigger it.',
+      steps: ['Make up a long random string (30+ characters).', 'In Vercel → Settings → Environment Variables add CRON_SECRET with that value.', 'Redeploy. Vercel Cron sends it automatically.'] },
     { id: 'url', title: 'Public web address', weight: 5, optional: false, done: /^https:\/\//.test(siteUrl) && !/localhost/.test(siteUrl), env: [],
       why: 'Used for the sitemap, link previews and share cards. It is detected from the address you are using, so there is normally nothing to add.',
       steps: ['Open the admin on your https address (not localhost).', 'Only if the address is wrong in link previews: set NEXT_PUBLIC_SITE_URL in Vercel and redeploy.'] },

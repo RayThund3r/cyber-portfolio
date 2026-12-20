@@ -48,3 +48,12 @@ Admin -> Settings -> **Mobile-money details** has an **Other ways to pay (option
 
 ## Premium (paid passes)
 Admin -> System -> **Premium** manages optional paid passes for the website builder and the design studio: approve payments, switch Premium on or off, edit plans and prices, create gift or sold codes, extend, cancel, delete, and tie a pass to a customer's website. See `documentation/PREMIUM.md` for what each feature does, how it is enforced, and the honest limits (three studio tools are soft-gated in the browser; the print PDF and every builder feature are enforced on the server).
+
+## Celebrations lead with the effect (Round 97)
+Admin, Site, Events now has two switches under "Master switches": **Allow effects** and **Keep celebrating through the day**. On a celebration day the screen effect opens the day for each visitor (9 seconds, once per visitor per event per day, even if they dismissed the strip). With "Keep celebrating" on, it returns now and then while they browse (about every 100 seconds, at most 5 times a session). The strip under the top bar only says what is being celebrated: it folds itself into a small replay pill at the bottom left after 10 seconds, and the pill can be hidden for the day. Solemn days keep the quiet strip and never get effects. Visitors who prefer reduced motion, or who have "save data" on, get only the strip. Preview any day with `?event=<id>`.
+
+## One location, everywhere
+What you type under Admin, Settings, Address / location (or the pin you publish under Workshop location) is what the chat assistant, the terminal, the Services and Remote search text and the repair page say. Only the area is shown unless you publish the exact address. If you publish only a map pin, the assistant says "the location pinned on the map" and states no town. The built-in town is used only while you have set nothing.
+
+## Launch Pad additions
+Two optional items: **Auto-pay dial codes tested** (done when every dial code in use is ticked "Tested OK", or the shortcut is switched off) and **Lock the daily check** (done when `CRON_SECRET` is set in Vercel). `node scripts/cleanup-legacy.mjs` removes the three stale test files an old zip merge left in `tests/legacy` (`--dry` to preview).

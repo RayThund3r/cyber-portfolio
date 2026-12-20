@@ -77,7 +77,7 @@ export default function SettingsPanel() {
             <Field label="WhatsApp (digits, with country code)"><input className={box} value={s.business.whatsapp} onChange={(e) => up('business', { whatsapp: e.target.value })} inputMode="numeric" placeholder="256700000000" /></Field>
           </div>
           <Field label="Email"><input className={box} value={s.business.email} onChange={(e) => up('business', { email: e.target.value })} inputMode="email" /></Field>
-          <Field label="Address / location (shown in the footer, ticker, map and booking invites)"><input className={box} value={s.business.address} onChange={(e) => up('business', { address: e.target.value })} maxLength={160} /></Field>
+          <Field label="Address / location (shown in the footer, ticker, map, booking invites, the chat assistant, the terminal and search-engine text)"><input className={box} value={s.business.address} onChange={(e) => up('business', { address: e.target.value })} maxLength={160} /></Field>
           <Field label="Opening hours"><input className={box} value={s.business.hours} onChange={(e) => up('business', { hours: e.target.value })} placeholder="Mon–Sat, 8am–7pm" maxLength={120} /></Field>
         </Card>
         <div className="space-y-5">

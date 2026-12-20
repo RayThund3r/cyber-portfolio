@@ -78,7 +78,12 @@ const mk = (f, tone) => CF.sanitizeEventsCfg({ custom: [{ name: 'Match night', f
 for (const f of S.SCENE_FX) ok(`owner event keeps the ${f} effect`, mk(f).fx === f);
 ok('owner event rejects an unknown effect', mk('exploding-cats').fx === 'none');
 ok('owner event cannot use matrix or barrel (kept for easter eggs)', mk('matrix').fx === 'none' && mk('barrel').fx === 'none');
+ok('events config: "keep celebrating" defaults on and is kept when switched off', CF.sanitizeEventsCfg({}).ambient === true && CF.sanitizeEventsCfg({ ambient: false }).ambient === false && CF.sanitizeEventsCfg({ ambient: 'no' }).ambient === true && CF.DEFAULT_EVENTS_CFG.ambient === true);
+const rib = fs.readFileSync(path.join(__dirname, '..', 'src/components/site/EventRibbon.tsx'), 'utf8');
+ok('the ribbon leads with the effect: long opening show, capped returns, strip folds into a pill', /OPENING_MS = 9000/.test(rib) && /AMBIENT_MAX = 5/.test(rib) && /AMBIENT_EVERY_MS = 100_000/.test(rib) && /COLLAPSE_AFTER_MS = 10_000/.test(rib) && /sys_fx_seen/.test(rib) && /sys_event_pill/.test(rib));
+ok('the ribbon never plays for reduced motion or save-data, and solemn days stay quiet', /prefers-reduced-motion/.test(rib) && /saveData/.test(rib) && /ev\.tone === 'solemn'/.test(rib));
 const panel = fs.readFileSync(path.join(__dirname, '..', 'src/components/admin/EventsPanel.tsx'), 'utf8');
+ok('admin offers the keep-celebrating switch', /cfg\.ambient/.test(panel) && /Keep celebrating through the day/.test(panel));
 ok('admin picker offers every owner-selectable effect', S.SCENE_FX.every((f) => panel.includes(`'${f}'`)));
 
 // chat system notice: a mode change is a notice line, never a bubble that sticks to the greeting

@@ -8,3 +8,4 @@ They need Playwright + esbuild and a small bundling step (see the commands in NO
 
 ## Festive effects and chat notices
 `fx.scenes` and `fx.assistant` run in `run-all`. The real-screen check is `node tests/browser/fx.cjs` (after `node tests/build-server.mjs`): the real chat bubble and effects layer at phone width, every effect painting and cleaning up. `SHOTS=<dir>` keeps screenshots.
+`place` (in `run-all`) checks that the chat, terminal and search text follow the Admin location. `node tests/browser/festive.cjs` checks the celebration flow (opening show, returns, folding strip, replay pill, reduced motion, solemn days) with timers sped up.

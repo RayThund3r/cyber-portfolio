@@ -19,8 +19,8 @@ export interface CustomEvent {
   yearly?: boolean;
   href?: string;
 }
-export interface EventsConfig { enabled: boolean; fx: boolean; off: string[]; /** ids of built-in days that need approval and have been approved */ approved: string[]; custom: CustomEvent[] }
-export const DEFAULT_EVENTS_CFG: EventsConfig = { enabled: true, fx: true, off: [], approved: [], custom: [] };
+export interface EventsConfig { enabled: boolean; fx: boolean; /** replay the effect now and then through the day on celebration days (default on) */ ambient: boolean; off: string[]; /** ids of built-in days that need approval and have been approved */ approved: string[]; custom: CustomEvent[] }
+export const DEFAULT_EVENTS_CFG: EventsConfig = { enabled: true, fx: true, ambient: true, off: [], approved: [], custom: [] };
 export const MAX_CUSTOM = 40;
 
 const FX: FxName[] = ['confetti', 'snow', 'hearts', 'lanterns', 'stars', 'leaves', 'rain', 'fireworks', 'lights', 'eggs', 'bats', 'petals', 'gears', 'pi', 'warp', 'flag', 'none'];
@@ -52,7 +52,7 @@ export function sanitizeEventsCfg(raw: unknown): EventsConfig {
     });
     if (custom.length >= MAX_CUSTOM) break;
   }
-  return { enabled: o.enabled !== false, fx: o.fx !== false, off, approved, custom };
+  return { enabled: o.enabled !== false, fx: o.fx !== false, ambient: o.ambient !== false, off, approved, custom };
 }
 
 const dayNum = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d);

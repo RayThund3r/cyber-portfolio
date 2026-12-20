@@ -1,3 +1,4 @@
+import { basedIn, siteNode, sitePlace } from "./chatEngine/siteConfig";
 // src/utils/chatIntelligenceEngine.ts
 
 export type PersonaMode = 'HUMAN' | 'EXPERT';
@@ -58,7 +59,7 @@ export function processUserQuery(
     case 'greetings':
       topic = 'GREETING';
       if (mode === 'EXPERT') {
-        replyText = "SYS_INIT: Neural link established. Secure relay active in Ndejje, UG. Standing by for telemetry, hardware diagnostics, or software architecture queries.";
+        replyText = `SYS_INIT: Neural link established. Secure relay active${siteNode() ? ` in ${siteNode()}` : ""}. Standing by for telemetry, hardware diagnostics, or software architecture queries.`;
       } else {
         replyText = "Hello there! It's great to connect with you. Whether you're looking for tech repairs, custom branding, or web development, how can I help you today?";
       }
@@ -103,9 +104,9 @@ export function processUserQuery(
     case 'contact':
       topic = 'GENERAL';
       if (mode === 'EXPERT') {
-        replyText = "NODE_LOCATION: Ndejje, Makindye Ssabagabo, Uganda. Direct communication link open via the contact module.";
+        replyText = `NODE_LOCATION: ${sitePlace().full || "see the contact module"}. Direct communication link open via the contact module.`;
       } else {
-        replyText = "I'm based in Ndejje, Makindye Ssabagabo, Uganda. You can easily get in touch by heading over to the contact page to send a direct message!";
+        replyText = `${basedIn() ? `I'm ${basedIn()}. ` : ""}You can easily get in touch by heading over to the contact page to send a direct message!`;
       }
       break;
 
