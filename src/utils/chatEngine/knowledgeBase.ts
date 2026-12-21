@@ -305,7 +305,7 @@ return [
     title: 'Warranty and guarantees',
     keywords: ['warranty', 'guarantee', 'guaranteed', 'refund', 'return', 'comes back', 'breaks again', 'fails again', 'after repair', 'covered', 'how long is the warranty', 'how long is warranty', 'warranty period', 'warranty length', 'how long is the guarantee', 'warranty duration'],
     content: 'Warranty and guarantee terms are not published in this chat. Do not state any warranty length or refund policy; the owner confirms terms per job.',
-    reply: "Warranty terms depend on the job and the part, so I won't quote one I can't back up. The owner confirms exactly what's covered when they quote. I can add \"what's the warranty?\" to your message so it's answered up front.",
+    reply: "Warranty terms depend on the job and the part, so I won't quote one I can't back up. The **Terms** page (/terms) shows the owner's warranty and refund wording when they have written it, and the owner confirms exactly what's covered when they quote. I can add \"what's the warranty?\" to your message so it's answered up front.",
     expert: 'WARRANTY // terms job-specific; confirmed by owner at quote. Not stated here.',
     suggestions: ['Send my question to the owner', 'Get a quote'],
   },

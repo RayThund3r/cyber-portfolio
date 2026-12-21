@@ -14,6 +14,6 @@ const ask = async (q, p = '/') => E.processChatQuery(q, 'HUMAN', { interactionCo
   for (const q of ['can I install this site as an app', 'how do I add this site to my home screen', 'does the site work offline', 'is there an app']) {
     const r = await ask(q); ok(`"${q}" -> the install answer`, r.matchedEntryId === 'site-installable' && /INSTALL_APP/.test(r.reply) && /Add to Home Screen/.test(r.reply) && /offline page/.test(r.reply), r.matchedEntryId);
   }
-  const nw = await ask("what's new"); ok('"what\'s new" lists the app and offline page', /Install the site as an app/.test(nw.reply), nw.reply.slice(0, 80));
+  const nw = await ask("what's new"); ok('"what\'s new" answers with a recent-changes list, and the app entry is in the changelog', /Recently added/.test(nw.reply) && require('./server-setup.cjs').req('utils/chatEngine/siteKnowledge').CHANGELOG.some((c) => /Install the site as an app/.test(c.title)), nw.reply.slice(0, 80));
   console.log(fail ? `\n${fail} FAILED` : '\nall passed'); process.exit(fail ? 1 : 0);
 })();

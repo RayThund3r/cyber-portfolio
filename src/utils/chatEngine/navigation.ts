@@ -43,6 +43,8 @@ const ROUTES: Route[] = [
   { path: '/files', label: 'My files', phrases: ['my files', 'file manager', 'my saved designs', 'saved designs', 'saved work', 'old designs', 'delete my designs', 'delete old work', 'my saved websites'] },
   { path: '/software', label: 'Software', phrases: ['software', 'my software', 'software page', 'software store', 'software marketplace', 'download software', 'programs you made'] },
   { path: '/privacy', label: 'Privacy notice', phrases: ['privacy', 'privacy policy', 'privacy notice', 'data protection'] },
+  { path: '/search', label: 'Search', phrases: ['search', 'search page', 'site search', 'search the site', 'search bar', 'find something on the site'] },
+  { path: '/terms', label: 'Terms and policies', phrases: ['terms', 'terms and conditions', 'terms of service', 'terms page', 'policies', 'refund policy', 'warranty policy', 'warranty page'] },
 ];
 
 // Single, very common words: only meaningful together with an explicit nav verb.

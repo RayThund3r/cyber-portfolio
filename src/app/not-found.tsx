@@ -18,6 +18,11 @@ export default function NotFound() {
       <p className="rise mt-4 text-sm text-zinc-400" style={{ '--d': '160ms' } as React.CSSProperties}>
         The link may be old or mistyped. Pick a destination, or ask the assistant to take you there.
       </p>
+      <form action="/search" method="get" role="search" className="rise mt-6 flex w-full max-w-sm gap-2" style={{ '--d': '200ms' } as React.CSSProperties}>
+        <label htmlFor="nf-q" className="sr-only">Search the site</label>
+        <input id="nf-q" name="q" type="search" maxLength={80} autoComplete="off" enterKeyHint="search" placeholder="Search the site" className="min-h-11 min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-accent" />
+        <button type="submit" className="touch-target inline-flex items-center rounded border border-accent/40 bg-accent/10 px-4 text-xs font-semibold text-accent">SEARCH</button>
+      </form>
       <div className="rise mt-8 flex flex-wrap justify-center gap-3 text-xs" style={{ '--d': '240ms' } as React.CSSProperties}>
         {ROUTES.map((r) => (
           <Link

@@ -44,5 +44,9 @@ const set = (loc) => SC.applySiteOverrides({ location: loc });
   const ALLOWED = ['siteKnowledge.ts', 'world/local.ts', 'TrainPanel.tsx', 'ContentPanel.tsx', 'SettingsPanel.tsx', 'siteSettings.ts', 'siteConfig.ts', 'spamFilter.ts', 'builtinGuides.ts', 'designStudio/model.ts', 'knowledgeBase.ts', 'safety.ts', 'chatIntelligenceEngine.ts', 'repairShowcaseData.ts'];
   const hits = walk(path.join(__dirname, '..', 'src')).filter((f) => /\.(ts|tsx)$/.test(f) && !ALLOWED.some((a) => f.endsWith(a))).filter((f) => /ndejje/i.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(path.join(__dirname, '..'), f));
   ok('no other file hard-codes the owner\'s town', hits.length === 0, hits.join(', '));
+  // public pages that used to say "in Kampala" in their own text must follow the Admin place too
+  const said = ['src/app/software/page.tsx', 'src/components/track/ReviewForm.tsx'].filter((f) => /(?:here|shop|made|built) in Kampala/i.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
+  ok('software page and review share text do not say "in Kampala" themselves', said.length === 0, said.join(', '));
+  ok('a pin-only location publishes no town in the structured data', /delete ld\.address/.test(fs.readFileSync(path.join(__dirname, '..', 'src/app/layout.tsx'), 'utf8')));
   console.log(fail ? 'place FAILED' : 'place ok'); process.exit(fail ? 1 : 0);
 })();

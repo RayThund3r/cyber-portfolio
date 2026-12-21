@@ -7,7 +7,7 @@ import { allGuides } from '@/lib/builtinGuides';
 export const metadata: Metadata = {
   title: 'Guides',
   description: 'Simple, practical guides on phone and computer repair, websites, design and staying safe online, written for people in Uganda.',
-  alternates: { canonical: '/guides' },
+  alternates: { canonical: '/guides', types: { 'application/rss+xml': '/guides/feed.xml' } },
 };
 export const dynamic = 'force-dynamic';
 

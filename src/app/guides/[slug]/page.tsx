@@ -23,7 +23,7 @@ export default async function GuidePage({ params }: Props) {
   if (!g) notFound();
   const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.summary || undefined, datePublished: g.date || undefined, author: { '@type': 'Organization', name: 'System Portfolio' }, mainEntityOfPage: `${SITE.url}/guides/${g.id}` };
   return (
-    <article className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
+    <article data-print="doc" className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <Link href="/guides" className="text-sm text-zinc-500 hover:text-accent">All guides</Link>
       <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-zinc-100 sm:text-4xl">{g.title}</h1>

@@ -9,7 +9,7 @@ import { AButton, Badge, Chips, Empty, Field, Notice } from './ui';
 import { DEFAULT_CONTENT, LIMITS, slugify, type FaqItem, type Guide, type Package, type PriceItem, type Review, type SiteContent } from '@/lib/siteContent';
 
 import { ask } from '@/lib/dialog';
-type Sec = 'reviews' | 'prices' | 'packages' | 'faqs' | 'guides' | 'promise' | 'local';
+type Sec = 'reviews' | 'prices' | 'packages' | 'faqs' | 'guides' | 'promise' | 'local' | 'policies';
 const uid = () => Math.random().toString(36).slice(2, 8);
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 const ta = `${box} min-h-[5.5rem] resize-y py-2 leading-relaxed`;
@@ -269,15 +269,27 @@ export default function ContentPanel() {
     </section>
   );
 
+  /* ───── Policies ───── */
+  const setPol = (k: 'warranty' | 'refunds' | 'other', v: string) => set('policies', { ...c.policies, [k]: v, updated: new Date().toISOString().slice(0, 10) });
+  const policies = (
+    <section className="adm-rise space-y-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-4 sm:p-5">
+      <div><h3 className="text-sm font-semibold text-zinc-100">Warranty &amp; refunds</h3><p className="text-xs leading-relaxed text-zinc-500">Shown on the public <Link className="text-accent hover:underline" href="/terms">Terms</Link> page. Leave a box empty and the page says the terms are stated in each quote. Write what you actually do: customers can hold you to it. Press Enter for a new paragraph.</p></div>
+      <Field label="Repair warranty" hint="For example: how many days a repair is covered and what is not covered."><textarea className={ta} value={c.policies.warranty} maxLength={1200} onChange={(e) => setPol('warranty', e.target.value)} /></Field>
+      <Field label="Refunds and cancellations" hint="When money is returned, when it is not, and how to ask."><textarea className={ta} value={c.policies.refunds} maxLength={1200} onChange={(e) => setPol('refunds', e.target.value)} /></Field>
+      <Field label="Anything else" hint="Optional: collection times, unclaimed devices, rush jobs."><textarea className={ta} value={c.policies.other} maxLength={2000} onChange={(e) => setPol('other', e.target.value)} /></Field>
+      <p className="text-[11px] text-zinc-500">{c.policies.updated ? `The Terms page will show the date ${c.policies.updated} once you save.` : 'The Terms page shows its built-in date until you write your own words.'} Have your final wording read by a qualified local professional.</p>
+    </section>
+  );
+
   return (
     <div className="space-y-5">
       <div className="sb-slim -mx-1 overflow-x-auto px-1">
         <Chips<Sec> value={sec} onChange={setSec} items={[
           { id: 'reviews', label: 'Reviews', count: live.reviews }, { id: 'prices', label: 'Prices', count: live.prices }, { id: 'packages', label: 'Packages', count: c.packages.filter((k) => k.shown).length }, { id: 'faqs', label: 'FAQ', count: live.faqs },
-          { id: 'guides', label: 'Guides', count: live.guides }, { id: 'promise', label: 'Promise & numbers' }, { id: 'local', label: 'Local & map' },
+          { id: 'guides', label: 'Guides', count: live.guides }, { id: 'promise', label: 'Promise & numbers' }, { id: 'local', label: 'Local & map' }, { id: 'policies', label: 'Policies' },
         ]} />
       </div>
-      <div key={sec}>{sec === 'reviews' ? reviews : sec === 'prices' ? prices : sec === 'packages' ? packages : sec === 'faqs' ? faqs : sec === 'guides' ? guides : sec === 'promise' ? promise : local}</div>
+      <div key={sec}>{sec === 'reviews' ? reviews : sec === 'prices' ? prices : sec === 'packages' ? packages : sec === 'faqs' ? faqs : sec === 'guides' ? guides : sec === 'promise' ? promise : sec === 'policies' ? policies : local}</div>
 
       <div className="sticky bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-700/80 bg-zinc-950/90 p-3 shadow-xl shadow-black/40 backdrop-blur">
         <button className={`${primary} !min-h-10 !px-5`} onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save changes'}</button>

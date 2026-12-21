@@ -23,6 +23,8 @@ export const SITE_PAGES: SitePage[] = [
   { path: '/files', label: 'My files', what: 'everything the visitor made, saved on their own device: designs and websites, with rename, copy and delete' },
   { path: '/guides', label: 'Guides', what: 'how-to articles and tips' },
   { path: '/privacy', label: 'Privacy', what: 'what data is kept and why' },
+  { path: '/search', label: 'Search', what: 'search pages, guides, prices and questions in one box' },
+  { path: '/terms', label: 'Terms', what: 'how quotes, payment, repairs, warranty, refunds, websites and software work' },
 ];
 
 /** Pages that exist in the code but are not public pages of their own (private, or a template for many pages). */

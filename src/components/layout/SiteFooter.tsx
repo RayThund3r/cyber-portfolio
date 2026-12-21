@@ -19,6 +19,7 @@ const EXTRA_LINKS = [
   { path: '/files', label: 'MY_FILES' },
   { path: '/track', label: 'TRACK_REQUEST' },
   { path: '/privacy', label: 'PRIVACY' },
+  { path: '/terms', label: 'TERMS' },
 ];
 
 const SOCIAL_BASE: Record<string, string> = { instagram: 'https://instagram.com/', facebook: 'https://facebook.com/', tiktok: 'https://tiktok.com/@', youtube: 'https://youtube.com/@', x: 'https://x.com/' };

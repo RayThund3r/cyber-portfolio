@@ -419,6 +419,15 @@ html {
     opacity: 1 !important;
     translate: none !important;
   }
+  /* Paper gets the content only: no menus, floating buttons, chat, effects or banners. */
+  .fixed, header, footer, canvas, nav[aria-label="Mobile"], [data-noprint] { display: none !important; }
+  /* Pages marked data-print="doc" (Privacy, Terms, guides) print as plain black on white, with link addresses spelled out. */
+  html:has([data-print="doc"]), html:has([data-print="doc"]) body { background: #fff !important; color: #000 !important; }
+  [data-print="doc"], [data-print="doc"] * { color: #111 !important; background: transparent !important; border-color: #bbb !important; box-shadow: none !important; text-shadow: none !important; }
+  [data-print="doc"] a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
+  [data-print="doc"] a[href^="#"]::after { content: ""; }
+  [data-print="doc"] h1, [data-print="doc"] h2, [data-print="doc"] h3 { break-after: avoid; }
+  [data-print="doc"] section, [data-print="doc"] li, [data-print="doc"] p { break-inside: avoid; }
 }
 [data-magnetic] {
   will-change: transform;

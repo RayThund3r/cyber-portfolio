@@ -52,6 +52,22 @@ Admin -> System -> **Premium** manages optional paid passes for the website buil
 ## Celebrations lead with the effect (Round 97)
 Admin, Site, Events now has two switches under "Master switches": **Allow effects** and **Keep celebrating through the day**. On a celebration day the screen effect opens the day for each visitor (9 seconds, once per visitor per event per day, even if they dismissed the strip). With "Keep celebrating" on, it returns now and then while they browse (about every 100 seconds, at most 5 times a session). The strip under the top bar only says what is being celebrated: it folds itself into a small replay pill at the bottom left after 10 seconds, and the pill can be hidden for the day. Solemn days keep the quiet strip and never get effects. Visitors who prefer reduced motion, or who have "save data" on, get only the strip. Preview any day with `?event=<id>`.
 
+## Privacy, Terms, security.txt and the guides feed (Round 98)
+
+- **Privacy notice (`/privacy`)** is now a finished, dated page. It lists what the site really stores (contact requests, orders, reviews, the cloud AI option and its `sd_ai` device cookie, saved designs and chat history on the visitor's own device, anonymous stats that respect Do Not Track) and how to ask for removal. It shows your business name, public email and public place from Settings, never the street.
+- **Terms (`/terms`)** covers quotes and payment, repairs and backups, warranty, refunds, the builder and Premium, the software shop (only when it is switched on) and acceptable use. Write your own warranty and refund words in **Content, Policies**; each line is a paragraph. Until you do, the page says the terms are stated in each quote, and it never invents a number of days. Saving stamps the date shown at the top.
+- **`/.well-known/security.txt`** tells security researchers where to report a problem (your email, or the contact page). It renews its own expiry date.
+- **`/guides/feed.xml`** is an RSS feed of the guides (newest first, up to 40).
+- **Sharing and printing:** a guide link pasted into WhatsApp or X now shows that guide's own title and summary (with your business name), not the generic site card. Privacy, Terms and guides print as plain black text on white paper without the menu, chat button or footer, and with web addresses written out after links.
+- These pages describe what the site does in plain words. They are not legal advice: have your final wording read by a qualified local professional, and check whether the Personal Data Protection Office registration applies to you.
+
+## Site search (Round 98)
+
+- **`/search`** searches the pages, guides, your shown prices, packages and common questions, and software (only while the shop is on). Hidden items and reviews are never searchable. Visitors reach it from the page-not-found screen, and the assistant can take them there.
+- Every word must match; small spelling mistakes in titles are forgiven; if nothing matches every word, the page shows entries that match some words and says so. Result pages are marked noindex so they never compete with your real pages in Google.
+- Nothing to set up: it reads the same content you already edit in Admin.
+- **Town names:** the software page, the review share message and the structured data for Google no longer carry a typed-in town. They follow Admin, Settings (a map pin alone publishes no town name).
+
 ## One location, everywhere
 What you type under Admin, Settings, Address / location (or the pin you publish under Workshop location) is what the chat assistant, the terminal, the Services and Remote search text and the repair page say. Only the area is shown unless you publish the exact address. If you publish only a map pin, the assistant says "the location pinned on the map" and states no town. The built-in town is used only while you have set nothing.
 

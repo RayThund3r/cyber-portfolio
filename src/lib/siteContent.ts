@@ -23,6 +23,8 @@ export interface SiteContent {
   promise: { enabled: boolean; title: string; intro: string; points: string[] };
   stats: StatItem[];
   local: { mapsUrl: string; reviewUrl: string; areas: string; directions: string; showMap: boolean };
+  /** The owner's own words for the Terms page (/terms): paragraphs separated by a new line. Empty = the page says it is confirmed in the quote. */
+  policies: { warranty: string; refunds: string; other: string; updated: string };
 }
 
 export const DEFAULT_CONTENT: SiteContent = {
@@ -30,11 +32,16 @@ export const DEFAULT_CONTENT: SiteContent = {
   remote: { enabled: true, intro: '' },
   promise: { enabled: false, title: 'Our repair promise', intro: '', points: [] },
   stats: [],
+  policies: { warranty: '', refunds: '', other: '', updated: '' },
   local: { mapsUrl: '', reviewUrl: '', areas: '', directions: '', showMap: true },
 };
 
 export const LIMITS = { reviews: 30, prices: 40, faqs: 30, guides: 40, packages: 12, includes: 8, points: 6, stats: 4 } as const;
 
+/** Multi-line text (policies): keeps paragraph breaks, strips control characters and angle brackets, collapses runs of spaces, caps total length. */
+export function paragraphs(v: unknown, max: number): string {
+  return String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f<>]/g, '').split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n').slice(0, max);
+}
 const t = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 /** Multi-line text: keeps line breaks, drops control characters. */
 const long = (v: unknown, max: number) => String(v ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -78,6 +85,7 @@ export function normalizeContent(input: unknown): SiteContent {
     remote: { enabled: s.remote?.enabled !== false, intro: t(s.remote?.intro, 300) },
     promise: { enabled: s.promise?.enabled === true, title: t(s.promise?.title, 60) || 'Our repair promise', intro: t(s.promise?.intro, 300), points: arr(s.promise?.points, 30).map((x) => t(x, 140)).filter(Boolean).slice(0, LIMITS.points) },
     stats: arr(s.stats, 20).map((x) => ({ label: t(x?.label, 40), value: t(x?.value, 20) })).filter((x) => x.label && x.value).slice(0, LIMITS.stats),
+    policies: { warranty: paragraphs(s.policies?.warranty, 1200), refunds: paragraphs(s.policies?.refunds, 1200), other: paragraphs(s.policies?.other, 2000), updated: /^\d{4}-\d{2}-\d{2}$/.test(String(s.policies?.updated ?? '')) && !Number.isNaN(Date.parse(String(s.policies.updated))) ? String(s.policies.updated) : '' },
     local: { mapsUrl: /^https:\/\//.test(maps) ? maps : '', reviewUrl: /^https:\/\//.test(review) ? review : '', areas: t(s.local?.areas, 200), directions: t(s.local?.directions, 300), showMap: s.local?.showMap !== false },
   };
 }
@@ -97,5 +105,8 @@ export function contentFacts(c: SiteContent): string {
   if (c.promise.enabled && c.promise.points.length) out.push(`${c.promise.title}: ${c.promise.points.join('; ')}`);
   out.push(`REMOTE SUPPORT PAGE: ${c.remote.enabled ? 'live at /remote' + (c.remote.intro ? ' - ' + c.remote.intro.replace(/\s+/g, ' ').slice(0, 200) : '') : 'currently switched off; offer a visit or a normal repair request instead'}`);
   if (c.local.areas) out.push(`Areas served: ${c.local.areas}`);
-  return out.join('\n').slice(0, 3500);
+  const pol = c.policies;
+  if (pol.warranty) out.push(`WARRANTY (owner's own words, also on /terms): ${pol.warranty.replace(/\s+/g, ' ').slice(0, 400)}`);
+  if (pol.refunds) out.push(`REFUNDS (owner's own words, also on /terms): ${pol.refunds.replace(/\s+/g, ' ').slice(0, 400)}`);
+  return out.join('\n').slice(0, 4300);
 }

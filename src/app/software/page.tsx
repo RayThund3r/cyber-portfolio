@@ -6,23 +6,27 @@ import { publicProducts } from '@/server/market';
 import { fmtUGX } from '@/lib/market';
 import Waitlist from '@/components/market/Waitlist';
 import Icon from '@/components/ui/Icon';
+import { inText, publicPlaceName } from '@/server/place';
 
-export const metadata: Metadata = {
-  title: 'Software',
-  description: 'Programs and tools built here in Kampala. Browse, join the waiting list for new releases, or download.',
-  alternates: { canonical: '/software' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const place = await publicPlaceName();
+  return {
+    title: 'Software',
+    description: `Programs and tools built here${inText(place)}. Browse, join the waiting list for new releases, or download.`,
+    alternates: { canonical: '/software' },
+  };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function SoftwarePage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
-  if (!(await getSiteSettings()).features.marketplace) return (
+  if (!(await getSiteSettings()).features.marketplace) { const place = await publicPlaceName(); return (
     <div className="mx-auto w-full max-w-2xl px-4 py-20 text-center sm:py-28">
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/12 text-accent"><Icon name="cube" size={26} /></span>
       <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Software is on the way</h1>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400">Programs and tools made here in Kampala will be available to download soon. In the meantime, you can see what else we do.</p>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-400">Programs and tools made here{inText(place)} will be available to download soon. In the meantime, you can see what else we do.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/portfolio" className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-5 text-sm text-zinc-200 hover:border-accent/50">See our work</Link><Link href="/contact" className="inline-flex min-h-11 items-center rounded-xl bg-accent-strong px-5 text-sm font-semibold text-black hover:brightness-110">Ask about custom software</Link></div>
     </div>
-  );
+  ); }
   const all = await publicProducts(); const sp = await searchParams;
   const cats = [...new Set(all.map((p) => p.category))]; const cat = cats.includes(String(sp.c)) ? String(sp.c) : '';
   const list = cat ? all.filter((p) => p.category === cat) : all;

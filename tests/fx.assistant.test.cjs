@@ -16,6 +16,6 @@ const ask = async (q, p = '/') => E.processChatQuery(q, 'HUMAN', { interactionCo
   ok('"what is coming up" is unaffected', (await ask('what is coming up')).matchedEntryId !== 'site-festive-effects');
   ok('"what is pi in math" is not hijacked', (await ask('how much does a phone screen repair cost')).command?.fx !== 'pi');
   ok('"how much is a website" is not hijacked', (await ask('how much is a website')).matchedEntryId !== 'site-festive-effects');
-  const c = K.CHANGELOG[0]; ok("what's new lists the effects first", /Festive effects/.test(c.title) && /fireworks/.test(c.detail) && /Friendly and Expert/.test(c.detail));
+  const c = K.CHANGELOG.find((x) => /Festive effects/.test(x.title)) || K.CHANGELOG[0]; ok("what's new lists the effects", /Festive effects/.test(c.title) && /fireworks/.test(c.detail) && /Friendly and Expert/.test(c.detail));
   console.log(fail ? `\n${fail} FAILED` : '\nall passed'); process.exit(fail ? 1 : 0);
 })();

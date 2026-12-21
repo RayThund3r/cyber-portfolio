@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import Icon from '@/components/ui/Icon';
+import { inPlace } from '@/utils/chatEngine/siteConfig';
 
 export default function ReviewForm({ id, contact }: { id: string; contact: string }) {
   const [rating, setRating] = useState(5);
@@ -45,7 +46,7 @@ export default function ReviewForm({ id, contact }: { id: string; contact: strin
 
 /** Word of mouth is the cheapest way to get new customers: one tap opens WhatsApp with a ready message. */
 export function ShareUs() {
-  const send = () => { const url = typeof window !== 'undefined' ? window.location.origin : ''; const text = `I used this shop in Kampala for a repair and was happy with it. Have a look: ${url}`; window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); };
+  const send = () => { const url = typeof window !== 'undefined' ? window.location.origin : ''; const text = `I used this shop${inPlace()} for a repair and was happy with it. Have a look: ${url}`; window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); };
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
       <p className="min-w-0 flex-1 text-sm text-zinc-300">Know someone with a broken phone or laptop? Pass us on.</p>

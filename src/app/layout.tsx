@@ -120,6 +120,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (settings) {
     const b = settings.business;
     if (b.name) ld.name = b.name;
+    if (b.address && /pinned on the map/i.test(publicSettings(settings).business.address)) delete ld.address; // pin only: publish no town name, not the built-in one
     if (b.address && !/pinned on the map/i.test(publicSettings(settings).business.address)) ld.address = { '@type': 'PostalAddress', streetAddress: publicSettings(settings).business.address, addressCountry: 'UG' };
     const tel = b.phone || (b.whatsapp ? `+${b.whatsapp}` : '');
     if (tel) ld.telephone = tel;
