@@ -73,3 +73,6 @@ What you type under Admin, Settings, Address / location (or the pin you publish 
 
 ## Launch Pad additions
 Two optional items: **Auto-pay dial codes tested** (done when every dial code in use is ticked "Tested OK", or the shortcut is switched off) and **Lock the daily check** (done when `CRON_SECRET` is set in Vercel). `node scripts/cleanup-legacy.mjs` removes the three stale test files an old zip merge left in `tests/legacy` (`--dry` to preview).
+
+## Sample artwork (Round 99)
+The sample pictures on `/art` and in the repair gallery are drawn in code (`src/lib/art/*`) and vanish as soon as you add your first real piece. They are deterministic, so a picture is identical on every load. To change one, edit its function in the matching file and run `node tests/art.vector.test.cjs` after `node tests/build-server.mjs`; the test checks the picture is valid, the right size and safe to serve.

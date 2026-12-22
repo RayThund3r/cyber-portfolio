@@ -82,8 +82,10 @@ export default function CheckersGame() {
                 className={`relative flex items-center justify-center ${dark ? 'bg-zinc-800' : 'bg-zinc-900/60'} ${isLast ? 'ring-1 ring-inset ring-accent/50' : ''} ${isHint ? 'ring-2 ring-inset ring-amber-400' : ''} ${dark && myTurn ? 'cursor-pointer' : 'cursor-default'}`}>
                 {isTarget && <span className="absolute h-1/4 w-1/4 rounded-full bg-accent/70" />}
                 {p !== 0 && (
-                  <span className={`g-pop flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 text-[clamp(0.6rem,3vw,1.1rem)] font-bold shadow-lg transition ${p > 0 ? 'border-red-300 bg-red-600 text-red-100' : 'border-zinc-400 bg-zinc-950 text-zinc-300'} ${sel === i ? 'scale-110 ring-2 ring-accent' : movable.has(i) && myTurn && state.turn === Math.sign(p) ? 'ring-1 ring-accent/40' : ''}`}>
-                    {Math.abs(p) === 2 ? <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M4 8l3.500 5L9 6l3 6 3-6 1.500 7L20 8l-1.500 11h-13z" /></svg> : null}
+                  <span className={`g-pop relative flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 text-[clamp(0.6rem,3vw,1.1rem)] font-bold shadow-lg transition ${p > 0 ? 'border-red-300 bg-red-600 text-red-100' : 'border-zinc-400 bg-zinc-950 text-zinc-300'} ${sel === i ? 'scale-110 ring-2 ring-accent' : movable.has(i) && myTurn && state.turn === Math.sign(p) ? 'ring-1 ring-accent/40' : ''}`}>
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-[14%] rounded-full border border-current opacity-30" />
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full" style={{ backgroundImage: 'radial-gradient(circle at 34% 28%, rgba(255,255,255,0.3), rgba(255,255,255,0) 50%), radial-gradient(circle at 70% 82%, rgba(0,0,0,0.3), rgba(0,0,0,0) 55%)' }} />
+                    {Math.abs(p) === 2 ? <svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="currentColor" aria-hidden="true" className="relative"><path d="M4.8 17.4L3.8 8.6L8.6 12.4L12 5.6L15.4 12.4L20.2 8.6L19.2 17.4ZM5.4 18.8H18.6Q19.2 18.8 19.2 19.4V20.2Q19.2 20.8 18.6 20.8H5.4Q4.8 20.8 4.8 20.2V19.4Q4.8 18.8 5.4 18.8ZM3.8 6.6a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6ZM12 3.4a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8ZM20.2 6.6a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6Z" /></svg> : null}
                   </span>
                 )}
               </button>

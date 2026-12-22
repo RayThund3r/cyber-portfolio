@@ -63,6 +63,7 @@ const results = [
   run('server: live version stamp', ['tests/server.live.test.cjs']),
   run('spam filter', ['tests/spam.test.cjs']),
   run('art gallery', ['tests/art.test.cjs']),
+  run('vector art', ['tests/art.vector.test.cjs']),
   run('shop features', ['tests/shop.test.cjs']),
   run('premium: libraries', ['tests/premium.lib.test.cjs']),
   run('premium: passes, history and exports', ['tests/premium.server.test.cjs']),

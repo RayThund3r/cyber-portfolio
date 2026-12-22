@@ -16,7 +16,8 @@ export async function GET(req: Request) {
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#09090b' }}>
         <svg width={bolt} height={bolt} viewBox="0 0 32 32">
-          <path d="M18.5 4 8 18h7l-1.5 10L24 14h-7l1.5-10Z" fill="#22d3ee" stroke="#22d3ee" strokeWidth="1" strokeLinejoin="round" />
+          <path d="M19.6 3 8.6 17.4h5.8L12.4 29l11.2-15.4h-6Z" fill="#22d3ee" stroke="#22d3ee" strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M19.6 3 8.6 17.4h5.8l3.2-3.8Z" fill="#ffffff" fillOpacity="0.3" />
         </svg>
       </div>
     ),

@@ -648,69 +648,6 @@ html {
   animation: ringPulse 1.8s ease-out infinite;
 }
 
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-marquee {
-  animation: marquee 32s linear infinite;
-}
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-@keyframes caretBlink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
-.caret::after {
-  content: '▍';
-  margin-left: 2px;
-  animation: caretBlink 1s steps(1) infinite;
-}
-
-/* Soft scanline sweep used on hero panels / chat header */
-@keyframes scanSweep {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(100%);
-  }
-}
-.scanline::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  height: 40%;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, rgb(var(--accent-rgb) / 0.06), transparent);
-  animation: scanSweep 6s linear infinite;
-}
-
-/* iOS Safari zooms the page when an input is < 16px. */
-@supports (-webkit-touch-callout: none) {
-  input[type='text'],
-  input[type='email'],
-  input[type='search'],
-  input[type='tel'],
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* Reduced motion: respect the visitor's OS setting                    */
@@ -893,36 +830,50 @@ html {
 /* scroll-driven background (components/fx/ScrollScene.tsx): calmer on light backgrounds */
 :root[data-mode='light'] .scroll-scene { opacity: 0.55; }
 
-/* Art viewer: pieces slide in and out in the direction you are travelling */
-@keyframes art-in-next { from { opacity: 0; transform: translateX(16%) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes art-in-prev { from { opacity: 0; transform: translateX(-16%) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes art-out-next { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-18%) scale(.92); filter: blur(6px); } }
-@keyframes art-out-prev { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(18%) scale(.92); filter: blur(6px); } }
+/* Motion tokens: one set of timings and curves, shared by the art viewer, dialogs and any new animation.
+   out = things arriving (fast start, soft landing); inout = things leaving or moving between states. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-quick: 0.15s;
+  --dur-base: 0.26s;
+  --dur-slow: 0.5s;
+  --dur-scene: 0.8s;
+}
+
+/* Art viewer: pieces slide in and out in the direction you are travelling. Only transform and opacity animate (no blur filter,
+   which repaints a whole picture every frame and stutters on phones), and the browser is told what will change. */
+@keyframes art-in-next { from { opacity: 0; transform: translate3d(14%, 0, 0) scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes art-in-prev { from { opacity: 0; transform: translate3d(-14%, 0, 0) scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes art-out-next { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(-16%, 0, 0) scale(.94); } }
+@keyframes art-out-prev { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(16%, 0, 0) scale(.94); } }
 @keyframes art-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes art-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes art-rise { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
 @keyframes art-open { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
-@keyframes art-drift { from { transform: scale(.955); } to { transform: scale(1); } }
+@keyframes art-drift { from { transform: scale(.96); } to { transform: scale(1); } }
 @keyframes art-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.art-in-next { animation: art-in-next .55s cubic-bezier(.22, 1, .36, 1) both; }
-.art-in-prev { animation: art-in-prev .55s cubic-bezier(.22, 1, .36, 1) both; }
-.art-out-next { animation: art-out-next .45s cubic-bezier(.4, 0, .2, 1) both; }
-.art-out-prev { animation: art-out-prev .45s cubic-bezier(.4, 0, .2, 1) both; }
-.art-fade { animation: art-fade .8s ease both; }
-.art-rise { animation: art-rise .5s cubic-bezier(.22, 1, .36, 1) both; }
-.art-open { animation: art-open .3s ease-out both; }
-.art-drift { animation: art-drift 5s ease-out both; }
+.art-in-next, .art-in-prev, .art-out-next, .art-out-prev, .art-drift { will-change: transform, opacity; backface-visibility: hidden; }
+.art-in-next { animation: art-in-next var(--dur-slow) var(--ease-out) both; }
+.art-in-prev { animation: art-in-prev var(--dur-slow) var(--ease-out) both; }
+.art-out-next { animation: art-out-next var(--dur-slow) var(--ease-inout) both; }
+.art-out-prev { animation: art-out-prev var(--dur-slow) var(--ease-inout) both; }
+.art-fade { animation: art-fade var(--dur-scene) ease both; }
+.art-rise { animation: art-rise var(--dur-slow) var(--ease-out) both; }
+.art-open { animation: art-open var(--dur-base) ease-out both; }
+.art-drift { animation: art-drift 6s var(--ease-out) both; }
 .art-progress { transform-origin: left; animation: art-progress 5s linear both; }
 @media (prefers-reduced-motion: reduce) {
   .art-in-next, .art-in-prev, .art-fade, .art-rise, .art-open { animation: art-fade .2s ease both; }
   .art-out-next, .art-out-prev { animation: none; opacity: 0; }
   .art-drift, .art-progress { animation: none; }
+  .art-in-next, .art-in-prev, .art-out-next, .art-out-prev, .art-drift { will-change: auto; }
 }
 
 /* In-site dialogs (components/ui/DialogHost.tsx): the panel eases up, the backdrop fades. */
 @keyframes dlg-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes dlg-fade { from { opacity: 0; } to { opacity: 1; } }
-.dlg-panel { animation: dlg-in .26s cubic-bezier(.22, 1, .36, 1) both; }
-.dlg-backdrop { animation: dlg-fade .2s ease both; }
+.dlg-panel { animation: dlg-in var(--dur-base) var(--ease-out) both; }
+.dlg-backdrop { animation: dlg-fade var(--dur-base) ease both; }
 @media (prefers-reduced-motion: reduce) { .dlg-panel, .dlg-backdrop { animation: dlg-fade .15s ease both; } }
 
 /* Admin panel: page is exactly the screen width (no sideways wobble, no rubber-band bounce) and phones do not zoom into fields. */

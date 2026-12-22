@@ -1,22 +1,55 @@
 // src/components/games/ChessGame.tsx — play chess against the engine in lib/games/chess.ts.
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/games/chess';
 import { Banner, Btn, Panel, Pill, Record, Segmented, useDefer, useRecord } from './ui';
 import { copyText } from '@/components/chat/chatUtils';
 
-/** Chess pieces drawn as small filled SVG silhouettes (1 pawn … 6 king), coloured by the surrounding text colour. */
-const SHAPES: Record<number, string> = {
-  1: 'M12 4a3 3 0 0 1 1.6 5.5c1.6.9 2.4 2.6 2.4 4.5h1.5v2.5h-11V14H7c0-1.9.8-3.6 2.4-4.5A3 3 0 0 1 12 4zM6 18.5h12V21H6z',
-  2: 'M7 21v-2.5c0-3 1.5-4.7 3.4-6.5L9 10.5 11 4l2 1.5 3.5 4.2c1.5 2 2 4.600 1.500 8.800V21zM10 8.500h.01',
-  3: 'M12 3c2.600 2.500 4.500 5 4.500 8 0 1.800-.8 3-2 3.800l1 .2v2.500H8.500V15l1-.2c-1.200-.8-2-2-2-3.800 0-3 1.900-5.500 4.500-8zM6 18.500h12V21H6z',
-  4: 'M6 4h2.500v2h2V4h3v2h2V4H18v5l-1.500 2v5.500L18 18v3H6v-3l1.500-1.500V11L6 9zM6 18.500h12',
-  5: 'M4 8l3.500 5L9 6l3 6 3-6 1.500 7L20 8l-1.500 11h-13zM6 19.500h12V22H6z',
-  6: 'M11 2h2v2.500h2.500v2H13V9c3.500.8 6 3.500 6 7v3H5v-3c0-3.500 2.500-6.200 6-7V6.500H8.500v-2H11zM5 19.500h14V22H5z',
+/** Chess pieces as Staunton silhouettes on a 24 x 24 grid. `b` is the filled outline (parts may overlap), `l` the fine inner lines.
+ *  The outline and line colours come from CSS variables so a light piece and a dark piece each read on both square colours. */
+const BASE = 'M5.4 18.2H18.6Q19.4 18.2 19.4 19V19.6H4.6V19Q4.6 18.2 5.4 18.2ZM4.4 19.4H19.6Q20.4 19.4 20.4 20.2V21Q20.4 21.8 19.6 21.8H4.4Q3.6 21.8 3.6 21V20.2Q3.6 19.4 4.4 19.4Z';
+const SHAPES: Record<number, { b: string; l: string }> = {
+  // pawn: ball head, collar, bell body
+  1: {
+    b: 'M8.8 6.9a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM9.2 10.1H14.8Q15.6 10.1 15.6 10.9Q15.6 11.7 14.8 11.7H9.2Q8.4 11.7 8.4 10.9Q8.4 10.1 9.2 10.1ZM10.3 11.5C10.3 13.5 9.4 15.4 7.6 17.2L6.8 18.4H17.2L16.4 17.2C14.6 15.4 13.7 13.5 13.7 11.5Z' + BASE,
+    l: 'M10.1 5.8Q10.7 5 11.7 4.9M9.7 16.9Q12 17.7 14.3 16.9',
+  },
+  // knight: horse head facing left, ear, flowing mane
+  2: {
+    b: 'M7 18.6C7.2 16.8 9.4 15.4 10.3 13.4C9.4 13.5 8.7 13.1 8.3 12.5C7.2 13.4 5.8 14.1 4.7 13.7C4.3 13.4 4.2 12.6 4.6 12C5.6 10.6 6.6 9.6 7.6 8C8.1 7 8.3 6.1 8.4 5.2L9.2 2.8L11 4.6C14.2 5 17.6 8.4 18.6 13.6C19 15.6 19.1 17.2 19 18.6Z' + BASE,
+    l: 'M7.9 8.6a.55.55 0 1 0 1.1 0a.55.55 0 1 0-1.1 0M5.3 12.6l.6.3M12.4 6.2C14.8 7 16.8 9.6 17.4 13M11.6 8.6C13 9.6 14.4 11.4 14.8 14.2',
+  },
+  // bishop: mitre with a slit, collar, tapered stem
+  3: {
+    b: 'M12 2.4a1.15 1.15 0 1 0 0 2.3a1.15 1.15 0 1 0 0-2.3ZM12 4.5C15.3 6.9 16.5 9.6 15.7 12C15.3 13.2 14.1 13.8 13.3 14H10.7C9.9 13.8 8.7 13.2 8.3 12C7.5 9.6 8.7 6.9 12 4.5ZM8 14H16Q16.8 14 16.8 14.8Q16.8 15.6 16 15.6H8Q7.2 15.6 7.2 14.8Q7.2 14 8 14ZM10.4 15.4H13.6C13.6 16.6 14.4 17.6 16.2 18.4H7.8C9.6 17.6 10.4 16.6 10.4 15.4Z' + BASE,
+    l: 'M13 6.9L10.9 9.9M10.2 8.4L11.9 9.2',
+  },
+  // rook: battlements, tower, flared foot
+  4: {
+    b: 'M6.6 3.4H8.8V5.4H10.9V3.4H13.1V5.4H15.2V3.4H17.4V8.2L16 9.6H8L6.6 8.2ZM8.2 9.4H15.8L16.4 16.8H7.6ZM6.8 16.6H17.2Q17.8 16.6 17.8 17.2V18.4H6.2V17.2Q6.2 16.6 6.8 16.6Z' + BASE,
+    l: 'M6.9 8.2H17.1M8 9.8H16M10.1 11.2V15.6',
+  },
+  // queen: five-point crown with pearls, flared gown
+  5: {
+    b: 'M6.2 4.7a1 1 0 1 0 2 0a1 1 0 1 0-2 0ZM8.1 3.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0ZM11 2.9a1 1 0 1 0 2 0a1 1 0 1 0-2 0ZM13.9 3.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0ZM15.8 4.7a1 1 0 1 0 2 0a1 1 0 1 0-2 0ZM7.2 5.6L7.7 10.8L9.1 4.4L10.5 10.2L12 3.8L13.5 10.2L14.9 4.4L16.3 10.8L16.8 5.6L16.4 14.2H7.6ZM8 14C8.4 15.6 7.6 16.8 6.6 18.4H17.4C16.4 16.8 15.6 15.6 16 14Z' + BASE,
+    l: 'M7.9 14.6Q12 15.8 16.1 14.6M9 16.9Q12 17.7 15 16.9',
+  },
+  // king: cross over a domed crown
+  6: {
+    b: 'M11.2 1.8H12.8V3H14V4.6H12.8V6.2H11.2V4.6H10V3H11.2ZM12 6C16.4 6 18.9 8.7 18.5 12.1C18.3 13.4 17.5 14.5 16.5 14.9H7.5C6.5 14.5 5.7 13.4 5.5 12.1C5.1 8.7 7.6 6 12 6ZM8 14.7C8.4 16 7.6 17 6.6 18.4H17.4C16.4 17 15.6 16 16 14.7Z' + BASE,
+    l: 'M6.4 11.7Q12 13.6 17.6 11.7M12 6.6V10.4M7.6 15.6Q12 16.8 16.4 15.6',
+  },
 };
 function Piece({ t }: { t: number }) {
-  return <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" stroke="none" aria-hidden="true" className="inline-block"><path d={SHAPES[t] ?? SHAPES[1]} /></svg>;
+  const s = SHAPES[t] ?? SHAPES[1];
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" className="inline-block">
+      <path d={s.b} fill="var(--pc-o, none)" stroke="var(--pc-o, none)" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d={s.b} fill="currentColor" />
+      <path d={s.l} fill="none" stroke="var(--pc-l, rgba(0,0,0,0.42))" strokeWidth="0.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }
 const START_VAL: Record<number, number> = { 1: 1, 2: 3, 3: 3, 4: 5, 5: 9 };
 
@@ -223,10 +256,11 @@ export default function ChessGame() {
                         key={`${s}-${p}`}
                         className="g-pop z-10 text-[clamp(1.6rem,8vw,3rem)] leading-none"
                         style={{
-                          color: p > 0 ? '#fafafa' : '#18181b',
-                          WebkitTextStroke: p > 0 ? '1.2px #18181b' : '1px #e4e4e7',
-                          textShadow: '0 1px 2px rgba(0,0,0,0.35)',
-                        }}
+                          color: p > 0 ? '#fafafa' : '#1f1f26',
+                          filter: 'drop-shadow(0 1.5px 1.5px rgba(0,0,0,0.45))',
+                          ['--pc-o' as string]: p > 0 ? '#18181b' : '#e4e4e7',
+                          ['--pc-l' as string]: p > 0 ? 'rgba(24,24,27,0.7)' : 'rgba(228,228,231,0.65)',
+                        } as CSSProperties}
                       >
                         <Piece t={Math.abs(p)} />
                       </span>
