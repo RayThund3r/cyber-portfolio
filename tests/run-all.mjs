@@ -17,6 +17,7 @@ if (!ok) process.exit(1);
 console.log('\nTests:');
 const results = [
   run('engine core (property tests)', ['tests/engine.core.test.mjs']),
+  run('builder preview frames', ['tests/builder.frames.test.mjs']),
   run('engine end-to-end (DOM)', ['--max-old-space-size=900', 'tests/engine.app.test.mjs']),
   run('engine ⇄ cloud inbox (real server code)', ['--max-old-space-size=900', 'tests/engine.cloud.test.mjs']),
   run('builder / Pro pipeline', ['--max-old-space-size=900', 'tests/builder.pro.test.mjs']),

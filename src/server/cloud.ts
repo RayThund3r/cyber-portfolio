@@ -188,7 +188,7 @@ export async function prune(id: string, kind: Kind) {
   const recs = (await Promise.all(names.map(async (n) => ({ n, r: await readJson<any>(`${dataDir(id, kind)}/${n}`, null) })))).filter((x) => x.r);
   recs.sort((a, b) => (b.r.at || 0) - (a.r.at || 0));
   for (const x of recs.slice(MAX_PER_KIND)) {
-    if (kind === 'booking' && x.r.date && x.r.time) await removeJson(`${slotDir(id, x.r.date)}/${slotName(x.r.time)}`);
+    if (kind === 'booking' && x.r.date && x.r.time) { const sf = `${slotDir(id, x.r.date)}/${slotName(x.r.time)}`; const cur = await readJson<{ ref?: string } | null>(sf, null); if (cur?.ref === x.r.ref) await removeJson(sf); }   // only release a slot this booking really holds
     await removeJson(`${dataDir(id, kind)}/${x.n}`);
   }
   bust(id, kind);

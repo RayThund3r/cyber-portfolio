@@ -15,13 +15,13 @@ const DEMOS: Demo[] = [
     art: (w, h) => harborLogoSheet(w, h) },
   { id: 'demo-brand', title: 'Brand Identity Board', category: 'Branding', description: 'Colours, type and a mark shown together so a client sees the whole brand at once. Replace this with a brand you built.', tools: ['Illustrator', 'Figma'], year: '2024', w: 900, h: 900, color: '#a78bfa', tone: '#1e1b3a', featured: true,
     art: (w, h) => brandBoard(w, h) },
-  { id: 'demo-social', title: 'Launch Day Social Post', category: 'Social media', description: 'A square-friendly post with one message and a strong focal point. Replace this with your own post design.', tools: ['Photoshop'], year: '2025', w: 900, h: 1125, color: '#f472b6', tone: '#3b0a2a', featured: false,
+  { id: 'demo-social', title: 'Launch Day Social Post', category: 'Social media', description: 'A portrait post with one message and a strong focal point. Replace this with your own post design.', tools: ['Photoshop'], year: '2025', w: 900, h: 1125, color: '#f472b6', tone: '#3b0a2a', featured: false,
     art: (w, h) => launchPostArt(w, h) },
   { id: 'demo-packaging', title: 'Spice Tin Packaging', category: 'Packaging', description: 'Label artwork that stands out on a shelf and is easy to read in a second. Replace this with a packaging design.', tools: ['Illustrator', 'Photoshop'], year: '2024', w: 1000, h: 700, color: '#fb923c', tone: '#3a1a05', featured: true,
     art: (w, h) => spiceTinArt(w, h) },
   { id: 'demo-ui', title: 'Pay App Screen', category: 'UI design', description: 'A mobile screen with clear hierarchy: one number, two actions. Replace this with a screen you designed.', tools: ['Figma'], year: '2025', w: 700, h: 1000, color: '#34d399', tone: '#052e22', featured: false,
     art: (w, h) => payAppArt(w, h) },
-  { id: 'demo-illustration', title: 'Hills at Dusk', category: 'Illustration', description: 'A flat-colour scene built from simple shapes and a limited palette. Replace this with your own illustration.', tools: ['Illustrator'], year: '2023', w: 1000, h: 700, color: '#818cf8', tone: '#1b1a4b', featured: false,
+  { id: 'demo-illustration', title: 'Hills at Dusk', category: 'Illustration', description: 'A layered dusk scene built from soft gradients and a limited palette. Replace this with your own illustration.', tools: ['Illustrator'], year: '2023', w: 1000, h: 700, color: '#818cf8', tone: '#1b1a4b', featured: false,
     art: (w, h) => hillsArt(w, h) },
   { id: 'demo-flyer', title: 'Grand Opening Flyer', category: 'Posters', description: 'A print flyer with a clear offer and a place to be. Replace this with a flyer you made.', tools: ['Photoshop', 'Illustrator'], year: '2024', w: 800, h: 1100, color: '#facc15', tone: '#2b2305', featured: false,
     art: (w, h) => flyerArt(w, h) },
@@ -40,5 +40,5 @@ const DEMOS: Demo[] = [
 ];
 
 export const DEMO_IDS = new Set(DEMOS.map((d) => d.id));
-export const demoItems = (): ArtItem[] => DEMOS.map((d) => ({ id: d.id, title: d.title, category: d.category, description: d.description, tools: d.tools, year: d.year, featured: d.featured, w: d.w, h: d.h, v: 1, color: d.color, tone: d.tone }));
+export const demoItems = (): ArtItem[] => DEMOS.map((d) => ({ id: d.id, title: d.title, category: d.category, description: d.description, tools: d.tools, year: d.year, featured: d.featured, w: d.w, h: d.h, v: 2, color: d.color, tone: d.tone }));
 export const demoSvg = (id: string): string | null => { const d = DEMOS.find((x) => x.id === id); return d ? d.art(d.w, d.h) : null; };
