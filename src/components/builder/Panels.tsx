@@ -110,7 +110,7 @@ export function MediaPanel({ api }: { api: EditorApi }) {
     for (const f of Array.from(files)) { try { await api.upload(f); } catch (e: any) { setErr(`${f.name}: ${e.message}`); } }
     setBusy(false);
   };
-  const useIn = (assetId: string, key: string) => { if (sel) api.edit('', (c) => { const s = c.sections.find((x) => x.id === sel.id); if (s) s.data[key] = `asset:${assetId}`; }); setMenu(null); };
+  const placeIn = (assetId: string, key: string) => { if (sel) api.edit('', (c) => { const s = c.sections.find((x) => x.id === sel.id); if (s) s.data[key] = `asset:${assetId}`; }); setMenu(null); };
 
   return (
     <div className="space-y-3" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files.length && api.isProject && !api.locked) upload(e.dataTransfer.files); }}>
@@ -130,10 +130,10 @@ export function MediaPanel({ api }: { api: EditorApi }) {
             <img src={api.assets[id]} alt="" className="w-full aspect-square object-cover" />
             {used.has(id) && <span className="absolute top-1 left-1 px-1.5 rounded bg-emerald-500 text-black text-[9px] font-mono">in use</span>}
             <div className="absolute inset-x-0 bottom-0 flex gap-1 p-1 bg-gradient-to-t from-black/80 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              <button disabled={!targets.length || api.locked} onClick={() => (targets.length === 1 ? useIn(id, targets[0].key) : setMenu(menu === id ? null : id))} className="flex-1 px-1.5 py-1 rounded bg-white/90 text-black text-[10px] font-semibold disabled:opacity-40 cursor-pointer" title={targets.length ? 'Use in the selected block' : 'Select a block with a picture first'}>Use</button>
+              <button disabled={!targets.length || api.locked} onClick={() => (targets.length === 1 ? placeIn(id, targets[0].key) : setMenu(menu === id ? null : id))} className="flex-1 px-1.5 py-1 rounded bg-white/90 text-black text-[10px] font-semibold disabled:opacity-40 cursor-pointer" title={targets.length ? 'Use in the selected block' : 'Select a block with a picture first'}>Use</button>
               <button disabled={api.locked} aria-label="Delete picture" onClick={async () => { if (!used.has(id) || await ask('This picture is used on your page. Delete anyway?')) api.removeAsset(id); }} className="px-1.5 py-1 rounded bg-red-500/90 text-white text-[10px] cursor-pointer inline-flex items-center justify-center"><IconTrash size={13} /></button>
             </div>
-            {menu === id && targets.length > 1 && <div className="absolute inset-x-1 bottom-9 rounded bg-zinc-900 border border-zinc-600 shadow-xl z-10">{targets.map((f) => <button key={f.key} onClick={() => useIn(id, f.key)} className="block w-full text-left px-2 py-1.5 text-[11px] hover:bg-zinc-800 cursor-pointer">{f.label}</button>)}</div>}
+            {menu === id && targets.length > 1 && <div className="absolute inset-x-1 bottom-9 rounded bg-zinc-900 border border-zinc-600 shadow-xl z-10">{targets.map((f) => <button key={f.key} onClick={() => placeIn(id, f.key)} className="block w-full text-left px-2 py-1.5 text-[11px] hover:bg-zinc-800 cursor-pointer">{f.label}</button>)}</div>}
           </div>
         ))}
       </div>

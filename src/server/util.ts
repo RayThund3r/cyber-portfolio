@@ -26,14 +26,15 @@ export const PHONE_RE = /^[\d\s\-+()]{6,30}$/;
 
 /**
  * The visitor's IP, for rate limits and the admin allow-list. Headers a visitor can forge are NOT trusted blindly:
- * platform headers (Cloudflare, Vercel, Fly) come first; otherwise the entry of X-Forwarded-For added by OUR proxy
+ * platform headers (Cloudflare when TRUST_CLOUDFLARE=1, Vercel and Fly only on those platforms) come first; otherwise the entry of X-Forwarded-For added by OUR proxy
  * (counting TRUSTED_PROXY_HOPS from the right, default 1) is used, never the left-most value the visitor can set.
  */
 export function clientIp(req: Request): string {
   const h = (n: string) => (req.headers.get(n) || '').trim();
-  // Platform headers a visitor cannot forge come first (Cloudflare only when you say you are behind it, Vercel, Fly).
+  // Platform headers come first, but each one is trusted ONLY when we really run on that platform (or you said so): on any other host
+  // a visitor can type these headers themselves, which would let them pick their own address and walk around every limit and lockout.
   if (process.env.TRUST_CLOUDFLARE === '1' && h('cf-connecting-ip')) return h('cf-connecting-ip').slice(0, 64);
-  const direct = h('x-vercel-forwarded-for') || h('fly-client-ip') || (process.env.TRUST_CLOUDFLARE === '1' ? '' : h('cf-connecting-ip'));
+  const direct = (process.env.VERCEL ? h('x-vercel-forwarded-for') : '') || (process.env.FLY_APP_NAME ? h('fly-client-ip') : '');
   if (direct) return direct.split(',')[0].trim().slice(0, 64);
   const raw = process.env.TRUSTED_PROXY_HOPS;
   const hops = raw === undefined || raw === '' ? 1 : Math.max(0, Math.min(10, parseInt(raw, 10) || 0));

@@ -99,6 +99,15 @@ var Core = (function () {
       the server stores verifier = sha256("v:" + token) — a hash of a hash. (Different salt from hashPass, so the public login hash can't be replayed.) */
   function cloudToken(siteKey, pass) { return sha256(siteKey + ':cloud:' + pass); }
   function cloudVerifier(token) { return sha256('v:' + token); }
+  /* ---------- helpers that replace ES2015+ functions older phones lack (Android 4.4 / iOS 8 era WebViews): native when present, a small fallback otherwise ---------- */
+  function assign(t) { for (var i = 1; i < arguments.length; i++) { var s = arguments[i]; if (s != null) for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) t[k] = s[k]; } return t; }
+  function closest(el, sel) {
+    if (el && typeof el.closest === 'function') return el.closest(sel);
+    var m = function (n) { var f = n.matches || n.webkitMatchesSelector || n.msMatchesSelector || n.mozMatchesSelector; return f ? f.call(n, sel) : false; };
+    while (el && el.nodeType === 1) { if (m(el)) return el; el = el.parentNode; } return null;
+  }
+  function raf(fn) { return typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16); }
+
   /** Live strength for the passcode meter: n 0 (empty) … 4, a short label and ONE plain tip. Never more lenient than passWeak (a refused passcode is at most n=1). */
   function passScore(p, avoid) {
     p = String(p == null ? '' : p); if (!p) return { n: 0, label: '', tip: '' };
@@ -118,7 +127,7 @@ var Core = (function () {
     if (classes < 2 && p.length < 16) return 'Mix letters with numbers or symbols (or make it 16+ characters).';
     var l = p.toLowerCase(), common = ['password', 'passw0rd', 'qwerty', 'asdfgh', '123456', 'letmein', 'welcome', 'iloveyou', 'admin', 'abc123', 'monkey', 'dragon', 'football', '000000', '111111'];
     for (i = 0; i < common.length; i++) if (l.indexOf(common[i]) >= 0) return 'That contains a very common password pattern — choose something less guessable.';
-    var words = (avoid || []).join(' ').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4; });
+    var words = (Array.isArray(avoid) ? avoid : []).join(' ').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4; });
     for (i = 0; i < words.length; i++) if (l.indexOf(words[i]) >= 0) return "Don't use your business name or phone number in the passcode.";
     return '';
   }
@@ -139,7 +148,9 @@ var Core = (function () {
     // characters (a link that LOOKS like another one). Then let the platform's own URL parser — the algorithm browsers use — have the last word.
     if (/[\\\u0000-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/.test(u)) return '';
     if (u.slice(0, 2) === '//') return ''; // protocol-relative URLs would leave the site
-    var parsed = function (x) { try { return new URL(x, 'https://base.invalid/'); } catch (e) { return null; } }, r;
+  var HAS_URL = (function () { try { return new URL('/x', 'https://base.invalid/').origin === 'https://base.invalid'; } catch (e) { return false; } })();
+    /* the URL parser is the last word where the browser has one; where it doesn't (old WebViews) the strict patterns above/below are what protect */
+    var parsed = function (x) { if (!HAS_URL) return { origin: 'https://base.invalid', protocol: /^http:/i.test(x) ? 'http:' : 'https:' }; try { return new URL(x, 'https://base.invalid/'); } catch (e) { return null; } }, r;
     if (/^(#|\/(?!\/)|\.\/|[a-z0-9_\-./]+$)/i.test(u) && !/^[a-z][a-z0-9+.\-]*:/i.test(u)) { r = parsed(u); return r && r.origin === 'https://base.invalid' && !/[\s"'<>`]/.test(u) ? u : ''; }
     if (/^https?:\/\/[^\s"'<>`]+$/i.test(u)) { r = parsed(u); return r && (r.protocol === 'http:' || r.protocol === 'https:') ? u : ''; }
     if (/^(mailto|tel):[^\s"'<>`]+$/i.test(u)) return u;
@@ -195,8 +206,9 @@ var Core = (function () {
   function stockOf(p) { var s = Number(p && p.stock); return isFinite(s) && s >= 0 ? s : 9999; }
   function cartRows(cart, products) {
     var map = {}, rows = [];
-    (products || []).forEach(function (p) { map[p.id] = p; });
-    (cart || []).forEach(function (c) {
+    (Array.isArray(products) ? products : []).forEach(function (p) { if (p && typeof p === 'object') map[p.id] = p; });
+    (Array.isArray(cart) ? cart : []).forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
       var p = map[c && c.id]; if (!p) return;
       var st = stockOf(p); if (st <= 0) return;
       var q = clamp(Math.floor(num(c.q, 1)), 1, Math.min(st, 99));
@@ -206,21 +218,22 @@ var Core = (function () {
     return rows;
   }
   function cartTotals(rows, discount, fee) {
-    var sub = 0; rows.forEach(function (r) { sub += Math.max(0, num(r.p.price)) * r.q; });
+    var sub = 0; rows = Array.isArray(rows) ? rows : []; rows.forEach(function (r) { sub += Math.max(0, num(r.p.price)) * r.q; });
     discount = clamp(Math.round(num(discount)), 0, sub); fee = Math.max(0, Math.round(num(fee)));
     return { sub: sub, disc: discount, fee: fee, total: Math.max(0, sub - discount + fee) };
   }
   function cartAdd(cart, id, q) {
-    cart = (cart || []).slice(); q = Math.floor(num(q, 1));
+    cart = Array.isArray(cart) ? cart.filter(function (c) { return c && typeof c === 'object'; }) : []; q = Math.floor(num(q, 1));
     for (var i = 0; i < cart.length; i++) if (cart[i].id === id) { cart[i] = { id: id, q: cart[i].q + q }; return cart; }
     cart.push({ id: id, q: q }); return cart;
   }
 
   /* ---------- product list: search / category / sort / favourites ---------- */
   function filterProducts(list, o) {
-    o = o || {}; var q = String(o.q || '').toLowerCase().trim(), out = (list || []).filter(function (p) {
+    o = o || {}; var q = String(o.q || '').toLowerCase().trim(), out = (Array.isArray(list) ? list : []).filter(function (p) {
+      if (!p || typeof p !== 'object') return false;
       if (o.cat && o.cat !== 'All' && p.category !== o.cat) return false;
-      if (o.favs && o.favs.indexOf(p.id) < 0) return false;
+      if (Array.isArray(o.favs) && o.favs.indexOf(p.id) < 0) return false;
       return !q || (String(p.name) + ' ' + String(p.category) + ' ' + String(p.description)).toLowerCase().indexOf(q) >= 0;
     });
     if (o.sort === 'low') out = out.slice().sort(function (a, b) { return num(a.price) - num(b.price); });
@@ -228,7 +241,7 @@ var Core = (function () {
     else if (o.sort === 'name') out = out.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
     return out;
   }
-  function categories(list) { var seen = {}, out = ['All']; (list || []).forEach(function (p) { var c = String(p.category || '').trim(); if (c && !seen[c]) { seen[c] = 1; out.push(c); } }); return out; }
+  function categories(list) { var seen = {}, out = ['All']; (Array.isArray(list) ? list : []).forEach(function (p) { if (!p || typeof p !== 'object') return; var c = String(p.category || '').trim(); if (c && !seen[c]) { seen[c] = 1; out.push(c); } }); return out; }
 
   /* ---------- booking: slots + days ---------- */
   function parseSlots(text) {
@@ -242,10 +255,10 @@ var Core = (function () {
     });
     return out.sort();
   }
-  function dateKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dateKey(d) { d = d instanceof Date && !isNaN(d.getTime()) ? d : new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   /** Open days within `ahead` calendar days from `from`, skipping closed weekdays (0=Sun…6=Sat). */
   function nextDays(from, ahead, closed) {
-    var out = [], i, d; closed = closed || []; ahead = clamp(Math.floor(num(ahead, 14)), 1, 120);
+    var out = [], i, d; from = from instanceof Date && !isNaN(from.getTime()) ? from : new Date(); closed = Array.isArray(closed) ? closed : []; ahead = clamp(Math.floor(num(ahead, 14)), 1, 120);
     for (i = 0; i < ahead; i++) { d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i); if (closed.indexOf(d.getDay()) < 0) out.push({ key: dateKey(d), date: d }); }
     return out;
   }
@@ -265,8 +278,9 @@ var Core = (function () {
   /* ---------- CSV (with spreadsheet formula-injection guard) ---------- */
   function csv(rows, cols) {
     function cell(v) { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    rows = Array.isArray(rows) ? rows : []; cols = Array.isArray(cols) ? cols : [];
     var out = [cols.map(function (c) { return cell(c.h); }).join(',')];
-    rows.forEach(function (r) { out.push(cols.map(function (c) { return cell(typeof c.v === 'function' ? c.v(r) : r[c.v]); }).join(',')); });
+    rows.forEach(function (r) { out.push(cols.map(function (c) { return cell(typeof c.v === 'function' ? c.v(r) : (r == null ? '' : r[c.v])); }).join(',')); });
     return out.join('\r\n');
   }
 
@@ -287,7 +301,7 @@ var Core = (function () {
     return v;
   }
 
-  return { sha256: sha256, hashPass: hashPass, pbkdf2: pbkdf2, stretch: stretch, loginHash: loginHash, cloudTokenFrom: cloudTokenFrom, PBKDF2_N: PBKDF2_N, passWeak: passWeak, passScore: passScore, cloudToken: cloudToken, cloudVerifier: cloudVerifier, safeEq: safeEq, esc: esc, num: num, clamp: clamp, money: money, slug: slug, url: url, normPhone: normPhone, phoneOk: phoneOk, waUrl: waUrl,
+  return { sha256: sha256, assign: assign, closest: closest, raf: raf, hashPass: hashPass, pbkdf2: pbkdf2, stretch: stretch, loginHash: loginHash, cloudTokenFrom: cloudTokenFrom, PBKDF2_N: PBKDF2_N, passWeak: passWeak, passScore: passScore, cloudToken: cloudToken, cloudVerifier: cloudVerifier, safeEq: safeEq, esc: esc, num: num, clamp: clamp, money: money, slug: slug, url: url, normPhone: normPhone, phoneOk: phoneOk, waUrl: waUrl,
     parsePromos: parsePromos, parseKV: parseKV, applyPromo: applyPromo, cartRows: cartRows, cartTotals: cartTotals, cartAdd: cartAdd, stockOf: stockOf, filterProducts: filterProducts, categories: categories,
     parseSlots: parseSlots, dateKey: dateKey, nextDays: nextDays, slotPast: slotPast, ref: ref, csv: csv, merge: merge, bumpVisit: bumpVisit };
 })();

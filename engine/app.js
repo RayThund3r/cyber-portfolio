@@ -40,7 +40,7 @@
   CART = (Array.isArray(CART) ? CART : []).filter(function (c) { return isObj(c) && typeof c.id === 'string' && isFinite(c.q) && c.q > 0; }).map(function (c) { return { id: c.id, q: Math.min(99, Math.floor(c.q)) }; });
   FAV = (Array.isArray(FAV) ? FAV : []).filter(function (x) { return typeof x === 'string'; });
   var readQ = function () { return objs(ls.g('q', [])).filter(function (it) { return isObj(it.o); }); };   // the unsent-copies queue
-  if (OWN && !isObj(OWN)) OWN = null; if (typeof LG !== 'string') LG = 'en'; if (TH && (typeof TH !== 'object' || Array.isArray(TH))) TH = null;
+  if (OWN && !isObj(OWN)) OWN = null; LG = LG === 'sw' ? 'sw' : 'en'; TH = TH === 'dark' || TH === 'light' ? TH : null;
   // Warn once, and never inside a preview: previews (the gallery, the editor, "View") run in a sandboxed frame on purpose, where the
   // browser blocks storage; that is expected there, so data just stays in memory and the visitor is not told their storage is "full".
   var warnedStore = false;
@@ -72,7 +72,7 @@
   function cpost(action, extra, ms) {
     var c = cloud(); if (!c) return Promise.resolve({ ok: false, status: 0 });
     var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 10000);
-    return fetch(String(c.u).replace(/\/$/, '') + '/api/site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ id: c.id, action: action }, extra)), signal: ctl ? ctl.signal : undefined })
+    return fetch(String(c.u).replace(/\/$/, '') + '/api/site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Core.assign({ id: c.id, action: action }, extra)), signal: ctl ? ctl.signal : undefined })
       .then(function (r) { clearTimeout(tm); return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d || {} }; }, function () { return { ok: r.ok, status: r.status, data: {} }; }); }, function () { clearTimeout(tm); return { ok: false, status: 0 }; });
   }
   function fetchSlots(date) {
@@ -155,14 +155,14 @@
 
   /* ---------- tiny UI helpers ---------- */
   var toastT;
-  function toast(m, undo) { var e = $('.toast') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'toast' })); e.setAttribute('role', 'status'); e.classList.toggle('adm', !!$('.tb')); if (undo) { e.innerHTML = esc(m) + ' <button type="button" class="tundo" data-act="undo">Undo</button>'; } else e.textContent = m; requestAnimationFrame(function () { e.classList.add('on'); }); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, undo ? 7000 : 3200); }
+  function toast(m, undo) { var e = $('.toast') || document.body.appendChild(Core.assign(document.createElement('div'), { className: 'toast' })); e.setAttribute('role', 'status'); e.classList.toggle('adm', !!$('.tb')); if (undo) { e.innerHTML = esc(m) + ' <button type="button" class="tundo" data-act="undo">Undo</button>'; } else e.textContent = m; Core.raf(function () { e.classList.add('on'); }); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, undo ? 7000 : 3200); }
   var SHEET = null, lastFocus = null;
   function openSheet(html, wide) {
     closeSheet(true); lastFocus = document.activeElement;
     var ov = document.createElement('div'); ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = '<div class="sh' + (wide ? ' wide' : '') + '"><i class="grab"></i><button class="x" data-act="close" aria-label="' + esc(t('Close')) + '">' + IC('x') + '</button><div id="shb">' + html + '</div></div>';
     document.body.appendChild(ov); document.body.style.overflow = 'hidden'; SHEET = ov; inertApp();
-    requestAnimationFrame(function () { ov.classList.add('open'); var f = $('input,select,textarea,button:not(.x)', ov); if (f && f.focus) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } });
+    Core.raf(function () { ov.classList.add('open'); var f = $('input,select,textarea,button:not(.x)', ov); if (f && f.focus) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } });
   }
   function inertApp() { if (app) { if (SHEET || LB) app.setAttribute('aria-hidden', 'true'); else app.removeAttribute('aria-hidden'); } }   // screen readers ignore the page behind an open dialog
   function trapTab(ev) {   // keyboard users can't tab out of an open dialog into the page behind it
@@ -203,7 +203,7 @@
     });
   }
   function endpointSend(it) {
-    var body = JSON.stringify(Object.assign({ kind: it.k, site: SITE.b.name }, it.o));
+    var body = JSON.stringify(Core.assign({ kind: it.k, site: SITE.b.name }, it.o));
     var to = new Promise(function (r) { setTimeout(function () { r(false); }, 12000); });
     return Promise.race([fetch(SITE.ep, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: body }).then(function (r) { return r.ok; }, function () { return false; }), to]);
   }
@@ -627,9 +627,9 @@
   function patchOwn(fn) { OWN = OWN && OWN.patch ? OWN : { patch: {} }; fn(OWN.patch); OWN.at = Date.now(); if (!ls.s('own', OWN)) toast('Could not save — storage is full.'); compute(); }
   function saveSettings() {
     patchOwn(function (p) {
-      p.b = Object.assign({}, p.b || SITE.b, { name: val('s_name') || SITE.b.name, tag: val('s_tag'), phone: val('s_phone'), wa: val('s_wa'), email: val('s_email'), addr: val('s_addr'), hours: val('s_hours'), announce: val('s_ann') });
-      if (MODE() === 'shop') p.cat = Object.assign({}, p.cat || SITE.cat, { fee: num(val('s_fee')), promos: $('#s_promo').value, pay: { mtn: val('s_mtn'), mtnn: val('s_mtnn'), airtel: val('s_air'), airteln: val('s_airn'), bank: val('s_bank'), link: val('s_link'), cash: SITE.cat.pay.cash !== false } });
-      if (MODE() === 'book') p.bk = Object.assign({}, p.bk || SITE.bk, { slots: val('s_slots'), ahead: Core.clamp(num(val('s_ahead'), 14), 1, 120), closed: $$('.s_cl').filter(function (c) { return c.checked; }).map(function (c) { return +c.value; }), deposit: $('#s_dep').value });
+      p.b = Core.assign({}, p.b || SITE.b, { name: val('s_name') || SITE.b.name, tag: val('s_tag'), phone: val('s_phone'), wa: val('s_wa'), email: val('s_email'), addr: val('s_addr'), hours: val('s_hours'), announce: val('s_ann') });
+      if (MODE() === 'shop') p.cat = Core.assign({}, p.cat || SITE.cat, { fee: num(val('s_fee')), promos: $('#s_promo').value, pay: { mtn: val('s_mtn'), mtnn: val('s_mtnn'), airtel: val('s_air'), airteln: val('s_airn'), bank: val('s_bank'), link: val('s_link'), cash: SITE.cat.pay.cash !== false } });
+      if (MODE() === 'book') p.bk = Core.assign({}, p.bk || SITE.bk, { slots: val('s_slots'), ahead: Core.clamp(num(val('s_ahead'), 14), 1, 120), closed: $$('.s_cl').filter(function (c) { return c.checked; }).map(function (c) { return +c.value; }), deposit: $('#s_dep').value });
     });
     toast('Saved'); renderAdmin();
   }
@@ -637,7 +637,7 @@
     var name = val('pf_n'); if (!name) return toast('Name is required'); var id = val('pf_id') || 'p' + Date.now().toString(36), imgs = $('#pf_i').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     var np = { id: id, name: name.slice(0, 80), category: val('pf_c').slice(0, 40), price: Math.max(0, num(val('pf_p'))), stock: Math.max(0, Math.floor(num(val('pf_s'), 10))), description: $('#pf_d').value.slice(0, 2000), images: imgs.slice(0, 6) };
     var list = PRODUCTS.map(function (p) { return p.id === id ? np : p; }); if (!PRODUCTS.some(function (p) { return p.id === id; })) list.push(np);
-    patchOwn(function (p) { p.cat = Object.assign({}, p.cat || SITE.cat, { products: list }); }); closeSheet(); toast('Saved'); renderAdmin();
+    patchOwn(function (p) { p.cat = Core.assign({}, p.cat || SITE.cat, { products: list }); }); closeSheet(); toast('Saved'); renderAdmin();
   }
   function resize(file, max) {
     return new Promise(function (res, rej) { var r = new FileReader(); r.onerror = rej; r.onload = function () { var im = new Image(); im.onerror = rej; im.onload = function () { var s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.76)); }; im.src = r.result; }; r.readAsDataURL(file); });
@@ -676,7 +676,7 @@
     peek: function (a) { var i = document.getElementById(a.dataset['for']); if (!i) return; var show = i.getAttribute('type') === 'password'; i.setAttribute('type', show ? 'text' : 'password'); a.innerHTML = IC(show ? 'eyeoff' : 'eye'); a.setAttribute('aria-pressed', show ? 'true' : 'false'); a.setAttribute('aria-label', show ? 'Hide passcode' : 'Show passcode'); i.focus(); },
     login: function (a) { if (admScheme().v === 2 && a && a.textContent) { a.textContent = 'Checking…'; setTimeout(doLogin, 30); } else doLogin(); }, logout: function () { authed = false; TOKEN = ''; CL = null; CLERR = ''; location.hash = '#home'; }, at: function (a) { AT = a.dataset.v; renderAdmin(); if (CL || TOKEN) cloudRefresh(); },
     pnew: function () { openSheet(pForm(), true); }, pedit: function (a) { openSheet(pForm(findP(a.dataset.id)), true); }, psave: saveProduct,
-    pdel: function (a) { var id = a.dataset.id; confirmDlg('Delete this product?', function () { patchOwn(function (p) { p.cat = Object.assign({}, p.cat || SITE.cat, { products: PRODUCTS.filter(function (x) { return x.id !== id; }) }); }); renderAdmin(); }, 'Delete'); },
+    pdel: function (a) { var id = a.dataset.id; confirmDlg('Delete this product?', function () { patchOwn(function (p) { p.cat = Core.assign({}, p.cat || SITE.cat, { products: PRODUCTS.filter(function (x) { return x.id !== id; }) }); }); renderAdmin(); }, 'Delete'); },
     sset: saveSettings, csv: function (a) { var c = CSVS[a.dataset.v]; download(a.dataset.v + (AF[c[1]] && (AF[c[1]].q || AF[c[1]].st) ? '-filtered' : '') + '.csv', '\ufeff' + Core.csv(AF[c[1]] ? afilter(c[1]) : src(c[1]), c[2]), 'text/csv'); }, rcpt: function (a) { receipt(a.dataset.id); }, print: function () { window.print(); },
     edone: function (a) { setStatus('enquiries', a.dataset.id, 'Done'); renderAdmin(); }, edel: function (a) { softDel('enquiries', a.dataset.id); renderAdmin(); toast('Enquiry deleted.', true); }, undo: function () { undoDel(); },
     odel: function (a) { var ref = a.dataset.id; confirmDlg('Delete this order permanently?', function () { delRecord('orders', ref); renderAdmin(); toast('Deleted'); }, 'Delete'); },
@@ -695,12 +695,12 @@
     reset: function () { confirmDlg('Erase orders, bookings, enquiries and your local edits on this device?', function () { DB = { orders: [], bookings: [], enquiries: [], subs: [], visits: {} }; OWN = null; saveDB(); ls.s('own', null); compute(); renderAdmin(); toast('Reset'); }, 'Erase'); }
   };
   document.addEventListener('click', function (ev) {
-    var a = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null; if (!a) { if (SHEET && ev.target === SHEET) closeSheet(); var m = $('#menu'); if (m && m.classList.contains('open') && !(ev.target.closest && ev.target.closest('.nav'))) m.classList.remove('open'); return; }
+    var a = Core.closest(ev.target, '[data-act]'); if (!a) { if (SHEET && ev.target === SHEET) closeSheet(); var m = $('#menu'); if (m && m.classList.contains('open') && !(ev.target.closest && ev.target.closest('.nav'))) m.classList.remove('open'); return; }
     var f = ACT[a.dataset.act]; if (!f) return; if (a.tagName === 'A' && a.getAttribute('href') === '#') ev.preventDefault();
     try { f(a, ev); } catch (e) { if (window.console) console.error(e); toast('Something went wrong — please try again.'); }
     var m2 = $('#menu'); if (m2 && a.dataset.act !== 'menu') m2.classList.remove('open');
   });
-  document.addEventListener('click', function (ev) { var a = ev.target && ev.target.closest ? ev.target.closest('#menu a, .nl a') : null; if (a) { var m = $('#menu'); if (m) m.classList.remove('open'); } });
+  document.addEventListener('click', function (ev) { var a = Core.closest(ev.target, '#menu a, .nl a'); if (a) { var m = $('#menu'); if (m) m.classList.remove('open'); } });
   function redraw() { var g = $('#grid'); if (g) { g.innerHTML = gridHTML(); reveal(); } }
   document.addEventListener('input', function (ev) { var e = ev.target; if (e && e.dataset && e.dataset.in === 'aq' && AF[e.dataset.l]) { AF[e.dataset.l].q = e.value; alistRefresh(e.dataset.l); } if (e && e.id === 'pw1') { var m = $('#pm'); if (m) m.innerHTML = meter(e.value); } });
   document.addEventListener('keydown', function (ev) { var e = ev.target; if (e && /^pw[12]?$/.test(e.id || '') && ev.getModifierState) { var c = $('#capw'); if (c) { if (ev.getModifierState('CapsLock')) c.removeAttribute('hidden'); else c.setAttribute('hidden', ''); } } });

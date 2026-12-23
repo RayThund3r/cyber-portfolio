@@ -290,4 +290,9 @@ t('CORRUPT BROWSER STORAGE: every key × 26 hostile values (wrong types, junk, _
   assert.equal(failures.length, 0, `${failures.length}/${cases} corrupted-storage cases broke the site:\n   ` + failures.slice(0, 60).join('\n   '));
 });
 
+t('a saved light/dark choice is restored on the next visit (and junk in storage is ignored)', () => {
+  const e1 = boot(base(), {}, { se_k1_th: JSON.stringify('dark') }); assert.equal(e1.doc.documentElement.getAttribute('data-theme'), 'dark');
+  const e2 = boot(base(), {}, { se_k1_th: JSON.stringify('light') }); assert.equal(e2.doc.documentElement.getAttribute('data-theme'), 'light');
+  const e3 = boot(base(), {}, { se_k1_th: JSON.stringify({ a: 1 }), se_k1_lg: JSON.stringify(42) }); assert.equal(e3.doc.documentElement.getAttribute('data-theme'), null);
+});
 (async () => { const only = process.env.ONLY; for (const [name, fn] of queue) { if (only && !name.includes(only)) continue; try { await fn(); pass++; console.log('PASS ', name); } catch (e) { failed++; console.log('FAIL ', name, '\n     ', String(e.stack || e).split('\n').slice(0, 5).join('\n      ')); } } console.log(`\n${pass} passed, ${failed} failed`); process.exit(failed ? 1 : 0); })();

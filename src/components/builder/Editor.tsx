@@ -29,7 +29,7 @@ import PremiumDialog from '@/components/premium/PremiumDialog';
 import { BuyModal, NewProjectModal } from './Modals';
 import { quote as smartQuote, type RateCard } from '@/lib/builder/smartPricing';
 import { compressImage, lsDel, lsGet, lsSet, post, setPath } from './lib';
-import { rememberProject } from '@/utils/useProjectRef';
+import { readSaved, rememberProject } from '@/utils/useProjectRef';
 import ImportBackup from './ImportBackup';
 import { readAssets as readLocalAssets, readCopy, restoreToServer, writeAssets, writeCopy } from '@/lib/builder/localCopy';
 import type { TemplateDef } from '@/lib/builder/templates';
@@ -210,7 +210,7 @@ export default function Editor({ mode, id, keyStr }: { mode: 'project' | 'templa
       if (savedV.current.v === v && savedV.current.n === n) { setSave('saved'); return; }
       setSave('saving');
       try {
-        if (isProject) { const d = await post('/api/builder', { action: 'save', id, key: keyStr, config: c, name, baseRev: revRef.current, force }); revRef.current = d.rev; }
+        if (isProject) { const d = await post('/api/builder', { action: 'save', id, key: keyStr, config: c, name, baseRev: revRef.current, force }); revRef.current = d.rev; if (name && readSaved().find((x) => x.id === id)?.name !== name) rememberProject({ id, key: keyStr!, name }); }   // keep the browser's "my projects" list in step with a rename
         else await post('/api/admin', { action: 'template.saveConfig', id, config: c });
         savedV.current = { v, n }; retries.current = 0; setConflict(false); setSave('saved');
         if (isProject) { const m = metaRef.current; writeCopy({ id, key: keyStr!, name, templateId: m?.templateId || 'blank', templateName: m?.templateName || '', config: c, rev: revRef.current }); }

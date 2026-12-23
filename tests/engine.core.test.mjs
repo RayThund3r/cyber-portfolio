@@ -79,4 +79,17 @@ t('filter/sort/categories are stable and total on messy data', () => {
   for (let i = 0; i < 20000; i++) Core.filterProducts(products, { q: ['', 'item 1', '%', '(', '\\'][R(5)], cat: ['All', 'A', 'Z'][R(3)], sort: ['', 'low', 'high', 'name'][R(4)], favs: R(2) ? ['p1', 'p2'] : null });
 });
 t('visit counter keeps only the last 60 days', () => { let v = {}; for (let d = 0; d < 200; d++) v = Core.bumpVisit(v, `2026-${String(1 + (d % 12)).padStart(2, '0')}-${String(1 + (d % 28)).padStart(2, '0')}-${d}`); assert.ok(Object.keys(v).length <= 60); });
+t('old-browser helpers: assign copies own props and skips null, closest works without Element.closest, raf falls back to a timer', () => {
+  assert.deepEqual(Core.assign({ a: 1 }, null, { b: 2 }, undefined, { a: 3 }), { a: 3, b: 2 });
+  const proto = { inherited: 1 }; const src = Object.create(proto); src.own = 2; assert.deepEqual(Core.assign({}, src), { own: 2 });
+  const mk = (tag, parent) => ({ nodeType: 1, parentNode: parent || null, matches: (s) => s === tag }); const root = mk('.a'); const mid = mk('.b', root), leaf = mk('.c', mid);
+  assert.equal(Core.closest(leaf, '.a'), root); assert.equal(Core.closest(leaf, '.z'), null); assert.equal(Core.closest(null, '.a'), null);
+  assert.equal(Core.closest({ nodeType: 1, closest: () => 'native' }, '.x'), 'native');
+  const g = globalThis.requestAnimationFrame; delete globalThis.requestAnimationFrame; let ran = false; Core.raf(() => { ran = true; }); assert.equal(ran, false); if (g) globalThis.requestAnimationFrame = g;
+});
+t('hostile data: lists that are not arrays never throw', () => {
+  const bad = [null, undefined, 5, 'x', {}, true];
+  for (const b of bad) { Core.categories(b); Core.filterProducts(b, { q: 'a', favs: b }); Core.cartRows(b, b); Core.cartAdd(b, 'x', 1, b); Core.csv(b, b); Core.passWeak('abcdefghijkl1', b); }
+  assert.deepEqual(Core.categories([null, 5, { category: ' Shoes ' }]), ['All', 'Shoes']);
+});
 console.log(`\n${pass} core tests passed` + (process.exitCode ? ' — WITH FAILURES' : ''));

@@ -137,3 +137,17 @@ footer{background:var(--card);padding:48px 0 30px;font-size:14px;color:var(--mut
 
 @media(max-width:800px){.ad ~ .toast,.toast.adm{bottom:92px}}
 .toast .tundo{background:transparent}
+
+/* one height for the search / sort / favourites row */
+.srch,.sel,.tools .chip{height:48px}.tools .chip{padding-top:0;padding-bottom:0}
+
+/* ── never let content wider than the screen stretch the page (it makes phones zoom the whole site out) ──
+   Grid/flex items default to min-width:auto = "as wide as my content", so ONE long <select> option or a few fixed-size items widen the whole column. */
+.w>*,.grid>*,.fm>*,.st>*,.fm label,.nlf>*,.cg>*,.ctc>*,.tl>*,footer .w>*{min-width:0}
+.fm,.fm label{grid-template-columns:minmax(0,1fr)}
+.fm select,.fm input,.fm textarea{width:100%;max-width:100%;min-width:0}.sel,.srch{max-width:100%;min-width:0}
+select{text-overflow:ellipsis;max-width:100%}
+.nlf{flex-wrap:wrap}.nlf input{flex:1 1 150px;min-width:0;max-width:100%}.nlf .btn{flex:0 0 auto}
+.st{grid-template-columns:repeat(3,minmax(0,1fr))}.st div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){.st{gap:8px}.st div{padding:12px 8px}.st b{font-size:20px}.hd h2{overflow-wrap:anywhere}}
+html,body{max-width:100%;overflow-x:clip}   /* safety net: clip (unlike hidden) does not turn the body into a scroll container, so position:sticky keeps working */

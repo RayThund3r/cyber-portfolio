@@ -1,13 +1,39 @@
 // src/components/builder/Modals.tsx — "Confirm & buy" and "New project".
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, categoryOf } from '@/lib/builder/schema';
 import { CURRENCIES, FALLBACK_RATES, effectiveUGX, formatMoney, type Rates } from '@/lib/builder/pricing';
 import type { TemplateDef } from '@/lib/builder/templates';
 import { post } from './lib';
 
 import { CategoryIcon, IconCart, IconCheck, IconCheckCircle, IconClose, IconCode, IconCopy, IconDesktop, IconEye, IconEyeOff, IconImage, IconLayers, IconLock, IconPalette, IconPaperclip, IconPencil, IconPhone, IconPlus, IconSettings, IconSparkle, IconTablet, IconTrash, IconWarn, IconBulb, IconFolder } from './icons';
+/**
+ * Dialog behaviour for keyboard and screen-reader users: focus moves INTO the dialog when it opens, Tab / Shift+Tab stay inside it,
+ * Escape closes it, and focus returns to whatever opened it. (The close handler goes through a ref so the effect runs once — re-running it
+ * on every render would pull focus back to the first control while the user is typing.)
+ */
+function useDialog(onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null); const closeRef = useRef(onClose); closeRef.current = onClose;
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null; const box = ref.current;
+    const focusable = () => Array.from(box?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || []).filter((el) => el.offsetParent !== null);
+    (focusable()[0] || box)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return; }
+      if (e.key !== 'Tab' || !box) return;
+      const f = focusable(); if (!f.length) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1], cur = document.activeElement;
+      if (!box.contains(cur)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => { document.removeEventListener('keydown', onKey, true); opener?.focus?.(); };
+  }, []);
+  return ref;
+}
+
 export function BuyModal({ priceUGX, quoteLines, templateName, warnings, projectId, keyStr, onClose, onDone }: {
   priceUGX: number | null; quoteLines?: { key: string; label: string; amount: number }[]; templateName: string; warnings: string[]; projectId: string; keyStr: string; onClose: () => void; onDone: (ticket: string, contact: string) => void;
 }) {
@@ -17,6 +43,7 @@ export function BuyModal({ priceUGX, quoteLines, templateName, warnings, project
   const [err, setErr] = useState('');
   const [rates, setRates] = useState<Rates>(FALLBACK_RATES);
   useEffect(() => { fetch('/api/rates').then((r) => r.json()).then((r) => r?.rates?.UGX && setRates(r)).catch(() => {}); }, []);
+  const dlg = useDialog(onClose);
   const inp = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm focus:outline-none focus:border-accent';
 
   const submit = async (e: React.FormEvent) => {
@@ -27,6 +54,7 @@ export function BuyModal({ priceUGX, quoteLines, templateName, warnings, project
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Confirm and buy">
+      <div ref={dlg} tabIndex={-1} className="contents">
       <form onSubmit={submit} className="w-full max-w-md max-h-[94vh] overflow-y-auto sb-slim bg-zinc-950 border border-zinc-700 rounded-t-2xl sm:rounded-xl p-5 space-y-4">
         <div className="flex justify-between items-start"><h2 className="text-lg font-bold">Is your website ready?</h2><button type="button" onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-white cursor-pointer text-lg"><IconClose size={18} /></button></div>
         <div className="rounded-lg bg-zinc-900 border border-zinc-800 p-3 text-sm">
@@ -47,11 +75,13 @@ export function BuyModal({ priceUGX, quoteLines, templateName, warnings, project
           </>
         )}
       </form>
+      </div>
     </div>
   );
 }
 
 export function NewProjectModal({ onClose, onPick, busy }: { onClose: () => void; onPick: (t: TemplateDef) => void; busy: boolean }) {
+  const dlg = useDialog(onClose);
   const [list, setList] = useState<TemplateDef[] | null>(null);
   const [cat, setCat] = useState('all');
   const [rates, setRates] = useState<Rates>(FALLBACK_RATES);
@@ -62,7 +92,7 @@ export function NewProjectModal({ onClose, onPick, busy }: { onClose: () => void
   const shown = useMemo(() => (list || []).filter((t) => cat === 'all' || t.category === cat), [list, cat]);
   return (
     <div className="fixed inset-0 z-[70] bg-black/70 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label="New project">
-      <div className="w-full max-w-3xl max-h-[92vh] flex flex-col bg-zinc-950 border border-zinc-700 rounded-t-2xl sm:rounded-xl">
+      <div ref={dlg} tabIndex={-1} className="w-full max-w-3xl max-h-[92vh] flex flex-col bg-zinc-950 border border-zinc-700 rounded-t-2xl sm:rounded-xl">
         <div className="flex items-center justify-between p-4 border-b border-zinc-800"><h2 className="font-bold">Start a new project</h2><button onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-white cursor-pointer text-lg"><IconClose size={18} /></button></div>
         <div className="flex gap-2 overflow-x-auto sb-slim p-3 border-b border-zinc-800">
           {[{ id: 'all', label: 'All' }, ...CATEGORIES].map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={`shrink-0 px-3 py-1 rounded-full border text-xs font-mono cursor-pointer ${cat === c.id ? 'bg-accent-strong border-accent text-black' : 'border-zinc-700 text-zinc-300'}`}>{c.id === 'all' ? null : <CategoryIcon id={c.id} size={13} className="mr-1 inline" />}{c.label}</button>)}
