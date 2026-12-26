@@ -5,6 +5,7 @@ import { readJson, update } from './store';
 import { emailCustomer, notifyOwner, SITE_URL } from './mail';
 import { esc } from './util';
 import { notify } from '@/lib/admin/auth';
+import { pushOwner } from '@/server/webpush';
 import {
   buyable, downloadState, licenseKey, normalizeProduct, visible, slugify,
   type Order, type Product, type WaitEntry,
@@ -115,6 +116,7 @@ export async function useDownload(token: string): Promise<{ url?: string; reason
 
 /** Owner alert for a payment waiting to be checked. */
 export async function alertOwnerPayment(o: Order, trusted: boolean) {
+  void pushOwner({ title: trusted ? 'Software sale' : 'Software payment to check', body: String(o.id), url: '/admin/market', kind: 'money' });
   await Promise.all([
     notifyOwner(`[${o.id}] ${trusted ? 'Software sale (accepted automatically, please verify)' : 'Software payment to check'}`, `<p>${esc(o.name)} (${esc(o.email)}) paid <strong>UGX ${o.amountUGX.toLocaleString('en-US')}</strong> for <strong>${esc(o.productName)}</strong> via ${esc(o.network)}.</p><p>Transaction ID: <strong>${esc(o.txId)}</strong></p><p><a href="${esc(SITE_URL)}/admin/market">Open the marketplace</a></p>`),
     notify(`Software payment ${o.id}: UGX ${o.amountUGX.toLocaleString('en-US')} for ${o.productName} (${o.network} ${o.txId})${trusted ? ' - accepted automatically' : ' - needs your check'}`),

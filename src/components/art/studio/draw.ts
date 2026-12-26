@@ -1,5 +1,7 @@
 // src/components/art/studio/draw.ts — paints a studio document onto a canvas. The same function draws the live preview,
 // the little template thumbnails and the exported picture, so what you see is what you download.
+import { drawGuides } from './guidesDraw';
+import type { PageGuides } from '@/lib/designStudio/guides';
 import { FONTS, iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure, type Palette } from '@/lib/designStudio/model';
 
 export type Imgs = Map<string, HTMLImageElement>;
@@ -100,7 +102,7 @@ export function handlePoints(l: Layer, k: number): { id: Handle; x: number; y: n
   return loc.map(([id, x, y]) => ({ id, x: cx + x * cos - y * sin, y: cy + x * sin + y * cos }));
 }
 
-export interface Overlay { extra?: string[]; marquee?: { x0: number; y0: number; x1: number; y1: number } | null; pen?: { pts: number[]; closing: boolean } | null; selected?: string | null; guideX?: number | null; guideY?: number | null; px?: number; grid?: boolean; stroke?: { pts: number[]; w: number; color: string } | null }
+export interface Overlay { extra?: string[]; marquee?: { x0: number; y0: number; x1: number; y1: number } | null; pen?: { pts: number[]; closing: boolean } | null; selected?: string | null; guideX?: number | null; guideY?: number | null; px?: number; grid?: boolean; guidesOn?: PageGuides | null; stroke?: { pts: number[]; w: number; color: string } | null }
 
 export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: Overlay = {}) {
   const pal = paletteOf(doc.palette); const editor = !!ov.px; const K = Math.max(0.0001, c.getTransform().a); // device pixels per document unit
@@ -168,6 +170,7 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
   // editor-only overlay: grid, guides, the stroke being drawn and the selection with its handles
   if (editor) {
     const k = ov.px!; // one screen pixel in document units
+    if (ov.guidesOn) drawGuides(c, doc, ov.guidesOn, k);
     if (ov.grid) { c.save(); c.strokeStyle = 'rgba(120,200,255,0.22)'; c.lineWidth = 1 * k; const step = Math.min(doc.w, doc.h) / 10; c.beginPath(); for (let x = step; x < doc.w; x += step) { c.moveTo(x, 0); c.lineTo(x, doc.h); } for (let y = step; y < doc.h; y += step) { c.moveTo(0, y); c.lineTo(doc.w, y); } c.stroke(); c.restore(); }
     if (ov.guideX != null || ov.guideY != null) { c.save(); c.strokeStyle = '#f0abfc'; c.lineWidth = 1.5 * k; c.setLineDash([6 * k, 5 * k]); c.beginPath(); if (ov.guideX != null) { c.moveTo(ov.guideX, 0); c.lineTo(ov.guideX, doc.h); } if (ov.guideY != null) { c.moveTo(0, ov.guideY); c.lineTo(doc.w, ov.guideY); } c.stroke(); c.restore(); }
     if (ov.stroke && ov.stroke.pts.length >= 2) { const s = ov.stroke; c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = s.w; c.strokeStyle = s.color; c.fillStyle = s.color; if (s.pts.length === 2) { c.beginPath(); c.arc(s.pts[0], s.pts[1], s.w / 2, 0, Math.PI * 2); c.fill(); } else { c.beginPath(); c.moveTo(s.pts[0], s.pts[1]); for (let i = 2; i < s.pts.length - 2; i += 2) c.quadraticCurveTo(s.pts[i], s.pts[i + 1], (s.pts[i] + s.pts[i + 2]) / 2, (s.pts[i + 1] + s.pts[i + 3]) / 2); c.lineTo(s.pts[s.pts.length - 2], s.pts[s.pts.length - 1]); c.stroke(); } c.restore(); }

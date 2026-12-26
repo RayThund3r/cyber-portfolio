@@ -77,7 +77,8 @@ function makeEnv(html, opts = {}) {
   const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { if (opts.storageBlocked) throw new Error('blocked'); if ([...store.values()].join('').length + String(v).length > quota) throw new Error('QuotaExceededError'); store.set(k, String(v)); }, removeItem: (k) => store.delete(k), _store: store };
   const winL = {}; const loc = { _h: opts.hash || '', protocol: opts.protocol || 'http:', get hash() { return this._h; }, set hash(v) { this._h = v ? (v[0] === '#' ? v : '#' + v) : ''; (winL.hashchange || []).forEach((f) => f({ type: 'hashchange' })); } };
   const errors = [], logs = [];
-  const RealDate = Date; const frozen = opts.now || (process.env.TEST_NOW ? Number(process.env.TEST_NOW) : 0); const FakeDate = frozen ? class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(frozen); } static now() { return frozen; } } : Date;   // TEST_NOW=<ms> freezes the clock for a whole test run
+  const RealDate = Date; const frozen = opts.now || (process.env.TEST_NOW ? Number(process.env.TEST_NOW) : 0); let skew = 0;   // simulated "think time": a real customer takes more than 1.2 s to fill a form, which the engine's spam guard relies on
+  const FakeDate = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super((frozen || RealDate.now()) + skew); } static now() { return (frozen || RealDate.now()) + skew; } };   // TEST_NOW=<ms> freezes the clock for a whole test run
   const sb = { document: doc, localStorage, location: loc, navigator: { onLine: true, userAgent: 'test' }, console: { error: (...a) => errors.push(a.join(' ')), log: (...a) => logs.push(a.join(' ')), warn() {} },
     setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame: (f) => setTimeout(f, 0), URL, Blob, Promise, JSON, Math, Date: FakeDate, Object, Array, String, Number, RegExp, Error, Proxy, AbortController, FormData: undefined, encodeURIComponent, decodeURIComponent, isFinite, isNaN, parseInt, parseFloat, Set, Map,
     fetch: opts.fetch || (async () => ({ ok: false })), pageYOffset: 0, innerWidth: 1280, matchMedia: () => ({ matches: !!opts.reduced, addEventListener() {}, addListener() {} }),
@@ -87,7 +88,7 @@ function makeEnv(html, opts = {}) {
   const load = (f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'engine', f), 'utf8'), ctx, { filename: f });
   return { doc, sb, ctx, load, errors, logs, localStorage, body, loc,
     $: (s) => doc.querySelector(s), $$: (s) => doc.querySelectorAll(s),
-    click: (el) => { if (!el) throw new Error('click: element not found'); return doc.fire('click', el); },
+    click: (el) => { if (!el) throw new Error('click: element not found'); if (/^(place|book|quote|contact|news)$/.test(String((el.dataset && el.dataset.act) || (el.getAttribute && el.getAttribute('data-act')) || ''))) skew += 3000; return doc.fire('click', el); },
     type: (el, v) => { if (!el) throw new Error('type: element not found'); el.value = v; doc.fire('input', el); doc.fire('change', el); },
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)) };
 }

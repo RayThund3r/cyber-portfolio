@@ -26,6 +26,8 @@ import { esc } from './util';
 import { FREE_LIMITS, type Limits } from '@/lib/premium/plans';
 import { buildSeoPack, injectHead } from '@/lib/premium/seo';
 import { buildDeployKit } from '@/lib/premium/deploy';
+import { pushOwner } from '@/server/webpush';
+import { applyBrand, cleanBrand } from '@/lib/builder/tryBrand';
 
 export interface AssetMeta { mime: string; bytes: number }
 export interface Asset { mime: string; data: string /* base64 */ }
@@ -94,12 +96,14 @@ async function insertProject(base: Omit<Project, 'id' | 'keyHash' | 'rev' | 'cre
   return { id, key };
 }
 
-export async function createProject(templateId: string, contact?: Project['contact']): Promise<{ id: string; key: string } | { error: string }> {
+export async function createProject(templateId: string, contact?: Project['contact'], brand?: unknown): Promise<{ id: string; key: string } | { error: string }> {
   const tpl = (await getTemplates()).find((t) => t.id === templateId && t.enabled);
   if (!tpl) return { error: 'That template is not available.' };
   if ((await listNames('projects')).length > 5000) return { error: 'The builder is temporarily full. Please contact us.' };
-  const config = sanitizeConfig(JSON.parse(JSON.stringify(tpl.config)), { assetIds: new Set() });
-  return insertProject({ templateId: tpl.id, templateName: tpl.name, name: `My ${tpl.name} site`, config, assets: {}, contact });
+  const base = sanitizeConfig(JSON.parse(JSON.stringify(tpl.config)), { assetIds: new Set() });
+  const config = sanitizeConfig(applyBrand(base, brand), { assetIds: new Set() });   // the visitor's "try your brand" choices (validated again here)
+  const bn = cleanBrand(brand).name;
+  return insertProject({ templateId: tpl.id, templateName: tpl.name, name: bn && tpl.config.kind === 'pro' ? bn : `My ${tpl.name} site`, config, assets: {}, contact });
 }
 
 export const isLocked = (p: Project) => !!p.order;
@@ -399,6 +403,7 @@ export async function placeOrder(id: string, key: string, c: { name: string; ema
   await update<Project | null>(pname(p.id), null, (d) => {
     if (d) { d.order = { ticket: ticket.id, at: new Date().toISOString(), price, snapshot }; d.contact = c; d.updatedAt = new Date().toISOString(); }
   });
+  void pushOwner({ title: 'Template order', body: `${ticket.id}`, url: '/admin?tab=tickets', kind: 'money' });
   await notifyOwner(`[${ticket.id}] Template order: ${p.templateName}`, `<p>${esc(c.name)} confirmed their site <strong>${esc(snapshot.brand.name)}</strong> (${esc(p.id)}) — price UGX ${price}. Verify payment in /admin → Tickets; the download unlocks when you confirm it.</p>`);
   return { ticket: ticket.id };
 }

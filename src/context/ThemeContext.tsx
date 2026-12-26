@@ -14,7 +14,7 @@ const STORAGE_KEY = 'sys_portfolio_theme';
 export type ColorMode = 'dark' | 'light';
 const MODE_KEY = 'sys_portfolio_mode';
 /** Browser-chrome colour (phone address bar) for each mode; matches --background. */
-const META_COLOR: Record<ColorMode, string> = { dark: '#09090b', light: '#f4f4f5' };
+const META_COLOR: Record<ColorMode, string> = { dark: '#09090b', light: '#eef3f8' };
 
 interface ThemeContextType {
   theme: Theme;

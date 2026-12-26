@@ -10,6 +10,9 @@ import { CATEGORIES, categoryOf } from '@/lib/builder/schema';
 import type { TemplateDef } from '@/lib/builder/templates';
 import { CURRENCIES, FALLBACK_RATES, effectiveUGX, formatMoney, type Rates } from '@/lib/builder/pricing';
 import SiteViewer from '@/components/builder/SiteViewer';
+import { thumbHtml, thumbSandbox } from '@/lib/builder/thumb';
+import BrandTray from '@/components/builder/BrandTray';
+import { applyBrand, cleanBrand, isDefaultBrand, type Brand } from '@/lib/builder/tryBrand';
 import Portal from '@/components/ui/Portal';
 import { post, lsGet, lsSet, fetchStatus, downloadProject, type OrderStatus } from '@/components/builder/lib';
 import PurchasePanel from '@/components/builder/PurchaseFlow';
@@ -32,15 +35,15 @@ function Thumb({ t }: { t: TemplateDef }) {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  // Thumbnails are static pictures: the frame is sandboxed without scripts, so every inline script is removed here
-  // (otherwise the browser logs "Blocked script execution" once per thumbnail). 'preview' shows all sections immediately.
-  const html = useMemo(() => (vis ? buildSite(t.config, { mode: 'preview', assetSrc: () => '' }).html.replace(/<script[\s\S]*?<\/script>/gi, '') : ''), [vis, t]);
+  // Classic designs are static pictures (scripts removed); Pro designs are drawn by their script, so they keep it (see lib/builder/thumb.ts).
+  // 'preview' shows all sections immediately.
+  const html = useMemo(() => (vis ? thumbHtml(t.config.kind, buildSite(t.config, { mode: 'preview', assetSrc: () => '' }).html) : ''), [vis, t]);
   return (
     <div ref={host} className="relative aspect-[16/10] overflow-hidden bg-zinc-900 border-b border-zinc-800">
       {vis ? (
         // hover slowly "scrolls" the page so people can see more of the design
         <div className="absolute top-0 left-0 w-full h-[210%] transition-transform duration-[2800ms] ease-in-out group-hover:-translate-y-[44%] group-focus-within:-translate-y-[44%] motion-reduce:transition-none">
-          <iframe title={`${t.name} preview`} sandbox={t.config.kind === 'pro' ? 'allow-scripts' : ''} srcDoc={html} loading="lazy" tabIndex={-1} aria-hidden="true" className="absolute top-0 left-0 border-0 pointer-events-none origin-top-left w-[333.4%] h-[333.4%] scale-[0.3] bg-white" />
+          <iframe title={`${t.name} preview`} sandbox={thumbSandbox(t.config.kind)} srcDoc={html} loading="lazy" tabIndex={-1} aria-hidden="true" className="absolute top-0 left-0 border-0 pointer-events-none origin-top-left w-[333.4%] h-[333.4%] scale-[0.3] bg-white" />
         </div>
       ) : <div className="absolute inset-0 animate-pulse bg-zinc-800/50" />}
     </div>
@@ -61,6 +64,9 @@ export default function Showcase() {
   const [err, setErr] = useState('');
   const [link, setLink] = useState('');
   const [preview, setPreview] = useState<TemplateDef | null>(null);
+  const [brand, setBrand] = useState<Brand>({});   // "Try your brand" choices for the design being previewed
+  useEffect(() => { setBrand({}); }, [preview?.id]);
+  const previewCfg = useMemo(() => (preview ? applyBrand(preview.config, brand) : null), [preview, brand]);
   // Purchase sheet: either a gallery design (new order) or a saved project (continue / download).
   const [buying, setBuying] = useState<{ tpl?: TemplateDef; project?: { id: string; key: string; name: string } } | null>(null);
   const [orders, setOrders] = useState<Record<string, OrderStatus | 'none'>>({});
@@ -122,10 +128,10 @@ export default function Showcase() {
   const start = useCallback(async (tpl: TemplateDef) => {
     setBusy(tpl.id); setErr('');
     try {
-      const d = await post('/api/builder', { action: 'create', templateId: tpl.id });
+      const d = await post('/api/builder', { action: 'create', templateId: tpl.id, ...(isDefaultBrand(brand) ? {} : { brand: cleanBrand(brand) }) });
       router.push(`/builder/edit?id=${d.id}&key=${encodeURIComponent(d.key)}`);
     } catch (e: any) { setErr(e.message); setBusy(null); }
-  }, [router]);
+  }, [router, brand]);
 
   const openLink = () => {
     try {
@@ -291,7 +297,8 @@ export default function Showcase() {
         <Portal>
         <div className="fixed inset-0 z-[65] bg-zinc-950" role="dialog" aria-modal="true" aria-label={`${preview.name} preview`}>
           <SiteViewer
-            config={preview.config}
+            config={previewCfg || preview.config}
+            tray={preview.config.kind === 'pro' ? <BrandTray brand={brand} onChange={setBrand} defaultName={preview.config.pro?.business.name || 'Your business'} /> : undefined}
             title={preview.name}
             subtitle={categoryOf(preview.category).label}
             onClose={() => setPreview(null)}
@@ -316,6 +323,7 @@ export default function Showcase() {
       {buying && (
         <Portal>
         <PurchasePanel
+          brand={buying.tpl && !buying.project && !isDefaultBrand(brand) ? cleanBrand(brand) : undefined}
           templateId={buying.tpl?.id}
           templateName={buying.tpl?.name ?? buying.project?.name ?? 'Your website'}
           priceUGX={buying.tpl ? ugx(buying.tpl) : null}

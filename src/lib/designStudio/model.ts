@@ -43,7 +43,7 @@ export interface Layer {
 export interface Palette { id: string; name: string; bg: string; ink: string; accent: string; soft: string }
 export type BgStyle = 'solid' | 'gradient' | 'dots' | 'grid' | 'stripes';
 export const BG_STYLES: { id: BgStyle; name: string }[] = [{ id: 'solid', name: 'Plain' }, { id: 'gradient', name: 'Fade' }, { id: 'dots', name: 'Dots' }, { id: 'grid', name: 'Grid' }, { id: 'stripes', name: 'Stripes' }];
-export interface Doc { w: number; h: number; formatId: string; palette: string; bgStyle: BgStyle; layers: Layer[]; title: string; transparent?: boolean; bgColor?: string }
+export interface Doc { w: number; h: number; formatId: string; palette: string; bgStyle: BgStyle; layers: Layer[]; title: string; transparent?: boolean; bgColor?: string; /** editing guides (rulers, margins...): saved with the design, never exported; see guides.ts */ guides?: import('./guides').PageGuides }
 export interface Format { id: string; name: string; hint: string; w: number; h: number }
 
 export const FORMATS: Format[] = [

@@ -31,6 +31,7 @@ import { DEFAULT_CONTENT } from '@/lib/siteContent';
 import { SiteContentProvider } from '@/context/SiteContentContext';
 import { DEFAULT_SETTINGS, publicSettings } from '@/lib/siteSettings';
 import { SiteSettingsProvider } from '@/context/SiteSettingsContext';
+import AdminVisibilitySync from '@/components/layout/AdminVisibilitySync';
 import MaintenanceGate from '@/components/layout/MaintenanceGate';
 import { SITE, whatsappDigits } from '@/utils/chatEngine/siteConfig';
 
@@ -157,6 +158,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeProvider>
           <ProjectsProvider projects={projects}>
             <SiteSettingsProvider settings={publicSet ?? DEFAULT_SETTINGS}>
+              <AdminVisibilitySync />
             <SiteContentProvider content={publicContent ?? DEFAULT_CONTENT}>
             <a
               href="#main"

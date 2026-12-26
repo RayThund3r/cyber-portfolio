@@ -151,8 +151,8 @@ t('readiness warnings catch the common Pro mistakes', () => {
   const w = readinessWarnings(mkPro('shop', (p) => { p.catalog.products = []; p.catalog.cash = false; })); assert.ok(w.some((x) => /placeholder/.test(x)) && w.some((x) => /no products/.test(x)) && w.some((x) => /payment method/.test(x)) && w.some((x) => /WhatsApp/.test(x)));
   assert.equal(readinessWarnings(mkPro('shop', (p) => { p.business.name = 'Real Co'; p.business.wa = '0700123456'; })).filter((x) => /placeholder|WhatsApp|payment|no products/.test(x)).length, 0);
 });
-t('ALL 20 TEMPLATES: valid categories, stable under sanitize, build in every mode; Pro ones boot in the engine without errors', () => {
-  const { PRESETS } = B('templates'), { CATEGORIES } = B('schema'); const cats = new Set(CATEGORIES.map((c) => c.id)); assert.equal(PRESETS.length, 20);
+t('ALL 25 TEMPLATES: valid categories, stable under sanitize, build in every mode; Pro ones boot in the engine without errors', () => {
+  const { PRESETS } = B('templates'), { CATEGORIES } = B('schema'); const cats = new Set(CATEGORIES.map((c) => c.id)); assert.equal(PRESETS.length, 25);
   for (const p of PRESETS) {
     assert.ok(cats.has(p.category), p.id + ' category'); const cfg = sanitizeConfig(p.config); assert.equal(JSON.stringify(cfg), JSON.stringify(p.config), p.id + ' unstable under sanitize (a field was silently altered)');
     for (const m of ['preview', 'view', 'export']) buildSite(cfg, { mode: m, assetSrc: (i) => i });

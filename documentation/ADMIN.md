@@ -76,3 +76,20 @@ Two optional items: **Auto-pay dial codes tested** (done when every dial code in
 
 ## Sample artwork (Round 99)
 The sample pictures on `/art` and in the repair gallery are drawn in code (`src/lib/art/*`) and vanish as soon as you add your first real piece. They are deterministic, so a picture is identical on every load. To change one, edit its function in the matching file and run `node tests/art.vector.test.cjs` after `node tests/build-server.mjs`; the test checks the picture is valid, the right size and safe to serve.
+
+## Picture library
+Admin, Portfolio, **Picture library**: upload photos once (JPG, PNG, WebP or GIF; they are shrunk to 1600 px in your browser). When you edit a project, press **Choose from the library** beside the main image, or **Add from the library** under the gallery. Every picture has its own `/media/...` link you can copy and use anywhere. You can rename or delete pictures; deleting one breaks any page that still uses its link. The library holds 300 pictures or 80 MB. Uploads live in the site's storage, so connect the Upstash database (Admin, Settings, Storage) or they can vanish when the host restarts.
+
+## Admin app, notifications and hiding the admin button
+**Hide the button:** Admin, Settings, switch on *Hide the admin button from visitors*. The menu, footer, terminal and chat then never mention the admin panel. Your panel still works at your `/admin` address and is still protected by your password (hiding is for looks, not security).
+
+**Install the Admin app:** open `/admin` on your phone, then Admin, Security, **Admin app**. Press *Install Admin app* (iPhone: Share, Add to Home Screen, then open it from the Home Screen). It is a separate app from the public site, with its own amber icon, that opens straight to your sign-in.
+
+**Notifications:** in the Admin app press *Turn on notifications*. You are buzzed for new requests and chat hand-offs, payments to check, software sales and reviews to approve, plus a security alert on every new admin sign-in (that one is always on). The lock screen shows only a generic title unless you switch on *Show details*. Up to 8 devices; remove a lost phone in the same tab and then change your password. Messages are encrypted from the server to your device.
+
+**Auto sign-out:** choose Never, 5, 15 or 60 minutes. In the installed app the default is 15. A sign-in never lasts more than 8 hours.
+
+**Keys:** the site creates its own notification keys the first time and keeps them in your data store. To keep the same keys across hosts, run `node scripts/vapid.mjs` and put the two lines in your environment (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`).
+
+Notifications need HTTPS (your Vercel address has it). On iPhone and iPad they need iOS 16.4 or newer and the Home Screen app.
+

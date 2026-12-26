@@ -69,9 +69,11 @@ export default function SiteFooter() {
             </Link>
           ))}
           <InstallButton />
+          {!features.hideAdmin && (
           <Link href="/admin" prefetch={false} className="hit py-1 text-accent/80 transition-colors hover:text-accent" aria-label="Admin panel" title="Owner panel (sign-in required)">
             <Icon name="lock" size={12} className="mr-1 align-[-1px]" />ADMIN
           </Link>
+          )}
           <button type="button" onClick={() => openChat()} className="hit py-1 transition-colors hover:text-accent">
             ASK_AI
           </button>

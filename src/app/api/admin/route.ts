@@ -16,6 +16,8 @@ import { listTickets, mutateTicket, getProjects, saveProjects, readStats, storag
 import { getTicketPhotos, deleteTicketPhotos } from '@/server/ticketPhotos';
 import { notifyCustomer, notifyOwner, reportServerError } from '@/server/mail';
 import { esc } from '@/server/util';
+import { addDevice, pushOwner, pushStatus, removeDevice, savePrefs } from '@/server/webpush';
+import { addMedia, deleteMedia, listMedia, mediaUrl, renameMedia } from '@/server/media';
 import { assetDataUrls, deleteProject, listProjects, loadProject } from '@/server/projects';
 import { getTemplates, saveTemplates } from '@/server/builderUtil';
 import { getRates } from '@/server/rates';
@@ -138,6 +140,7 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
     await createSession();
     await noteDevice(req, true);
     const entry = await audit(req, 'login', true);
+    void pushOwner({ title: 'New admin sign-in', body: `Signed in from ${entry.ip}`, url: '/admin/security', kind: 'security' });
     await notifyOwner('[admin] New sign-in to your admin panel', `<p>Signed in at ${esc(entry.at)}<br/>IP: ${esc(entry.ip)}<br/>Device: ${esc(entry.ua)}</p><p>If this wasn't you, open /admin → Insights → "Log out all devices" and change your password (Admin → Security).</p>`);
     return ok();
   }
@@ -279,6 +282,29 @@ async function handle(req: Request, seen: { action: string }): Promise<Response>
 
       case 'projects':
         return ok({ projects: await getProjects() });
+
+      // Installed admin app: notification devices (only a signed-in admin can reach this)
+      case 'push.status': return ok(await pushStatus());
+      case 'push.subscribe': {
+        const sub = body?.subscription || {};
+        const r = await addDevice({ endpoint: sub.endpoint, keys: sub.keys, label: body?.label });
+        if ('error' in r) return bad(r.error, r.status);
+        await audit(req, 'push-device-added', true);
+        return ok({ id: r.id });
+      }
+      case 'push.unsubscribe': await removeDevice(String(body?.id || '')); await audit(req, 'push-device-removed', true); return ok();
+      case 'push.prefs': await savePrefs(body?.prefs && typeof body.prefs === 'object' ? body.prefs : {}); return ok(await pushStatus());
+      case 'push.test': return ok({ reached: await pushOwner({ title: 'Test notification', body: 'Your admin app can reach this device.', url: '/admin', kind: 'test' }) });
+
+      // Picture library
+      case 'media.list': return ok(await listMedia());
+      case 'media.upload': {
+        const r = await addMedia(body?.name, body?.mime, body?.data);
+        if ('error' in r) return bad(r.error, r.status);
+        return ok({ item: r, url: mediaUrl(r) });
+      }
+      case 'media.rename': await renameMedia(String(body?.id || ''), body?.name); return ok();
+      case 'media.delete': await deleteMedia(String(body?.id || '')); await audit(req, 'media-delete', true); return ok();
 
       case 'project.save': {
         const items = [...(await getProjects())];

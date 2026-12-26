@@ -10,6 +10,7 @@ import { isBlocked, logThreat } from '@/server/safety';
 import { getSpamCfg, logSpam } from '@/server/spam';
 import { validPhotos, saveTicketPhotos } from '@/server/ticketPhotos';
 import { ATTACH, extOf, kindOfName, matchesSignature, sanitizeFilename } from '@/lib/attachmentRules';
+import { pushOwner } from '@/server/webpush';
 
 export const runtime = 'nodejs';
 
@@ -156,6 +157,7 @@ export async function POST(request: Request) {
 
   if (held) return NextResponse.json({ success: true, ...(isChat ? {} : { ticket: ticketId }), emailed: false }); // saved for review, owner not emailed
 
+  void pushOwner({ title: isChat ? 'New chat hand-off' : 'New request', body: `${isChat ? 'chat' : kind} · ${ticketId}${name ? ' · ' + name : ''}`, url: '/admin?tab=tickets', kind: 'tickets' });   // the phone buzzes even if email is not set up
   const r = resend();
   if (!r) {
     console.error('[contact] RESEND_API_KEY missing — owner not emailed. Ticket stored:', stored);

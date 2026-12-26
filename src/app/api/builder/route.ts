@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   switch (action) {
     case 'create': {
       if (rateLimit(`b-create:${ip}`, 30, 60 * 60_000)) return bad('You have started a lot of sites in the last hour. Please open one of them from "Your projects", or try again a bit later.', 429);
-      const r = await createProject(clean(b?.templateId, 30));
+      const r = await createProject(clean(b?.templateId, 30), undefined, b?.brand);
       return 'error' in r ? bad(r.error) : ok(r);
     }
 

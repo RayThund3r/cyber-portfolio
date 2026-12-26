@@ -15,12 +15,18 @@ import { drawDoc, ensureFonts, handlePoints, hitTest, layerBox, measure, MASKS, 
 import { docToSvg, jpegToPdf } from '@/lib/designStudio/svg';
 import { registerJarvis, type JarvisAction } from '@/lib/jarvis/bus';
 import PremiumStudio from './PremiumStudio';
+import PagePanel from './PagePanel';
+import ColourManager from './ColourManager';
+import Rulers, { RULER } from './Rulers';
+import { BORDER_STYLES, anyGuide, buildBorderLayers, guidesOf, isBorder, snapLines, withoutBorder, type BorderStyle } from '@/lib/designStudio/guides';
+import { normHex, visionMatrix, type Vision } from '@/lib/designStudio/colorTools';
+import { actionsFor, describeSpec, specFromPrompt } from '@/lib/designStudio/promptDesign';
 import PremiumDialog from '@/components/premium/PremiumDialog';
 import { premiumPost } from '@/components/premium/usePremium';
 import { MAX_PIXELS } from '@/lib/premium/studioTools';
 import { publishScreen } from '@/lib/jarvis/screen';
 
-type Tab = 'looks' | 'add' | 'edit' | 'layers' | 'colours' | 'coach' | 'learn';
+type Tab = 'looks' | 'add' | 'edit' | 'layers' | 'colours' | 'page' | 'coach' | 'learn';
 const safe = <T,>(f: () => T, d: T): T => { try { return f(); } catch { return d; } };
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 const btn = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-zinc-200 transition hover:border-accent/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40';
@@ -75,6 +81,14 @@ export default function Studio() {
   const [brand, setBrand] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('studio_brand') || '[]'); } catch { return []; } });
   const [brush, setBrush] = useState({ size: 0.012, paint: { role: 'accent' } as Paint });
   const [showGrid, setShowGrid] = useState(false);
+  // Simple shows the essentials; Full shows everything. The choice is remembered on this device.
+  const [view, setViewState] = useState<'compact' | 'full'>('full');
+  const [vision, setVision] = useState<Vision | null>(null);
+  const [promptText, setPromptText] = useState('');
+  const [busyPrompt, setBusyPrompt] = useState(false);
+  const full = view === 'full';
+  const saveBrand = (hex: string) => { const n = normHex(hex); if (!n) return; setBrand((prev) => { const next = [n, ...prev.filter((x) => x !== n)].slice(0, 24); safe(() => localStorage.setItem('studio_brand', JSON.stringify(next)), undefined); return next; }); };
+  const setView = (v: 'compact' | 'full') => { setViewState(v); safe(() => localStorage.setItem('studio_view', v), undefined); };
   const [fontCat, setFontCat] = useState<FontCat>('basic');
   const [, fontTick] = useState(0);
   const strokeRef = useRef<{ pts: number[] } | null>(null);
@@ -99,6 +113,7 @@ export default function Studio() {
     setReady(true);
     void migrateLegacy().then(() => { refreshFiles(); const o = new URLSearchParams(window.location.search).get('open'); if (o) { window.history.replaceState(null, '', window.location.pathname); void openFile(o); } });
     setHint(safe(() => localStorage.getItem('studio_hint') !== '1', true));
+    setViewState(safe(() => (localStorage.getItem('studio_view') === 'compact' ? 'compact' : 'full'), 'full'));
   }, []);
   // every change is saved to "My designs" a moment after the last edit, photos included
   useEffect(() => { if (stage !== 'edit') { if (stage === 'format') refreshFiles(); fileId.current = null; } }, [stage, refreshFiles]);
@@ -127,6 +142,7 @@ export default function Studio() {
     f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect();
   }, [doc?.w, doc?.h, stage]); // eslint-disable-line react-hooks/exhaustive-deps
   const pal = doc ? paletteOf(doc.palette) : PALETTES[0];
+  const gd = doc ? guidesOf(doc) : guidesOf({});
   const layer = doc?.layers.find((l) => l.id === sel) ?? null;
   const report = useMemo(() => (doc && ready ? coach(doc, measure) : null), [doc, ready]);
 
@@ -140,7 +156,7 @@ export default function Studio() {
     px.current = r.width ? d.w / r.width : 1;
     x.setTransform(bw / d.w, 0, 0, bw / d.w, 0, 0);
     const sp = strokeRef.current; const pc = colorOf(brush.paint, paletteOf(d.palette));
-    drawDoc(x, d, imgs.current, { selected: sel, extra, marquee: marquee.current, pen: penRef.current.length ? { pts: penRef.current, closing: false } : null, guideX: guides.current.x, guideY: guides.current.y, px: px.current, grid: showGrid, stroke: sp ? { pts: sp.pts, w: Math.max(2, Math.min(d.w, d.h) * brush.size), color: pc } : null });
+    drawDoc(x, d, imgs.current, { selected: sel, extra, marquee: marquee.current, pen: penRef.current.length ? { pts: penRef.current, closing: false } : null, guideX: guides.current.x, guideY: guides.current.y, px: px.current, grid: showGrid, guidesOn: (() => { const gd = guidesOf(d); return anyGuide(gd) ? gd : null; })(), stroke: sp ? { pts: sp.pts, w: Math.max(2, Math.min(d.w, d.h) * brush.size), color: pc } : null });
   }, [sel, extra, showGrid, brush]);
   useEffect(() => { paint(); }, [paint, doc, stage, fit, zoom]);
   useEffect(() => { const f = () => paint(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [paint]);
@@ -180,7 +196,7 @@ export default function Studio() {
     set({ ...d, layers: d.layers.map((l) => { const o = mv.get(l.id); return o === undefined ? l : { ...l, [axis]: l[axis] + o }; }) });
   };
   const moveLayer = (id: string, dir: 1 | -1) => { const d = docRef.current; if (!d) return; const i = d.layers.findIndex((l) => l.id === id); const j = clamp(i + dir, 0, d.layers.length - 1); if (i < 0 || i === j) return; const a = [...d.layers]; [a[i], a[j]] = [a[j], a[i]]; set({ ...d, layers: a }); };
-  const layerName = (l: Layer) => (l.kind === 'text' ? (l.text || 'Text').slice(0, 28) : l.kind === 'image' ? 'Photo' : l.kind === 'icon' ? (ICONS[l.icon ?? '']?.name ?? 'Icon') : l.kind === 'draw' ? 'Drawing' : l.kind === 'poly' ? (l.star ? 'Star' : 'Shape') : l.name || (l.kind === 'ellipse' ? 'Circle' : 'Shape'));
+  const layerName = (l: Layer) => (isBorder(l) ? 'Page border' : l.kind === 'text' ? (l.text || 'Text').slice(0, 28) : l.kind === 'image' ? 'Photo' : l.kind === 'icon' ? (ICONS[l.icon ?? '']?.name ?? 'Icon') : l.kind === 'draw' ? 'Drawing' : l.kind === 'poly' ? (l.star ? 'Star' : 'Shape') : l.name || (l.kind === 'ellipse' ? 'Circle' : 'Shape'));
   const min = doc ? Math.min(doc.w, doc.h) : 1000;
 
   const addText = (kind: 'head' | 'sub' | 'small') => {
@@ -198,9 +214,16 @@ export default function Studio() {
       : { ...base, kind: 'rect', w: s, h: s, radius: kind === 'round' ? s * 0.12 : 0 });
   };
 
-  const addIcon = (key: string) => {
-    const d = docRef.current; if (!d) return; const s = min * 0.2;
-    addLayer({ id: newId(), kind: 'icon', icon: key, x: (d.w - s) / 2, y: (d.h - s) / 2, w: s, h: s, rot: 0, opacity: 1, fill: { role: 'accent' }, name: ICONS[key]?.name });
+  // the corner (or the middle) where an icon covers the least: used when the assistant adds one, so it never lands on the headline
+  const freeSpot = (d: Doc, s: number) => {
+    const m = Math.min(d.w, d.h) * 0.06; const boxes = d.layers.filter((l) => !l.hidden && !isBorder(l) && !(l.w >= d.w * 0.95 && l.h >= d.h * 0.95)).map(layerBox);
+    const cands = [{ x: d.w - s - m, y: m }, { x: m, y: m }, { x: d.w - s - m, y: d.h - s - m }, { x: m, y: d.h - s - m }, { x: (d.w - s) / 2, y: (d.h - s) / 2 }];
+    const hit = (c: { x: number; y: number }) => boxes.reduce((t, q) => t + Math.max(0, Math.min(c.x + s, q.x + q.w) - Math.max(c.x, q.x)) * Math.max(0, Math.min(c.y + s, q.y + q.h) - Math.max(c.y, q.y)), 0);
+    return cands.map((c) => ({ c, o: hit(c) })).sort((p, q) => p.o - q.o)[0].c;
+  };
+  const addIcon = (key: string, auto = false) => {
+    const d = docRef.current; if (!d) return; const s = min * (auto ? 0.16 : 0.2); const at = auto ? freeSpot(d, s) : { x: (d.w - s) / 2, y: (d.h - s) / 2 };
+    addLayer({ id: newId(), kind: 'icon', icon: key, x: at.x, y: at.y, w: s, h: s, rot: 0, opacity: 1, fill: { role: 'accent' }, name: ICONS[key]?.name });
   };
   const dupLayer = (id: string) => { const d = docRef.current; const l = d?.layers.find((x) => x.id === id); if (!d || !l) return; const c = { ...l, id: newId(), x: l.x + d.w * 0.03, y: l.y + d.h * 0.03 }; set({ ...d, layers: [...d.layers, c] }); setSel(c.id); };
   const delLayer = (id: string) => { const d = docRef.current; if (!d) return; set({ ...d, layers: d.layers.filter((x) => x.id !== id) }); setSel(null); setTab('add'); };
@@ -278,6 +301,7 @@ export default function Studio() {
       let nx = g.ox + (p.x - g.sx), ny = g.oy + (p.y - g.sy); const b = layerBox(l); const tol = 9 * px.current;
       const others = d.layers.filter((o) => o.id !== l.id && !o.hidden).map((o) => ({ o, b: layerBox(o) }));
       const xs = [0, d.w / 2, d.w, ...others.flatMap(({ b: q }) => [q.x, q.x + q.w / 2, q.x + q.w])], ys = [0, d.h / 2, d.h, ...others.flatMap(({ b: q }) => [q.y, q.y + q.h / 2, q.y + q.h])];
+      { const sl = snapLines(d, guidesOf(d)); xs.push(...sl.xs); ys.push(...sl.ys); }
       const sx = e.altKey ? null : snapTo([nx, nx + b.w / 2, nx + b.w], xs, tol), sy = e.altKey ? null : snapTo([ny, ny + b.h / 2, ny + b.h], ys, tol);
       guides.current = { x: sx ? sx.at : null, y: sy ? sy.at : null }; if (sx) nx += sx.d; if (sy) ny += sy.d;
       next = { ...l, x: nx, y: ny };
@@ -378,12 +402,17 @@ export default function Studio() {
     const texts = () => docRef.current!.layers.filter((l) => l.kind === 'text');
     switch (a.do) {
       case 'undo': undo(); return; case 'redo': redo(); return;
-      case 'text': { const size = a.size === 'big' ? 'head' : a.size === 'small' ? 'small' : 'sub'; const t = str(a.text, 400); const before = docRef.current!.layers.length; addText(size); await new Promise((r) => setTimeout(r, 40)); const dd = docRef.current!; if (dd.layers.length > before) { const l = dd.layers[dd.layers.length - 1]; set({ ...dd, layers: dd.layers.map((x) => (x.id === l.id ? { ...x, text: t } : x)) }); } return; }
+      case 'text': { const size = a.size === 'big' ? 'head' : a.size === 'small' ? 'small' : 'sub'; const t = str(a.text, 400); const before = docRef.current!.layers.length; addText(size); await new Promise((r) => setTimeout(r, 40)); const dd = docRef.current!; if (dd.layers.length > before) {
+        const l = dd.layers[dd.layers.length - 1]; let y = l.y;
+        // "stack" puts a detail line under the lowest line of text already on the design, so several details never land on top of each other
+        if (a.stack) { const others = dd.layers.slice(0, -1).filter((x) => !x.hidden && !isBorder(x) && (x.kind === 'text' || ((x.kind === 'rect' || x.kind === 'ellipse') && x.h < dd.h * 0.4 && x.w < dd.w * 0.95))); const bottom = others.reduce((m, x) => { const b = layerBox(x); return Math.max(m, b.y + b.h); }, 0); y = Math.max(0, Math.min(bottom + dd.h * 0.025, dd.h * 0.93 - l.h)); }
+        set({ ...dd, layers: dd.layers.map((x) => (x.id === l.id ? { ...x, text: t, y } : x)) });
+      } return; }
       case 'headline': { const t = str(a.text, 200); const h = texts()[0]; if (h) patch(h.id, { text: t }); else { addText('head'); await new Promise((r) => setTimeout(r, 40)); const dd = docRef.current!; const l = dd.layers[dd.layers.length - 1]; if (l) set({ ...dd, layers: dd.layers.map((x) => (x.id === l.id ? { ...x, text: t } : x)) }); } return; }
       case 'subline': { const t = str(a.text, 300); const h = texts()[1]; if (h) patch(h.id, { text: t }); else return 'This design has no supporting line to change. Tell me to add some words.'; return; }
       case 'title': set({ ...d, title: str(a.text, 50) }, 'title'); return;
       case 'shape': { const ok = ['rect', 'round', 'ellipse', 'line', 'pill', 'triangle', 'diamond', 'pentagon', 'hexagon', 'star', 'burst']; if (ok.includes(String(a.kind))) addShape(a.kind as Parameters<typeof addShape>[0]); return; }
-      case 'icon': if (ICONS[String(a.name)]) addIcon(String(a.name)); return;
+      case 'icon': { const k = String(a.name); if (!ICONS[k]) return; if (a.swap) { const ex = d.layers.find((l) => l.kind === 'icon' && !isBorder(l)); if (ex) { patch(ex.id, { icon: k, name: ICONS[k]?.name }); return; } addIcon(k, true); return; } addIcon(k); return; }
       case 'bg': { const h = str(a.hex, 9); if (/^#[0-9a-f]{6}$/i.test(h)) set({ ...d, bgColor: h, transparent: false }); return; }
       case 'bgstyle': { const sId = BG_STYLES.find((b) => b.id === a.style)?.id; if (sId) set({ ...d, bgStyle: sId as Doc['bgStyle'] }); return; }
       case 'transparent': set({ ...d, transparent: !!a.on }); return;
@@ -402,10 +431,31 @@ export default function Studio() {
       case 'duplicate': { const c = cur(); if (!c) return 'Tap an item on the design first, then ask again.'; dupLayer(c.id); return; }
       case 'dash': { const c = cur(); if (!c || !(c.kind === 'draw' || c.kind === 'rect' || c.kind === 'ellipse' || c.kind === 'poly')) return 'Tap a shape or line first, then ask again.'; const v = a.style === 'dotted' ? 'dotted' : a.style === 'solid' ? 'solid' : 'dashed'; patch(c.id, { dash: v }); return; }
       case 'clear': set({ ...d, layers: [] }); setSel(null); return;
+      case 'guides': {
+        const what = str(a.what, 20); const g0 = guidesOf(d); const v = a.on !== false;
+        const map: Record<string, Partial<typeof g0>> = { rulers: { rulers: v }, margins: v ? { showMargin: true, margin: g0.margin || 5 } : { showMargin: false }, bleed: { showBleed: v }, safe: { safe: v }, centre: { centre: v }, snap: { snap: v }, columns: v ? { columns: Math.max(2, Math.min(12, Number(a.n) || 3)) } : { columns: 0 }, grid: v ? { grid: Math.max(5, Math.min(200, Number(a.n) || 50)) } : { grid: 0 } };
+        if (what === 'none') { set({ ...d, guides: guidesOf({}) }); return 'All guides are off.'; }
+        if (!map[what]) return; set({ ...d, guides: { ...g0, ...map[what] } }, 'guides'); setView('full'); setTab('page'); return;
+      }
+      case 'border': {
+        if (a.on === false) { set({ ...d, layers: withoutBorder(d.layers) }); return 'Border removed.'; }
+        const st = BORDER_STYLES.some((b) => b.id === a.style) ? (a.style as BorderStyle) : 'line'; const hex = normHex(a.hex); const paint: Paint = hex ? { hex } : { role: 'accent' };
+        set({ ...d, layers: [...withoutBorder(d.layers), ...buildBorderLayers(d, { style: st, width: 0.8, inset: 4, paint }, newId).map((l) => ({ ...l, locked: true }))] }); return;
+      }
+      case 'view': setView(a.mode === 'compact' ? 'compact' : 'full'); return;
       case 'export': { const t = a.type; if (t === 'png' || t === 'jpeg' || t === 'svg' || t === 'pdf') { setExp((e) => ({ ...e, type: t })); await new Promise((r) => setTimeout(r, 150)); await downloadRef.current(); } return; }
     }
   };
   const jarvisRef = useRef(jarvisRun); jarvisRef.current = jarvisRun;
+  // "Describe your design": the same planner the assistant uses, run here with the studio's own actions
+  const designFromPrompt = async (raw: string) => {
+    if (busyPrompt) return; const spec = specFromPrompt(raw);
+    if (!spec) { say('Say what it is for, like: a poster for my barbershop opening on Friday.'); return; }
+    if (stage === 'edit' && hist.current.past.length > 0 && !await ask('Start a new design from your description? The one you are working on stays in My designs.', { confirmLabel: 'Design it' })) return;
+    setBusyPrompt(true);
+    try { for (const a of actionsFor(spec)) { await jarvisRef.current(a as JarvisAction); await new Promise((r) => setTimeout(r, 0)); } setPromptText(''); say(`Done: ${describeSpec(spec)}.`); }
+    finally { setBusyPrompt(false); }
+  };
   const downloadRef = useRef(download); downloadRef.current = download;
   useEffect(() => registerJarvis('studio', (a) => jarvisRef.current(a)), []);
   // Tell the assistant what is on screen, so "what am I looking at?" is answered about THIS design.
@@ -432,6 +482,12 @@ export default function Studio() {
       <Link href="/art" className="text-sm text-zinc-500 hover:text-accent">Back to the gallery</Link>
       <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Design studio</h1>
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-400">Make a poster, flyer or social post in minutes. Choose a size, start from a look, and the coach tells you how to make it better. Nothing is uploaded and nothing costs money.</p>
+      <form className="mt-6 rounded-2xl border border-accent/30 bg-accent/5 p-4" onSubmit={(e) => { e.preventDefault(); void designFromPrompt(promptText); }} aria-labelledby="describe">
+        <h2 id="describe" className="text-sm font-semibold text-white">Describe it and I will design it</h2>
+        <p className="mt-1 text-xs text-zinc-400">Say what it is for, the name, the date and place, and a colour if you like. You can change everything afterwards.</p>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row"><textarea value={promptText} onChange={(e) => setPromptText(e.target.value.slice(0, 400))} rows={2} aria-label="Describe your design" placeholder="A gold and black poster for Fresh Cuts barbershop, grand opening Friday 5 January at 4pm in Ntinda" className="min-h-12 flex-1 resize-y rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-600" />
+          <button type="submit" disabled={busyPrompt || promptText.trim().length < 6} className={`${primary} sm:self-end`}><Icon name="spark" size={16} /> {busyPrompt ? 'Designing' : 'Design it'}</button></div>
+      </form>
       <section aria-labelledby="mine" className="mt-8">
         <div className="flex items-center justify-between gap-3"><h2 id="mine" className="text-sm font-semibold text-zinc-300">My designs {files.length > 0 && <span className="text-zinc-500">({files.length})</span>}</h2>
           <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-3 text-xs text-zinc-300 hover:border-accent/50"><Icon name="upload" size={14} /> Open a project file<input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} /></label></div>
@@ -486,10 +542,12 @@ export default function Studio() {
 
   // ================= step 3: editor =================
   if (!doc) return null;
-  const tabs: { id: Tab; label: string; icon: 'layout' | 'layers' | 'plus' | 'pencil' | 'palette' | 'trophy' | 'lightbulb' }[] = [
+  const tabs: { id: Tab; label: string; icon: 'layout' | 'layers' | 'plus' | 'pencil' | 'palette' | 'trophy' | 'lightbulb' | 'grid' }[] = [
     { id: 'looks', label: 'Looks', icon: 'layout' }, { id: 'add', label: 'Add', icon: 'plus' }, { id: 'edit', label: 'Edit', icon: 'pencil' }, { id: 'layers', label: 'Layers', icon: 'layers' },
-    { id: 'colours', label: 'Colours', icon: 'palette' }, { id: 'coach', label: 'Coach', icon: 'trophy' }, { id: 'learn', label: 'Learn', icon: 'lightbulb' },
+    { id: 'colours', label: 'Colours', icon: 'palette' }, { id: 'page', label: 'Page', icon: 'grid' }, { id: 'coach', label: 'Coach', icon: 'trophy' }, { id: 'learn', label: 'Learn', icon: 'lightbulb' },
   ];
+  // Simple view keeps the four tabs most people use; Full shows all of them
+  const shownTabs = full ? tabs : tabs.filter((t) => t.id === 'looks' || t.id === 'add' || t.id === 'edit' || t.id === 'colours');
   const swatch = (p: Paint, label: string) => { const c = colorOf(p, pal); const on = !!layer && JSON.stringify(layer.fill) === JSON.stringify(p); return (
     <button key={label} type="button" title={label} aria-label={label} aria-pressed={on} onClick={() => layer && patch(layer.id, { fill: p })} className={`h-9 w-9 cursor-pointer rounded-full border-2 ${on ? 'border-accent' : 'border-white/20'}`} style={{ background: c }} />); };
   type Field = 'fill' | 'fill2' | 'stroke';
@@ -543,9 +601,13 @@ export default function Studio() {
         </div>
         <div ref={stageRef} className="relative flex min-h-[50dvh] flex-1 flex-col lg:min-h-0 bg-[#0a0d11] bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]" onPointerDown={(e) => { if (e.target === e.currentTarget) setSel(null); }}>
           <div className="flex min-h-0 flex-1 overflow-auto p-3 sm:p-6" onClick={() => setMenu(false)}>
+            <div className="relative m-auto shrink-0" style={gd.rulers && fit ? { paddingLeft: RULER, paddingTop: RULER } : undefined}>
+              {gd.rulers && fit > 0 && <Rulers doc={doc} g={gd} scale={fit * zoom} onAdd={(axis, at) => { const list = axis === 'x' ? gd.gx : gd.gy; if (list.length >= 20) { say('That is plenty of guide lines.'); return; } set({ ...doc, guides: { ...gd, ...(axis === 'x' ? { gx: [...new Set([...gd.gx, at])].sort((a, b) => a - b) } : { gy: [...new Set([...gd.gy, at])].sort((a, b) => a - b) }) } }, 'guides'); }} />}
+              {vision && vision !== 'greyscale' && <svg width="0" height="0" aria-hidden className="absolute"><filter id="studio-vision" colorInterpolationFilters="linearRGB"><feColorMatrix type="matrix" values={visionMatrix(vision)} /></filter></svg>}
             <canvas ref={cv} role="img" aria-label={`${doc.title}. Tap a part of the design to edit it.`}
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={(e) => { const h = hitTest(doc, toDoc(e).x, toDoc(e).y); if (h?.kind === 'text') { setSel(h.id); setTab('edit'); setTimeout(() => textRef.current?.focus(), 50); } }}
-              className={`m-auto block shrink-0 touch-none rounded-sm shadow-2xl shadow-black/70 ring-1 ring-white/10 ${tool === 'brush' ? 'cursor-crosshair' : ''}`} style={fit ? { width: Math.round(doc.w * fit * zoom), height: Math.round(doc.h * fit * zoom) } : { width: 'auto', maxHeight: '44vh', aspectRatio: `${doc.w} / ${doc.h}` }} />
+              className={`block shrink-0 touch-none rounded-sm shadow-2xl shadow-black/70 ring-1 ring-white/10 ${tool === 'brush' ? 'cursor-crosshair' : ''}`} style={{ ...(fit ? { width: Math.round(doc.w * fit * zoom), height: Math.round(doc.h * fit * zoom) } : { width: 'auto', maxHeight: '44vh', aspectRatio: `${doc.w} / ${doc.h}` }), ...(vision ? { filter: vision === 'greyscale' ? 'grayscale(1)' : 'url(#studio-vision)' } : null) }} />
+            </div>
           </div>
           {/* floating controls: zoom, and quick actions for the selected item */}
           <div className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-wrap items-center justify-center gap-2 px-2">
@@ -569,9 +631,15 @@ export default function Studio() {
 
       {/* panel */}
       <aside className="flex w-full flex-col border-t border-white/10 lg:h-dvh lg:w-[22rem] lg:shrink-0 lg:border-l lg:border-t-0" aria-label="Design tools">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-1.5">
+          <span className="text-[11px] text-zinc-500" id="view-label">Tools</span>
+          <div role="group" aria-labelledby="view-label" className="flex rounded-full border border-white/10 p-0.5">
+            {([['compact', 'Simple'], ['full', 'Full']] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => { setView(k); if (k === 'compact' && !(tab === 'looks' || tab === 'add' || tab === 'edit' || tab === 'colours')) setTab('edit'); }} className={`min-h-8 cursor-pointer rounded-full px-3 text-[11px] transition ${view === k ? 'bg-accent-strong font-semibold text-black' : 'text-zinc-300 hover:text-white'}`}>{n}</button>)}
+          </div>
+        </div>
         <div role="tablist" aria-label="Tools" className="flex shrink-0 overflow-x-auto border-b border-white/10">
-          {tabs.map((t) => (
-            <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-2 text-[11px] transition ${tab === t.id ? 'border-b-2 border-accent text-accent' : 'border-b-2 border-transparent text-zinc-500 hover:text-zinc-200'}`}>
+          {shownTabs.map((t) => (
+            <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`flex min-h-12 min-w-[3.5rem] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-2 text-[11px] transition ${tab === t.id ? 'border-b-2 border-accent text-accent' : 'border-b-2 border-transparent text-zinc-500 hover:text-zinc-200'}`}>
               <Icon name={t.icon} size={16} />{t.label}{t.id === 'coach' && report && <span className="sr-only"> score {report.score}</span>}
             </button>
           ))}
@@ -579,6 +647,10 @@ export default function Studio() {
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" role="tabpanel">
 
           {tab === 'looks' && <>
+            <form className="space-y-2 rounded-xl border border-accent/30 bg-accent/5 p-3" onSubmit={(e) => { e.preventDefault(); void designFromPrompt(promptText); }}>
+              <label className="block text-xs font-semibold text-zinc-200" htmlFor="studio-describe">Describe it and I will design it</label>
+              <textarea id="studio-describe" value={promptText} onChange={(e) => setPromptText(e.target.value.slice(0, 400))} rows={3} placeholder="A flyer for a phone repair shop, call 0700 123 456" className="w-full resize-y rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-600" />
+              <button type="submit" disabled={busyPrompt || promptText.trim().length < 6} className={`${primary} w-full`}><Icon name="spark" size={16} /> {busyPrompt ? 'Designing' : 'Design it'}</button></form>
             <p className="text-xs text-zinc-400">Switch look any time. Your words come with you.</p>
             <ul className="grid grid-cols-2 gap-3">
               {LOOKS.map((l) => <li key={l.id}><button type="button" onClick={() => applyLook(l.id)} className="group w-full cursor-pointer text-left"><span className="block overflow-hidden rounded-lg border border-white/10 group-hover:border-accent/60"><Thumb doc={startDoc(doc.formatId, l.id)} imgs={imgs.current} /></span><span className="mt-1 block text-xs font-medium text-zinc-200">{l.name}</span></button></li>)}
@@ -688,6 +760,7 @@ export default function Studio() {
               <div><div className="mb-1 text-xs text-zinc-400">Crop to a shape</div><div className="flex flex-wrap gap-1.5">{([[undefined, 'Box'], ['circle', 'Circle'], ['hexagon', 'Hexagon'], ['star', 'Star'], ['diamond', 'Diamond'], ['triangle', 'Triangle']] as const).map(([k, n]) => <button key={n} type="button" aria-pressed={(layer.mask ?? undefined) === k} className={`${btn} !min-h-9 !px-3 text-xs ${(layer.mask ?? undefined) === k ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, k === 'circle' ? { mask: 'circle', radius: Math.min(layer.w, layer.h) / 2 } : { mask: k, radius: layer.mask === 'circle' ? 0 : layer.radius })}>{n}</button>)}</div></div>
               <p className="text-xs text-zinc-500">Filters work in Chrome, Edge, Firefox and Samsung Internet. Safari ignores them.</p>
             </div>}
+            <div className={full ? 'space-y-4' : 'hidden'}>
             {layer.kind !== 'image' && layer.kind !== 'text' && (layer.fill2
               ? <div className="space-y-3 rounded-xl border border-white/10 p-3">{colourRow('fill2', 'Second colour')}{range('Gradient angle', layer.angle ?? 45, 0, 360, 1, (n) => patch(layer.id, { angle: n }, 'ang'), 'ang', (n) => `${Math.round(n)} degrees`)}<button type="button" className={`${btn} w-full`} onClick={() => patch(layer.id, { fill2: undefined })}>Remove the gradient</button></div>
               : <button type="button" className={`${btn} w-full`} onClick={() => patch(layer.id, { fill2: { role: 'role' in layer.fill && layer.fill.role === 'accent' ? 'ink' : 'accent' }, angle: 45 })}>Blend into a second colour</button>)}
@@ -700,6 +773,7 @@ export default function Studio() {
                 : range('Border thickness', layer.strokeW ?? 6, 1, Math.round(min * 0.06), 1, (n) => patch(layer.id, { strokeW: n }, 'bw'), 'bw')}
                 <button type="button" className={`${btn} w-full`} onClick={() => patch(layer.id, { stroke: undefined, strokeW: 0, outline: 0 })}>Remove it</button></div>
               : <button type="button" className={`${btn} w-full`} onClick={() => patch(layer.id, layer.kind === 'text' ? { stroke: { role: 'accent' }, outline: 0.05 } : { stroke: { role: 'ink' }, strokeW: Math.max(4, Math.round(min * 0.008)) })}>{layer.kind === 'text' ? 'Add a coloured outline' : 'Add a border'}</button>)}
+            </div>
             <div className="rounded-xl border border-white/10 p-3"><div className="mb-2 text-xs font-semibold text-zinc-300">Effects</div>
               <div className="grid grid-cols-2 gap-2">
                 {layer.kind !== 'text' && <button type="button" aria-pressed={!!layer.shadow} className={`${btn} !min-h-10 text-xs ${layer.shadow ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, { shadow: !layer.shadow })}>Shadow</button>}
@@ -707,7 +781,7 @@ export default function Studio() {
                 {layer.kind !== 'text' && <button type="button" aria-pressed={!!layer.flipY} className={`${btn} !min-h-10 text-xs ${layer.flipY ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, { flipY: !layer.flipY })}>Flip upside down</button>}
                 <button type="button" aria-pressed={!!layer.locked} className={`${btn} !min-h-10 text-xs ${layer.locked ? '!border-accent !text-accent' : ''}`} onClick={() => patch(layer.id, { locked: !layer.locked })}>{layer.locked ? 'Locked in place' : 'Lock in place'}</button>
               </div>
-              <label className="mt-3 block text-xs text-zinc-400">Blend with what is behind
+              <label className={`mt-3 text-xs text-zinc-400 ${full ? 'block' : 'hidden'}`}>Blend with what is behind
                 <select value={layer.blend ?? 'source-over'} onChange={(e) => patch(layer.id, { blend: e.target.value as Layer['blend'] })} className="mt-1 h-11 w-full rounded-xl border border-white/10 bg-zinc-900 px-3 text-sm text-white">{BLENDS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
             </div>
             <div><div className="mb-1 text-xs text-zinc-400">Line it up</div>
@@ -753,7 +827,12 @@ export default function Studio() {
                 <span className="flex h-10 overflow-hidden rounded-lg">{[p.bg, p.soft, p.accent, p.ink].map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}</span>
                 <span className="mt-1.5 block text-xs text-zinc-200">{p.name}</span></button></li>)}
             </ul>
+            <div className="pt-1 text-xs font-semibold text-zinc-300">Colour toolbox</div>
+            <ColourManager doc={doc} pal={pal} layer={layer} imgs={imgs.current} simple={!full} brand={brand} saveBrand={saveBrand} vision={vision} setVision={setVision} say={say}
+              setDoc={(d) => set(d)} apply={(hex) => { const d = docRef.current; if (!d) return; if (layer) patch(layer.id, { fill: { hex } }); else set({ ...d, bgColor: hex }); }} />
           </>}
+
+          {tab === 'page' && <PagePanel doc={doc} pal={pal} set={set} say={say} showAll={full} />}
 
           {tab === 'coach' && report && <>
             <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">

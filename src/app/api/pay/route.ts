@@ -10,6 +10,7 @@ import { getAutomation } from '@/server/automation';
 import { getSiteSettings } from '@/server/store';
 import { advanceAfterPayment, trustPayment } from '@/lib/automation';
 import { fakeLookingTx, txUsedElsewhere } from '@/server/payguard';
+import { pushOwner } from '@/server/webpush';
 
 export const runtime = 'nodejs';
 
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
     } else x.history.push({ at: new Date().toISOString(), status: x.status, note: 'Payment submitted — we will confirm it shortly.' });
   });
   if (dup) return NextResponse.json({ error: 'That payment was already recorded.' }, { status: 409 });
+  void pushOwner({ title: 'Payment to check', body: `${t.id} · ${network}`, url: '/admin?tab=tickets', kind: 'money' });
   await notifyOwner(`[${t.id}] Deposit ${trusted ? 'ACCEPTED AUTOMATICALLY, please verify' : 'submitted'} (${network})`, `<p>${esc(t.name)} submitted <strong>${esc(txId)}</strong> on ${esc(network)} for ${esc(t.id)} (deposit UGX ${t.depositUGX}). Verify in your wallet, then confirm in /admin.</p>`);
   return NextResponse.json({ ticket: updated ? toPublic(updated, await getPayDetails()) : undefined });
 }

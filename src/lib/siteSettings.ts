@@ -10,7 +10,7 @@ export interface SiteSettings {
   social: { instagram: string; facebook: string; tiktok: string; youtube: string; x: string };
   maintenance: { enabled: boolean; message: string };
   seo: { title: string; description: string };
-  features: { chat: boolean; builder: boolean; smartPricing: boolean; dragDrop: boolean; visitorLocation: boolean; exactAddress: boolean; marketplace: boolean };
+  features: { chat: boolean; builder: boolean; smartPricing: boolean; dragDrop: boolean; visitorLocation: boolean; exactAddress: boolean; marketplace: boolean; hideAdmin: boolean };
 }
 
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   social: { instagram: '', facebook: '', tiktok: '', youtube: '', x: '' },
   maintenance: { enabled: false, message: 'We are making some improvements and will be back shortly. Thank you for your patience.' },
   seo: { title: '', description: '' },
-  features: { chat: true, builder: true, smartPricing: false, dragDrop: false, visitorLocation: true, exactAddress: false, marketplace: false },
+  features: { chat: true, builder: true, smartPricing: false, dragDrop: false, visitorLocation: true, exactAddress: false, marketplace: false, hideAdmin: false },
 };
 
 const t = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -38,7 +38,7 @@ export function normalizeSettings(input: unknown): SiteSettings {
     social: { instagram: handle(s.social?.instagram), facebook: handle(s.social?.facebook), tiktok: handle(s.social?.tiktok), youtube: handle(s.social?.youtube), x: handle(s.social?.x) },
     maintenance: { enabled: !!s.maintenance?.enabled, message: t(s.maintenance?.message, 400) || d.maintenance.message },
     seo: { title: t(s.seo?.title, 70), description: t(s.seo?.description, 170) },
-    features: { chat: s.features?.chat !== false, builder: s.features?.builder !== false, smartPricing: s.features?.smartPricing === true, dragDrop: s.features?.dragDrop === true, visitorLocation: s.features?.visitorLocation !== false, exactAddress: s.features?.exactAddress === true, marketplace: s.features?.marketplace === true },
+    features: { chat: s.features?.chat !== false, builder: s.features?.builder !== false, smartPricing: s.features?.smartPricing === true, dragDrop: s.features?.dragDrop === true, visitorLocation: s.features?.visitorLocation !== false, exactAddress: s.features?.exactAddress === true, marketplace: s.features?.marketplace === true, hideAdmin: s.features?.hideAdmin === true },
   };
 }
 

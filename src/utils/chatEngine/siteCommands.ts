@@ -17,6 +17,7 @@ import { normalize, tokens } from './text';
 import { ALL_PROJECTS } from '../../data/portfolioData';
 import { ROUTES } from '../../lib/siteMap';
 import { GAMES } from '../../data/gamesData';
+import { isAdminHidden } from '@/lib/adminVisibility';
 
 export interface ProjectLite { id: string; title: string; category: string }
 
@@ -245,7 +246,7 @@ export function detectSiteCommand(input: string, ctx: DetectContext = {}): Detec
   }
 
   // ---- 5-admin. owner panel ------------------------------------------------------------------
-  if (/^(?:please )?(?:(?:open|go to|take me to|show me|show|where(?:'s| is)|find|launch|bring me to) )?(?:the |my |your )?(?:admin|admin panel|admin page|admin dashboard|dashboard|owner(?: panel| login| area)?|owner sign ?in|admin log ?in|backend|cms|control panel)(?: please)?\??$/.test(q)) {
+  if (!isAdminHidden() && (/^(?:please )?(?:(?:open|go to|take me to|show me|show|where(?:'s| is)|find|launch|bring me to) )?(?:the |my |your )?(?:admin|admin panel|admin page|admin dashboard|dashboard|owner(?: panel| login| area)?|owner sign ?in|admin log ?in|backend|cms|control panel)(?: please)?\??$/.test(q))) {
     return done({ type: 'navigate', path: '/admin', label: 'ADMIN' }, {
       human: 'Opening the owner panel. It asks for the admin password, so only you can get in.',
       expert: 'NAV // Opening /admin (sign-in required).',

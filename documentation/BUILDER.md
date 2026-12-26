@@ -21,3 +21,10 @@ request bodies are size-capped; text is HTML-escaped in generated pages; downloa
 
 ## Premium tools in the builder
 The builder menu has **Version history** (free: last 3 versions, restore keeps what it replaced) and **Premium**. With a pass the download step offers an **SEO pack** and a **Deploy kit** (with an optional custom domain), pictures go up to 200 / 40 MB, and the AI helper allowance is 4 times larger. Details: `documentation/PREMIUM.md`.
+
+
+## Separate pages, layouts and page colours (Pro designs)
+- **Site type and sections > How is the site laid out?** One long page, or separate pages (Home, Services or Shop, Gallery, Book or Quote, Contact). Each page has its own address (`#/gallery`) and a "Next" link at the bottom.
+- **Look and feel > Layout style**: classic, split (headline on the page colour, picture to the right), editorial (flat, big headlines, thin lines) or centred. **Light background** and **Dark background** pick hand-checked page colours; the brand colour is automatically nudged where it would be hard to read as text.
+- **Try your brand**: in any Pro preview a visitor can enter their business name and choose colour, fonts, corners and layout before buying; the choices carry into the site.
+- Forms on builder sites ignore bots (a hidden field and a minimum fill time) and the owner admin signs out after 10 idle minutes.

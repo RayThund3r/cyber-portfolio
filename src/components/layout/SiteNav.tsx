@@ -167,6 +167,7 @@ export default function SiteNav() {
           >
             ASK_AI
           </button>
+          {!features.hideAdmin && (
           <Link
             href="/admin"
             prefetch={false}
@@ -176,6 +177,7 @@ export default function SiteNav() {
           >
             <Icon name="lock" size={13} /><span className="hidden lg:inline">&nbsp;ADMIN</span>
           </Link>
+          )}
           <Link
             href="/contact"
             onClick={() => setOpen(false)}
@@ -263,11 +265,13 @@ export default function SiteNav() {
                 })}
               </ul>
             </nav>
+            {!features.hideAdmin && (
             <div data-nav-item className="mt-4">
               <Link href="/admin" prefetch={false} onClick={() => setOpen(false)} className="touch-target flex items-center justify-center rounded border border-zinc-700 font-mono text-xs text-zinc-300">
                 <Icon name="lock" size={13} className="mr-1.5 align-[-2px]" />ADMIN PANEL
               </Link>
             </div>
+            )}
             <div data-nav-item className="mt-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <ThemeDots className="flex" />

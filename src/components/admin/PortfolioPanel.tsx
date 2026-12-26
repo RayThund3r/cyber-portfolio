@@ -6,6 +6,7 @@ import type { ProjectItem } from '@/data/portfolioData';
 import Icon from '@/components/ui/Icon';
 import { api, box, btn, primary } from './adminKit';
 import { AButton, Badge, Card, Empty, Field, Notice } from './ui';
+import MediaLibrary from './MediaPanel';
 
 import { ask } from '@/lib/dialog';
 const EMPTY: ProjectItem = { id: '', title: '', category: 'WEBAPP', description: '', image: '', tools: [], gallery: [], featured: false } as ProjectItem;
@@ -13,6 +14,7 @@ const EMPTY: ProjectItem = { id: '', title: '', category: 'WEBAPP', description:
 export default function PortfolioPanel() {
   const [items, setItems] = useState<ProjectItem[]>([]); const [edit, setEdit] = useState<ProjectItem | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pics, setPics] = useState<null | 'browse' | 'main' | 'gallery'>(null);   // the picture library: just browsing, or choosing a picture for the form
   useEffect(() => { api<{ projects: ProjectItem[] }>('projects').then((d) => setItems(d.projects)).catch((e) => setMsg({ ok: false, text: e.message })); }, []);
 
   const run = async (action: string, data: Record<string, unknown>) => {
@@ -24,9 +26,11 @@ export default function PortfolioPanel() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <AButton variant="solid" icon="star" onClick={() => setEdit({ ...EMPTY })}>New project</AButton>
+        <AButton icon="layers" onClick={() => setPics(pics === 'browse' ? null : 'browse')}>{pics === 'browse' ? 'Hide pictures' : 'Picture library'}</AButton>
         {msg && <span role="status" className={`text-xs font-medium ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{msg.text}</span>}
       </div>
-      <Notice title="Using placeholder pictures?">Replace the image link with your real photos any time (an https:// link, or a /path inside <code className="font-mono">public/</code>).</Notice>
+      <Notice title="Using placeholder pictures?">Upload your real photos to the picture library and pick them here, or paste an https:// link, or a /path inside <code className="font-mono">public/</code>.</Notice>
+      {pics === 'browse' && <Card title="Picture library" icon="layers"><MediaLibrary onClose={() => setPics(null)} /></Card>}
 
       {edit && (
         <Card title={edit.id ? `Editing: ${edit.title || edit.id}` : 'New project'} icon="pencil">
@@ -34,15 +38,21 @@ export default function PortfolioPanel() {
             <Field label="Title"><input className={box} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
             <Field label="Category"><select className={box} value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value as ProjectItem['category'] })}>{['UI/UX', 'BRANDING', 'WEBAPP', 'HARDWARE'].map((c) => <option key={c}>{c}</option>)}</select></Field>
             <div className="sm:col-span-2"><Field label="Description"><textarea className={box} rows={3} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></Field></div>
-            <Field label="Main image link"><input className={box} value={edit.image} placeholder="https://…" onChange={(e) => setEdit({ ...edit, image: e.target.value })} /></Field>
+            <Field label="Main image link"><div className="flex gap-2"><input className={box} value={edit.image} placeholder="https://… or pick from the library" onChange={(e) => setEdit({ ...edit, image: e.target.value })} /><AButton icon="layers" title="Choose from the picture library" onClick={() => setPics('main')} /></div></Field>
             <Field label="Tools used" hint="Separate with commas"><input className={box} value={(edit.tools || []).join(', ')} onChange={(e) => setEdit({ ...edit, tools: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></Field>
-            <div className="sm:col-span-2"><Field label="Gallery images" hint="One link per line"><textarea className={box} rows={3} value={(edit.gallery || []).join('\n')} onChange={(e) => setEdit({ ...edit, gallery: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) })} /></Field></div>
+            <div className="sm:col-span-2"><Field label="Gallery images" hint="One link per line"><textarea className={box} rows={3} value={(edit.gallery || []).join('\n')} onChange={(e) => setEdit({ ...edit, gallery: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) })} /></Field><div className="mt-1.5"><AButton small icon="layers" onClick={() => setPics('gallery')}>Add from the library</AButton></div></div>
             <Field label="Client type (optional)"><input className={box} value={edit.clientType || ''} onChange={(e) => setEdit({ ...edit, clientType: e.target.value })} /></Field>
             <Field label="Real result or metric (optional)" hint="Leave empty if you have none"><input className={box} value={edit.metrics || ''} onChange={(e) => setEdit({ ...edit, metrics: e.target.value })} /></Field>
             <div className="sm:col-span-2"><Field label="Live site link (optional)" hint="/demo/your-site from the Studio, or https://…"><input className={box} value={edit.liveUrl || ''} onChange={(e) => setEdit({ ...edit, liveUrl: e.target.value })} /></Field></div>
           </div>
           <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-zinc-300"><input type="checkbox" className="accent-[var(--accent)]" checked={!!edit.featured} onChange={(e) => setEdit({ ...edit, featured: e.target.checked })} />Show on the home page <span className="text-xs text-zinc-500">(the first 3 featured)</span></label>
           <div className="mt-4 flex gap-2"><button className={primary} onClick={() => run('project.save', { project: edit })}>Save project</button><button className={btn} onClick={() => setEdit(null)}>Cancel</button></div>
+        </Card>
+      )}
+
+      {(pics === 'main' || pics === 'gallery') && edit && (
+        <Card title={pics === 'main' ? 'Choose the main picture' : 'Add a picture to the gallery'} icon="layers">
+          <MediaLibrary onClose={() => setPics(null)} onPick={(url) => { setEdit(pics === 'main' ? { ...edit, image: url } : { ...edit, gallery: [...(edit.gallery || []), url] }); setPics(null); }} />
         </Card>
       )}
 

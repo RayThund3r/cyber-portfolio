@@ -14,9 +14,30 @@ const SEC_OPTS = o(['about', 'About'], ['services', 'Services'], ['catalog', 'Sh
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const RADIUS = o(['sharp', 'Square'], ['soft', 'Soft'], ['round', 'Very round']);
 
+/** Hand-picked page colours. Each has body text well above 7:1 and secondary text above 4.5:1 (a test enforces this), so any brand colour stays readable on any of them. */
+export const PAPERS: Record<string, { label: string; bg: string; card: string; tx: string; mut: string }> = {
+  ivory: { label: 'Ivory', bg: '#faf6ee', card: '#ffffff', tx: '#2a241b', mut: '#6b5f4d' },
+  sand: { label: 'Sand', bg: '#f3ece1', card: '#fbf7f0', tx: '#2b2218', mut: '#6a5a46' },
+  mist: { label: 'Mist', bg: '#eef2f6', card: '#ffffff', tx: '#111a24', mut: '#52606f' },
+  sage: { label: 'Sage', bg: '#eef2ec', card: '#fafcf8', tx: '#16211a', mut: '#52624f' },
+  blush: { label: 'Blush', bg: '#f8eeee', card: '#fffafa', tx: '#2a1a1d', mut: '#735458' },
+  slate: { label: 'Slate', bg: '#e9ecf0', card: '#f6f7f9', tx: '#14181f', mut: '#4e5866' },
+};
+export const NIGHTS: Record<string, { label: string; bg: string; card: string; tx: string; mut: string }> = {
+  ink: { label: 'Ink', bg: '#08090c', card: '#12141a', tx: '#eef0f5', mut: '#9aa1b0' },
+  forest: { label: 'Forest', bg: '#0c1411', card: '#141f1a', tx: '#e8f0ea', mut: '#93a89b' },
+  plum: { label: 'Plum', bg: '#130d16', card: '#1d1522', tx: '#f1e9f4', mut: '#aa98b0' },
+  navy: { label: 'Navy', bg: '#0a1220', card: '#111c30', tx: '#e9eef8', mut: '#93a3bf' },
+  espresso: { label: 'Espresso', bg: '#14100c', card: '#1f1913', tx: '#f3ebe0', mut: '#b0a08c' },
+  graphite: { label: 'Graphite', bg: '#121212', card: '#1c1c1c', tx: '#ececec', mut: '#a0a0a0' },
+};
+const PAPER_OPTS = o(['default', 'Standard'], ...Object.entries(PAPERS).map(([k, v]) => [k, v.label] as [string, string]));
+const NIGHT_OPTS = o(['default', 'Standard'], ...Object.entries(NIGHTS).map(([k, v]) => [k, v.label] as [string, string]));
+
 export const PRO_GROUPS: ProGroup[] = [
   { id: 'setup', title: 'Site type & sections', icon: 'layers', help: 'Choose what visitors can do, and which sections appear (drag ↑↓ to reorder).', fields: [
     SEL('mode', 'What should visitors be able to do?', o(['shop', 'Buy online (cart, checkout, orders)'], ['book', 'Book appointments'], ['quote', 'Ask for quotes'], ['none', 'Just browse (showcase)']), 'shop'),
+    SEL('pages', 'How is the site laid out?', o(['single', 'One long page (scrolls)'], ['pages', 'Separate pages (Home, Services, Gallery, Book, Contact)']), 'single', { help: 'Separate pages feel like a bigger business: each page loads instantly and has its own address, and there is a link to the next page at the bottom.' }),
     T('currency', 'Currency code', 'UGX', { max: 5 }),
     SEL('lang', 'Site language', o(['en', 'English'], ['sw', 'Kiswahili'], ['fr', 'French']), 'en'),
     LIST('order', 'Page sections', [SEL('id', 'Section', SEC_OPTS, 'about'), TOG('show', 'Show this section', true)], PRO_SECTIONS.map((id) => ({ id, show: true })), { max: 9, itemLabel: 'Section', titleKey: 'id' }),
@@ -32,6 +53,8 @@ export const PRO_GROUPS: ProGroup[] = [
     COL('accent', 'Main colour', '#2563eb'), COL('accent2', 'Second colour', '#0ea5e9'),
     SEL('theme', 'Light / dark', o(['auto', 'Follow the visitor’s device'], ['light', 'Always light'], ['dark', 'Always dark']), 'auto'),
     SEL('fontPair', 'Fonts', FONT_PAIRS.map((f) => ({ value: f.id, label: f.label })), 'modern'), SEL('radius', 'Corners', RADIUS, 'soft'),
+    SEL('layout', 'Layout style', o(['classic', 'Classic (picture with text on top)'], ['split', 'Split (text on the page, picture on the right)'], ['editorial', 'Editorial (flat, big headlines, thin lines)'], ['center', 'Centred (everything stacked in the middle)']), 'classic'),
+    SEL('paper', 'Light background', PAPER_OPTS, 'default'), SEL('night', 'Dark background', NIGHT_OPTS, 'default'),
   ] },
   { id: 'hero', title: 'Top banner (slider)', icon: 'image', fields: [
     SEL('fx', 'Slide effect', o(['fade', 'Fade'], ['slide', 'Slide'], ['zoom', 'Zoom']), 'fade'), TOG('auto', 'Change slides automatically', true), NUM('speed', 'Seconds per slide', 5.5, { min: 2, max: 20 }),
@@ -130,7 +153,7 @@ export function proToSite(cfg: SiteConfig, opts: { mode: BuildOptions['mode']; a
   const ep = safeUrl(p.contact.endpoint);
   const preview = opts.mode !== 'export';
   return {
-    v: 1, key: p.key, updatedAt: preview ? 1 : Date.now(), preview, lang: p.setup.lang, mode: p.setup.mode, cur: String(p.setup.currency || 'UGX').toUpperCase().slice(0, 5), theme: p.look.theme, seoTitle: p.seo.title || b.name,
+    v: 1, key: p.key, updatedAt: preview ? 1 : Date.now(), preview, pg: p.setup.pages === 'pages' ? 1 : 0, lo: ['split', 'editorial', 'center'].includes(p.look.layout) ? p.look.layout : 'classic', lang: p.setup.lang, mode: p.setup.mode, cur: String(p.setup.currency || 'UGX').toUpperCase().slice(0, 5), theme: p.look.theme, seoTitle: p.seo.title || b.name,
     sec: ['hero', ...p.setup.order.filter((s: any) => s.show).map((s: any) => s.id)],
     b: { name: b.name, tag: b.tag, about: b.about, phone: b.phone, wa: b.wa, email: b.email, addr: b.addr, hours: b.hours, ig: b.ig, announce: b.announce, logo: img(b.logo), logoDark: img(b.logoDark), mono: b.mono },
     hero: { fx: h.fx, auto: h.auto, sec: h.speed, slides: h.slides.map((s: any) => ({ u: img(s.u), t: s.t, s: s.s, cta: s.cta, link: safeUrl(s.link) })) },
@@ -169,11 +192,23 @@ export function textAccents(accent: string): { light: string; dark: string } {
   const pick = (to: number, bg: string) => { for (let a = 0; a <= 1.0001; a += 0.04) { const c = mixHex(accent, to, a); if (contrastRatio(c, bg) >= 4.5) return c; } return to === 0 ? '#000000' : '#ffffff'; };
   return { light: pick(0, '#f7f8fb'), dark: pick(255, '#141a25') };
 }
+/** Like textAccents, but measured against the page colour the owner actually chose. */
+function textAccentOn(accent: string, bg: string, to: number): string {
+  for (let a = 0; a <= 1.0001; a += 0.04) { const c = mixHex(accent, to, a); if (contrastRatio(c, bg) >= 4.5) return c; }
+  return to === 0 ? '#000000' : '#ffffff';
+}
 export function proVars(p: ProConfig): string {
   const fp = FONT_PAIRS.find((f) => f.id === p.look.fontPair) || FONT_PAIRS[0];
   const [r, rb] = ({ sharp: ['4px', '4px'], soft: ['14px', '12px'], round: ['24px', '999px'] } as Record<string, string[]>)[p.look.radius] || ['14px', '12px'];
   const ta = textAccents(p.look.accent);
-  return `:root{--ac:${p.look.accent};--ac2:${p.look.accent2};--actl:${ta.light};--actd:${ta.dark};--on:${onColor(p.look.accent)};--r:${r};--rb:${rb};--hf:${fp.head};--bf:${fp.body}}`;
+  const rgba = (h: string, a: number) => { const n = hexN(h); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+  const tone = (t: { bg: string; card: string; tx: string; mut: string }) => `--bg:${t.bg};--card:${t.card};--tx:${t.tx};--mut:${t.mut};--ln:${rgba(t.tx, 0.14)};--glass:${rgba(t.bg, 0.8)}`;
+  const paper = PAPERS[p.look.paper], night = NIGHTS[p.look.night];
+  // an accent that is unreadable as text on the chosen background is nudged against THAT background (not the default one)
+  const ta2 = { light: paper ? textAccentOn(p.look.accent, paper.bg, 0) : ta.light, dark: night ? textAccentOn(p.look.accent, night.bg, 255) : ta.dark };
+  const base = `:root{--ac:${p.look.accent};--ac2:${p.look.accent2};--actl:${ta2.light};--actd:${ta2.dark};--on:${onColor(p.look.accent)};--r:${r};--rb:${rb};--hf:${fp.head};--bf:${fp.body}${paper ? ';' + tone(paper) : ''}}`;
+  const dark = night ? `:root[data-theme=dark]{${tone(night)}}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${tone(night)}}}` : '';
+  return base + dark;
 }
 
 const FRAME_JS = (preview: boolean) => `(function(){var P=function(m){parent.postMessage(m,'*')};${preview ? "var Y=/*Y*/0;if(Y)window.scrollTo(0,Y);var tm;window.addEventListener('scroll',function(){clearTimeout(tm);tm=setTimeout(function(){P({t:'y',y:window.scrollY})},120)},{passive:true});window.addEventListener('message',function(e){var m=e.data||{};if(m.t==='go'&&m.sec){var el=document.getElementById(m.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}});" : ''}

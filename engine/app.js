@@ -6,7 +6,7 @@
   var $$ = function (s, e) { return Array.prototype.slice.call((e || document).querySelectorAll(s)); };
   var esc = Core.esc, num = Core.num;
   // small line icons for the generated site (no emoji, no icon font)
-  var ICP = { check: '<path d="M20 6 9 17l-5-5"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>', moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>', menu: '<path d="M3 6h18M3 12h18M3 18h18"/>', pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4.5v15l12-7.500z"/>', heart: '<path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/>', cart: '<circle cx="9" cy="20" r="1.400"/><circle cx="18" cy="20" r="1.400"/><path d="M3 4h2.500l2.200 11h10.500l2-8H6.500"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.500 10h17"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/>', lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>', download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', print: '<path d="M7 9V3h10v6M7 17H4v-6h16v6h-3M7 14h10v7H7z"/>', warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.1"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
+  var ICP = { arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', check: '<path d="M20 6 9 17l-5-5"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>', moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>', menu: '<path d="M3 6h18M3 12h18M3 18h18"/>', pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4.5v15l12-7.500z"/>', heart: '<path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/>', cart: '<circle cx="9" cy="20" r="1.400"/><circle cx="18" cy="20" r="1.400"/><path d="M3 4h2.500l2.200 11h10.500l2-8H6.500"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.500 10h17"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/>', lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>', download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', print: '<path d="M7 9V3h10v6M7 17H4v-6h16v6h-3M7 14h10v7H7z"/>', warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.1"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
   var IC = function (n, fill) { return '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="' + (fill ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICP[n] || '') + '</svg>'; };
 
 
@@ -138,7 +138,7 @@
   }
 
   /* ---------- translations (UI chrome only; your own text stays as you wrote it) ---------- */
-  var SW = { 'Home': 'Mwanzo', 'About': 'Kuhusu', 'Services': 'Huduma', 'Shop': 'Duka', 'Gallery': 'Picha', 'Reviews': 'Maoni', 'FAQ': 'Maswali', 'Book': 'Weka nafasi', 'Get a quote': 'Omba bei', 'Contact': 'Mawasiliano',
+  var SW = { 'Please wait a moment and try again.': 'Tafadhali subiri kidogo kisha ujaribu tena.', 'Next': 'Endelea', 'Home': 'Mwanzo', 'About': 'Kuhusu', 'Services': 'Huduma', 'Shop': 'Duka', 'Gallery': 'Picha', 'Reviews': 'Maoni', 'FAQ': 'Maswali', 'Book': 'Weka nafasi', 'Get a quote': 'Omba bei', 'Contact': 'Mawasiliano',
     'Add': 'Weka', 'Add to cart': 'Weka kikapuni', 'Your order': 'Oda yako', 'Cart is empty': 'Kikapu ni tupu', 'Search…': 'Tafuta…', 'All': 'Zote', 'Sold out': 'Imeisha', 'Subtotal': 'Jumla ndogo', 'Discount': 'Punguzo',
     'Delivery': 'Usafirishaji', 'Total': 'Jumla', 'Promo code': 'Nambari ya punguzo', 'Apply': 'Tumia', 'Your name': 'Jina lako', 'Phone / WhatsApp': 'Simu / WhatsApp', 'Pickup': 'Chukua mwenyewe', 'Deliver to me': 'Niletewe',
     'Address': 'Anwani', 'Payment': 'Malipo', 'Note (optional)': 'Maelezo (si lazima)', 'Place order': 'Weka oda', 'Order placed': 'Oda imewekwa', 'Send on WhatsApp': 'Tuma kwa WhatsApp', 'Track order': 'Fuatilia oda',
@@ -157,11 +157,22 @@
   var toastT;
   function toast(m, undo) { var e = $('.toast') || document.body.appendChild(Core.assign(document.createElement('div'), { className: 'toast' })); e.setAttribute('role', 'status'); e.classList.toggle('adm', !!$('.tb')); if (undo) { e.innerHTML = esc(m) + ' <button type="button" class="tundo" data-act="undo">Undo</button>'; } else e.textContent = m; Core.raf(function () { e.classList.add('on'); }); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, undo ? 7000 : 3200); }
   var SHEET = null, lastFocus = null;
+  /* ---------- spam guard: a hidden field real people never see + a "too fast to be human" check; bots that fill every field or submit instantly are dropped silently ---------- */
+  var HP_AT = Date.now();
+  function injectHp(root) {
+    $$('.fm', root || document).forEach(function (f) {
+      if (f.querySelector('.hpx')) return;
+      var d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden';
+      d.innerHTML = '<label>Leave this empty<input class="hpx" name="hp_x1" tabindex="-1" autocomplete="off"></label>'; f.appendChild(d);
+    });
+  }
+  function isBot() { return $$('.hpx').some(function (i) { return !!i.value; }) || Date.now() - HP_AT < 1200; }
+
   function openSheet(html, wide) {
     closeSheet(true); lastFocus = document.activeElement;
     var ov = document.createElement('div'); ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = '<div class="sh' + (wide ? ' wide' : '') + '"><i class="grab"></i><button class="x" data-act="close" aria-label="' + esc(t('Close')) + '">' + IC('x') + '</button><div id="shb">' + html + '</div></div>';
-    document.body.appendChild(ov); document.body.style.overflow = 'hidden'; SHEET = ov; inertApp();
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden'; SHEET = ov; inertApp(); HP_AT = Date.now(); injectHp(ov);
     Core.raf(function () { ov.classList.add('open'); var f = $('input,select,textarea,button:not(.x)', ov); if (f && f.focus) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } });
   }
   function inertApp() { if (app) { if (SHEET || LB) app.setAttribute('aria-hidden', 'true'); else app.removeAttribute('aria-hidden'); } }   // screen readers ignore the page behind an open dialog
@@ -238,8 +249,30 @@
   // a picture that fails to load is hidden (done here, not with an inline onerror, so a strict Content-Security-Policy can forbid inline handlers)
   document.addEventListener('error', function (e) { var el = e.target; if (el && el.tagName === 'IMG' && el.getAttribute('data-hide')) el.style.display = 'none'; }, true);
 
+  /* ---------- separate pages (optional): the same sections, grouped into Home / Services / Gallery / Book / Contact and routed with #/name ---------- */
+  var PAGE = 'home';
+  function pagesOn() { return SITE.pg === 1 && pageList().length > 1; }
+  function pageList() {
+    var ids = secIds(), m = MODE();
+    var G = [['home', 'Home', ['about', 'testimonials']], ['services', m === 'shop' && ids.indexOf('catalog') > -1 && ids.indexOf('services') < 0 ? 'Shop' : 'Services', ['services', 'catalog']], ['gallery', 'Gallery', ['gallery']], ['book', m === 'quote' ? 'Get a quote' : 'Book', ['book', 'quote']], ['contact', 'Contact', ['faq', 'contact']]];
+    return G.map(function (g) { return { id: g[0], t: g[1], s: ids.filter(function (x) { return g[2].indexOf(x) > -1; }) }; }).filter(function (g) { return g.id === 'home' || g.s.length; });
+  }
+  function pageOf(sec) { var L = pageList(), r = 'home'; L.forEach(function (g) { if (g.s.indexOf(sec) > -1) r = g.id; }); return r; }
+  function hashPage() {
+    var h = String(location.hash || '').replace(/^#/, ''), m = /^\/([a-z]+)$/.exec(h), L = pageList();
+    if (m) return L.some(function (g) { return g.id === m[1]; }) ? m[1] : 'home';
+    return h && h !== 'home' ? pageOf(h) : 'home';
+  }
+  function pageHref(id) { return id === 'home' ? '#/home' : '#/' + id; }
+  function pageTitle() { var g = pageList().filter(function (x) { return x.id === PAGE; })[0]; return (g && g.id !== 'home' ? g.t + ' · ' : '') + (SITE.seoTitle || SITE.b.name); }
+  function vNext() {
+    var L = pageList(), i = 0; L.forEach(function (g, k) { if (g.id === PAGE) i = k; });
+    var n = L[i + 1]; if (!n) return '';
+    return '<section class="pgn"><div class="w"><a class="btn" href="' + pageHref(n.id) + '">' + esc(t('Next')) + ': ' + esc(t(n.t)) + ' ' + IC('arrow') + '</a></div></section>';
+  }
+
   function vNav() {
-    var b = SITE.b, links = secIds().map(function (id) { return '<a href="#' + id + '">' + esc(t(LABEL[id] || id)) + '</a>'; }).join('');
+    var b = SITE.b, links = pagesOn() ? pageList().map(function (g) { return '<a href="' + pageHref(g.id) + '"' + (g.id === PAGE ? ' aria-current="page"' : '') + '>' + esc(t(g.t)) + '</a>'; }).join('') : secIds().map(function (id) { return '<a href="#' + id + '">' + esc(t(LABEL[id] || id)) + '</a>'; }).join('');
     var logo = Core.url(isDark() && b.logoDark ? b.logoDark : b.logo, true);
     var mark = logo ? '<img src="' + esc(logo) + '" alt="' + esc(b.name) + '">' : '<span class="mono">' + esc((b.mono || b.name || 'S').slice(0, 2).toUpperCase()) + '</span>';
     var cta = MODE() === 'book' ? ['#book', 'Book'] : MODE() === 'quote' ? ['#quote', 'Get a quote'] : MODE() === 'shop' ? ['#catalog', 'Shop'] : ['#contact', 'Contact'];
@@ -366,8 +399,13 @@
   var app = $('#app');
   function render() {
     document.documentElement.lang = LG === 'sw' ? 'sw' : (BASE.lang || 'en');
-    document.body.className = (document.body.className || '').replace(/\bf-\w+/g, '').trim() + ' ' + ['wa', 'top'].filter(function (k) { return !on(k); }).map(function (k) { return 'f-no' + k; }).join(' ');
+    document.body.className = (document.body.className || '').replace(/\b(f|lo)-\w+/g, '').trim() + ' lo-' + (/^(split|editorial|center)$/.test(SITE.lo) ? SITE.lo : 'classic') + ' ' + ['wa', 'top'].filter(function (k) { return !on(k); }).map(function (k) { return 'f-no' + k; }).join(' ');
     var y = window.pageYOffset;
+    if (pagesOn()) {
+      var cur = pageList().filter(function (g) { return g.id === PAGE; })[0] || pageList()[0];
+      app.innerHTML = vNav() + '<main data-page="' + esc(cur.id) + '">' + (cur.id === 'home' ? vHero() : '') + cur.s.map(function (id) { return V[id] ? V[id]() : ''; }).join('') + vNext() + '</main>' + vFooter() + fabs();
+      after(); return;
+    }
     app.innerHTML = vNav() + '<main>' + vHero() + secIds().map(function (id) { return V[id] ? V[id]() : ''; }).join('') + '</main>' + vFooter() + fabs();
     after(); if (y) window.scrollTo(0, y);
   }
@@ -397,7 +435,7 @@
     io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }); }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
     els.forEach(function (e) { io.observe(e); });
   }
-  function after() { slInit(); reveal(); onScroll(); if ($('#slots')) fetchSlots(BK.day); }
+  function after() { HP_AT = Date.now(); injectHp(); slInit(); reveal(); onScroll(); if ($('#slots')) fetchSlots(BK.day); }
   function onScroll() { var n = $('.nav'), b = $('.topb'); if (n) n.classList.toggle('sc', window.pageYOffset > 12); if (b) b.classList.toggle('on', window.pageYOffset > 700); }
 
   /* ---------- lightbox ---------- */
@@ -466,6 +504,7 @@
     return '*' + SITE.b.name + ' — order ' + o.ref + '*\n' + o.name + ' · ' + o.phone + '\n' + o.items.map(function (i) { return '• ' + i.q + ' × ' + i.n + ' — ' + M(i.p * i.q); }).join('\n') + (o.disc ? '\nDiscount: −' + M(o.disc) : '') + (o.fee ? '\nDelivery: ' + M(o.fee) : '') + '\n*Total: ' + M(o.total) + '*\n' + (o.dl === 'delivery' ? 'Deliver to: ' + o.addr : 'Pickup') + '\nPayment: ' + o.pay + (o.note ? '\nNote: ' + o.note : '');
   }
   function placeOrder() {
+    if (isBot()) return toast(t('Please wait a moment and try again.'));
     readCK(); var T = totals(); if (!T.rows.length) return toast(t('Cart is empty'));
     if (CK.name.length < 2) return toast(t('Your name')); if (!Core.phoneOk(CK.phone)) return toast(t('Phone / WhatsApp')); if (CK.dl === 'delivery' && CK.addr.length < 4) return toast(t('Address'));
     var used = {}; DB.orders.forEach(function (o) { used[o.ref] = 1; });
@@ -490,6 +529,7 @@
 
   /* ---------- booking / quote / contact / newsletter ---------- */
   function doBook() {
+    if (isBot()) return toast(t('Please wait a moment and try again.'));
     var n = val('bk_n'), p = val('bk_p'), s = val('bk_s'); if (n.length < 2) return toast(t('Your name')); if (!Core.phoneOk(p)) return toast(t('Phone / WhatsApp')); if (!BK.day || !BK.time) return toast(t('Choose a time'));
     var used = {}; DB.bookings.forEach(function (b) { used[b.ref] = 1; });
     var b = { ref: Core.ref('BKG', Date.now(), Math.random, used), at: Date.now(), name: n, phone: Core.normPhone(p), svc: s, date: BK.day, time: BK.time, note: val('bk_m'), st: 'Pending', dep: DEP[s] || 0 };
@@ -512,6 +552,7 @@
       '<div class="act" style="margin-top:14px">' + (link ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(link) + '">' + IC('chat') + ' ' + esc(t('Send on WhatsApp')) + '</a>' : '') + '<button class="btn ghost" data-act="close">' + esc(t('Close')) + '</button></div>');
   }
   function doEnquiry(kind, n, p, m, extra) {
+    if (isBot()) return toast(t('Please wait a moment and try again.'));
     if (n.length < 2) return toast(t('Your name')); if (!Core.phoneOk(p) && !/@/.test(p)) return toast(t('Phone / WhatsApp')); if (m.length < 3) return toast(t('Message'));
     var used = {}; DB.enquiries.forEach(function (e) { used[e.ref] = 1; });
     var e = { ref: Core.ref('ENQ', Date.now(), Math.random, used), at: Date.now(), kind: kind, name: n, contact: p, msg: m, svc: extra || '', st: 'New' };
@@ -540,7 +581,7 @@
     var sch = admScheme();
     var fail = function (btn) { l.n++; var left = 5 - l.n; if (l.n >= 5) { l.k = Math.min((l.k || 0) + 1, LOCKS.length); l.t = Date.now() + LOCKS[l.k - 1] * 1000; l.n = 0; left = 0; } ls.s('lk', l); var b = $('[data-act=login]'); if (b) b.textContent = 'Sign in'; lgMsg(left > 0 ? 'Wrong passcode. ' + left + (left === 1 ? ' try' : ' tries') + ' left before a pause.' : 'Wrong passcode. Locked for ' + (LOCKS[l.k - 1] >= 120 ? LOCKS[l.k - 1] / 60 + ' minutes' : LOCKS[l.k - 1] + ' seconds') + ' to protect the shop.'); };
     var succeed = function (data, D) {
-      ls.s('lk', { n: 0, t: 0, k: 0 }); authed = true; TOKEN = cloud() ? D.token : ''; CLERR = '';
+      ls.s('lk', { n: 0, t: 0, k: 0 }); authed = true; idleTouch(); TOKEN = cloud() ? D.token : ''; CLERR = '';
       CL = data ? { orders: data.orders, bookings: data.bookings || [], enquiries: data.enquiries || [], subs: data.subs || [] } : null;
       renderAdmin(); if (TOKEN && !data) cloudRefresh();
     };
@@ -622,8 +663,21 @@
   function route() {
     closeSheet(true); lbClose();
     if (location.hash === '#admin' && on('admin')) { if (!(BASE.adm && BASE.adm.h)) { toast('Owner admin is not set up.'); location.hash = ''; return; } renderAdmin(); window.scrollTo(0, 0); }
+    else if (pagesOn()) {
+      var want = hashPage(), sec = String(location.hash || '').replace(/^#/, ''), had = !!$('main[data-page]');
+      if (had && want === PAGE && sec && !/^\//.test(sec)) { var el0 = document.getElementById(sec); if (el0 && el0.scrollIntoView) el0.scrollIntoView(); return; }   // same page: just scroll to the section
+      var go = function () { PAGE = want; document.title = pageTitle(); render(); window.scrollTo(0, 0); var el = sec && !/^\//.test(sec) && sec !== 'home' ? document.getElementById(sec) : null; if (el && el.scrollIntoView) el.scrollIntoView(); };
+      if (had && !reduced && document.startViewTransition) { try { document.startViewTransition(go); } catch (e) { go(); } } else go();   // pages cross-fade where the browser supports it
+    }
     else { document.title = SITE.seoTitle || SITE.b.name; render(); } // owner stays signed in while this page is open (sign out ends it)
   }
+  /* owner admin: signs itself out after 10 idle minutes, so a phone left unlocked on a desk does not leave the shop open */
+  var IDLE = null;
+  function idleTouch() {
+    if (!authed) return; clearTimeout(IDLE);
+    IDLE = setTimeout(function () { if (!authed) return; authed = false; TOKEN = ''; CL = null; CLERR = ''; closeSheet(true); if (location.hash === '#admin') renderAdmin(); toast('Signed out after 10 idle minutes.'); }, 10 * 60 * 1000);
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, idleTouch, { passive: true }); });
   function patchOwn(fn) { OWN = OWN && OWN.patch ? OWN : { patch: {} }; fn(OWN.patch); OWN.at = Date.now(); if (!ls.s('own', OWN)) toast('Could not save — storage is full.'); compute(); }
   function saveSettings() {
     patchOwn(function (p) {
@@ -670,7 +724,7 @@
     lb: function (a) { var items = arr((SITE.gal || {}).items).filter(function (x) { return x && Core.url(x.u, true); }).map(function (x) { return { u: Core.url(x.u, true), c: x.c }; }); lbOpen(items, +a.dataset.i || 0); }, lbx: lbClose, lbp: function () { lbMove(-1); }, lbn: function () { lbMove(1); },
     day: function (a) { BK.day = a.dataset.v; BK.time = ''; var d = $('#days'), s = $('#slots'); if (d) d.innerHTML = daysHTML(); if (s) s.innerHTML = slotsHTML(); fetchSlots(BK.day); }, slot: function (a) { BK.time = a.dataset.v; var s = $('#slots'); if (s) s.innerHTML = slotsHTML(); },
     book: doBook, quote: function () { doEnquiry('Quote', val('qt_n'), val('qt_p'), val('qt_m'), val('qt_s')); }, contact: function () { doEnquiry('Message', val('ct_n'), val('ct_p'), val('ct_m')); },
-    news: function () { var e = val('nl'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return toast(t('Your email')); if (DB.subs.indexOf(e) < 0) { DB.subs.push(e); saveDB(); deliver('subscriber', { email: e }); } toast('Saved'); },
+    news: function () { if (isBot()) return toast(t('Please wait a moment and try again.')); var e = val('nl'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return toast(t('Your email')); if (DB.subs.indexOf(e) < 0) { DB.subs.push(e); saveDB(); deliver('subscriber', { email: e }); } toast('Saved'); },
     astf: function (a) { AF[a.dataset.l].st = a.dataset.v; alistRefresh(a.dataset.l); },
     tosec: function () { AT = 'sec'; renderAdmin(); },
     peek: function (a) { var i = document.getElementById(a.dataset['for']); if (!i) return; var show = i.getAttribute('type') === 'password'; i.setAttribute('type', show ? 'text' : 'password'); a.innerHTML = IC(show ? 'eyeoff' : 'eye'); a.setAttribute('aria-pressed', show ? 'true' : 'false'); a.setAttribute('aria-label', show ? 'Hide passcode' : 'Show passcode'); i.focus(); },

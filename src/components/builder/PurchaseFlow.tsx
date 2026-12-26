@@ -35,9 +35,11 @@ export interface PurchaseProps {
   /** Called whenever the order moves forward, so the gallery can refresh its cards. */
   onChanged?: () => void;
   onEdit?: (id: string, key: string) => void;
+  /** "Try your brand" choices from the preview (Pro designs): name, colours, fonts, corners. Checked again on the server. */
+  brand?: Record<string, string | undefined>;
 }
 
-export default function PurchasePanel({ templateId, templateName, priceUGX: priceProp, project, cur, rates, onClose, onChanged, onEdit }: PurchaseProps) {
+export default function PurchasePanel({ templateId, templateName, priceUGX: priceProp, project, cur, rates, onClose, onChanged, onEdit, brand }: PurchaseProps) {
   const memKey = templateId && !project ? `sys_buy_${templateId}` : '';
   const [proj, setProj] = useState<{ id: string; key: string } | null>(project ?? null);
   const [status, setStatus] = useState<OrderStatus | null>(null);
@@ -130,7 +132,7 @@ export default function PurchasePanel({ templateId, templateName, priceUGX: pric
   /* ── actions ── */
   const startProject = async (): Promise<{ id: string; key: string }> => {
     if (proj) return proj;
-    const d = await post('/api/builder', { action: 'create', templateId });
+    const d = await post('/api/builder', { action: 'create', templateId, ...(brand && Object.keys(brand).length ? { brand } : {}) });
     const p = { id: d.id as string, key: d.key as string };
     setProj(p);
     if (memKey) lsSet(memKey, JSON.stringify(p));

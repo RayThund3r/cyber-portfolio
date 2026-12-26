@@ -5,6 +5,7 @@ import { ownsTicket } from './ticketView';
 import { getAutomation } from './automation';
 import { notifyOwner } from './mail';
 import { publishChange } from './liveVersion';
+import { pushOwner } from '@/server/webpush';
 
 const KEY = 'review-inbox';
 export interface InboxReview { id: string; name: string; rating: number; text: string; at: string; status: 'pending' | 'published' | 'hidden' }
@@ -29,7 +30,10 @@ export async function submitReview(ticketId: string, contact: string, rating: nu
   });
   if (dup) return { ok: false, error: 'You have already reviewed this request. Thank you.' };
   if (auto) await publish(t.id);
-  else void notifyOwner(`New ${r}-star review from ${firstName(t.name)}`, `<p>${'*'.repeat(r)} (${r}/5)</p><p>${body.replace(/[<>&]/g, '')}</p><p>Approve it in Admin > Automation.</p>`).catch(() => undefined);
+  else {
+    void pushOwner({ title: `New ${r}-star review`, body: firstName(t.name), url: '/admin/board', kind: 'reviews' });
+    void notifyOwner(`New ${r}-star review from ${firstName(t.name)}`, `<p>${'*'.repeat(r)} (${r}/5)</p><p>${body.replace(/[<>&]/g, '')}</p><p>Approve it in Admin > Automation.</p>`).catch(() => undefined);
+  }
   return { ok: true, status: auto ? 'published' : 'pending' };
 }
 

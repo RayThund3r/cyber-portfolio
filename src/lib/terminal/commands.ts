@@ -6,6 +6,7 @@
 import { ALL_PROJECTS, TECH_STACK } from '@/data/portfolioData';
 import { SERVICES } from '@/data/servicesData';
 import { findGame, GAMES } from '@/data/gamesData';
+import { isAdminHidden } from '@/lib/adminVisibility';
 import { basedIn, siteNode } from '@/utils/chatEngine/siteConfig';
 
 export type LineKind = 'out' | 'ok' | 'err' | 'dim' | 'accent' | 'cmd' | 'head';
@@ -212,7 +213,7 @@ export function execute(raw: string, ctx: TermContext): TermResult {
       const lines: TermLine[] = [L('head', 'COMMANDS  (Tab completes, ↑/↓ history, Ctrl+L clears)')];
       for (const [g, label] of groups) {
         lines.push(L('dim', `-- ${label}`));
-        for (const c of COMMANDS.filter((x) => x.group === g)) lines.push(L('out', `  ${pad(c.name, 11)}${c.desc}`));
+        for (const c of COMMANDS.filter((x) => x.group === g && !(isAdminHidden() && x.name === 'admin'))) lines.push(L('out', `  ${pad(c.name, 11)}${c.desc}`));
       }
       lines.push(L('dim', 'Or just say it in plain words:  ask how long does a screen repair take'));
       return { lines };
@@ -243,7 +244,7 @@ export function execute(raw: string, ctx: TermContext): TermResult {
     case 'go': {
       if (!arg) return { lines: [L('err', `usage: ${cmd} <home|portfolio|services|contact|project id>`)] };
       const clean = arg.replace(/^~?\/?/, '').replace(/\/$/, '');
-      const page = PAGES[clean];
+      const page = isAdminHidden() && /^(admin|login)$/.test(clean) ? undefined : PAGES[clean];
       if (page) return { lines: [L('ok', `opening ${page.label}...`)], effects: [{ type: 'navigate', path: page.path }] };
       const p = ALL_PROJECTS.find((x) => x.id === clean || x.id === clean.replace(/^0*/, '').padStart(2, '0'));
       if (p) return { lines: [L('ok', `opening PROJECT_${p.id} // ${p.title}...`)], effects: [{ type: 'navigate', path: `/portfolio/${p.id}` }] };
@@ -254,6 +255,7 @@ export function execute(raw: string, ctx: TermContext): TermResult {
     case 'projects':
       return { lines: [L('ok', 'opening portfolio...')], effects: [{ type: 'navigate', path: '/portfolio' }] };
     case 'admin':
+      if (isAdminHidden()) return { lines: [L('err', `${cmd}: command not found. Type help to see what is available.`)] };
       return { lines: [L('ok', 'opening the owner panel (sign-in required)...')], effects: [{ type: 'navigate', path: '/admin' }] };
     case 'games':
       if (args.length === 0 || arg === 'list' || arg === 'ls')

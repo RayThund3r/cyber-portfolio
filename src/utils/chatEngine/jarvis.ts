@@ -6,6 +6,7 @@
 
 import { FONTS, FORMATS, ICONS, LOOKS, PALETTES } from '@/lib/designStudio/model';
 import type { JarvisAction, JarvisTarget } from '@/lib/jarvis/bus';
+import { actionsFor, describeSpec, richness, specFromPrompt } from '@/lib/designStudio/promptDesign';
 
 export interface JarvisPlan { target: JarvisTarget; path: string; actions: JarvisAction[]; reply: string; label: string }
 export interface JarvisCtx { pathname?: string }
@@ -145,6 +146,39 @@ function clauses(raw: string): string[] {
   parts.push(cur); return parts.map((p) => p.trim()).filter(Boolean);
 }
 
+/** Page helpers inside an open studio: rulers, margins, bleed, safe area, centre lines, columns, grid, snapping, a page border, and the Simple or Full view. */
+export function planPage(q: string): JarvisPlan | null {
+  if (!q || q.length > 160 || /\?/.test(q) || QUESTION.test(q)) return null;
+  const body = q.replace(/^(?:(?:please|pls|jarvis|hey|ok|okay|can you|could you|would you|will you|i want you to|i need you to|i want|i need|i'd like|id like|let's|lets|just|now)[\s,]+)+/, '').replace(/[.!]+$/, '').trim();
+  const mk = (actions: JarvisAction[], reply: string): JarvisPlan => ({ target: 'studio', path: '/art/studio', actions, reply, label: 'DESIGN STUDIO' });
+  const off = /^(?:turn off|switch off|hide|remove|disable|stop showing|get rid of|clear|delete|take off|no more|without)\b/.test(body);
+  const on = !off && (/^(?:turn on|switch on|show|enable|add|display|give me|use|put|set|start|bring up|i want|with)\b/.test(body) || /^snap\b|^\d{1,2}\s+columns?\b/.test(body));
+  if (/\b(?:simple|compact|basic|essential|minimal)\b.*\b(?:view|mode|tools|studio|layout|panel)\b|^(?:simplify|simplify the studio)$/.test(body)) return mk([{ do: 'view', mode: 'compact' }], 'Switched to the Simple view. It keeps only the essentials.');
+  if (/\b(?:full|complete|advanced|pro|everything|all)\b.*\b(?:view|mode|tools|features)\b|^show (?:me )?everything$/.test(body)) return mk([{ do: 'view', mode: 'full' }], 'Switched to the Full view with every tool.');
+  if (!on && !off) return null;
+  if (off && /\b(?:all|every|the)?\s*(?:guides?|guide lines|helpers)\b/.test(body) && !/\bborder\b/.test(body)) return mk([{ do: 'guides', what: 'none' }], 'Turned every guide off.');
+  const pageWord = /\b(?:page|poster|flyer|design|whole|entire|around|edge|edges|frame|canvas|card)\b/.test(body);
+  if (/\b(?:dash(?:ed|y)?|dotted)\b/.test(body) && !pageWord) return null; // "add a dashed border" styles the selected shape, as it always did
+  if (/\b(?:border|frame)\b/.test(body) && !/\b(?:to|for)\s+(?:it|this|that|the (?:text|words?|shape|image|photo|picture|logo|item|layer|icon|circle|box))\b|\boutline\b|\bphoto\b/.test(body)) {
+    if (off) return mk([{ do: 'border', on: false }], 'Removed the page border.');
+    const style = /\bdouble\b/.test(body) ? 'double' : /\bdash/.test(body) ? 'dashed' : /\bdott/.test(body) ? 'dotted' : /\bround/.test(body) ? 'rounded' : /\bcorner/.test(body) ? 'corners' : 'line'; const hex = colourIn(body);
+    return mk([{ do: 'border', style, ...(hex ? { hex } : {}) }], `Added a ${style === 'line' ? '' : style + ' '}border around the page. It is locked so it never gets in the way.`);
+  }
+  const g = (what: string, nm: string, extra: Record<string, unknown> = {}) => mk([{ do: 'guides', what, on: !off, ...extra }], `${off ? 'Hid' : 'Showed'} the ${nm}. Open the Page tab to fine-tune it.`);
+  if (/\brulers?\b/.test(body)) return g('rulers', 'rulers');
+  if (/\bmargins?\b/.test(body)) return g('margins', 'margins');
+  if (/\b(?:bleed|trim (?:lines?|marks?))\b/.test(body)) return g('bleed', 'bleed and trim lines');
+  if (/\bsafe (?:area|zone)\b/.test(body)) return g('safe', 'safe area');
+  if (/\b(?:centre|center|middle)\s+(?:lines?|guides?)\b/.test(body)) return g('centre', 'centre lines');
+  if (/\bsnap(?:ping)?\b/.test(body)) return g('snap', 'snapping');
+  const NUM: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+  const col = body.match(/\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)[\s-]+columns?\b/);
+  if (col) { const n = NUM[col[1]] ?? Number(col[1]); return n >= 2 && n <= 12 && !off ? g('columns', `${n} columns`, { n }) : null; }
+  if (/\bcolumns?\b/.test(body) && off) return g('columns', 'columns');
+  if (/\bgrid\b/.test(body) && !/\b(?:background|bg|style|pattern|backdrop|texture)\b/.test(body)) { const n = body.match(/\b(\d{1,3})\s*(?:px|pixels?)\b/); return g('grid', 'grid', n ? { n: Number(n[1]) } : {}); }
+  return null;
+}
+
 export function planStudio(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null {
   const q = fixTypos(raw.toLowerCase().replace(/\s+/g, ' ').trim());
   if ((ctx.pathname || '').startsWith('/art/studio')) {
@@ -153,6 +187,7 @@ export function planStudio(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null 
     const sol = q.match(/^(?:a |the |use |go with )?(?:solid|plain)\s+([a-z]+|#[0-9a-f]{3,6})(?: background| bg)?[.!]*$/); const sc = sol ? colourIn(sol[1]) : null;
     if (sc) return { target: 'studio', path: '/art/studio', actions: [{ do: 'bgstyle', style: 'solid' }, { do: 'bg', hex: sc }], reply: `On it. I set a solid ${sol![1]} background.`, label: 'DESIGN STUDIO' };
   }
+  if ((ctx.pathname || '').startsWith('/art/studio')) { const pg = planPage(q); if (pg) return pg; }
   const rep = q.match(/^(?:undo[\s,]*){2,}$/); if (rep && (ctx.pathname || '').startsWith('/art/studio')) { const n = Math.min(10, q.split(/[\s,]+/).filter(Boolean).length); return { target: 'studio', path: '/art/studio', actions: Array.from({ length: n }, () => ({ do: 'undo' })), reply: `Undid the last ${n} changes.`, label: 'DESIGN STUDIO' }; }
   if (!q || q.length > 400 || QUESTION.test(q) || /\?\s*$/.test(q) && !/^(can|could|will|would) you\b/.test(q)) return null;
   const onStudio = (ctx.pathname || '').startsWith('/art/studio');
@@ -163,6 +198,19 @@ export function planStudio(raw: string, ctx: JarvisCtx = {}): JarvisPlan | null 
   if (/\b(website|web ?site|webpage|landing page|online (shop|store))\b/.test(q) && !onStudio) return null; // that is the site-builder conversation
   const stripped = raw.replace(/^(?:hey|hi|ok|okay|please|pls|jarvis|can you|could you|would you|will you|i want you to|i need you to|i want to|i'd like to|id like to|let's|lets)[\s,]+/i, '').replace(/^(?:please|pls)\s+/i, '');
   const got: { a: JarvisAction; say: string }[] = [];
+  // a full brief ("a gold poster for Fresh Cuts barbershop, grand opening Friday at 4pm, call 0700...") becomes a whole design in one go;
+  // anything after it ("... then add a star and export as PDF") still runs as ordinary steps
+  const start = /^(?:(?:please|pls|jarvis|hey|ok|okay|can you|could you|would you|will you|i want you to|i need you to|i want|i need|i'd like|id like|let's|lets|just|now)[\s,]+)*(?:make|create|design|build|prepare|generate|draft|whip up|produce|give me|do)\b/i.test(stripped);
+  if (start) {
+    const cut = stripped.search(/(?:[,;]\s*|\s+)(?:and then|then|and also|and|also|plus)?\s*(?:add|put|insert|export|download|save)\b/i); const head = cut > 12 ? stripped.slice(0, cut) : stripped; const tail = cut > 12 ? stripped.slice(cut).replace(/^[,;\s]+/, '').replace(/^(?:and then|then|and also|and|also|plus)\s+/i, '') : '';
+    const spec = specFromPrompt(head);
+    if (spec && richness(spec, head) >= 2 && (spec.name || spec.details.length) && !(tail && /\b(website|web ?site|landing page)\b/i.test(tail))) {
+      const acts: { a: JarvisAction; say: string }[] = actionsFor(spec).map((a) => ({ a: a as JarvisAction, say: '' }));
+      for (const c of tail ? clauses(fixTypos(tail)) : []) acts.push(...clause(c, c));
+      const extra = acts.filter((x) => x.say).map((x) => x.say); const more = extra.length ? ` Then I ${extra.length > 1 ? extra.slice(0, -1).join(', ') + ' and ' + extra[extra.length - 1] : extra[0]}.` : '';
+      return { target: 'studio', path: '/art/studio', actions: acts.map((x) => x.a), reply: `On it. I made ${describeSpec(spec)}.${more} Tap anything to change it.`, label: 'DESIGN STUDIO' };
+    }
+  }
   let lastAdd = false;
   for (let c of clauses(fixTypos(stripped))) { if (lastAdd && /^(?:a|an|the|some|another)\s/i.test(c) && !EDIT_VERB.test(c.toLowerCase())) c = 'add ' + c; if (/^(?:background|bg)\s+(?:to|is|=)\s+/i.test(c)) c = 'set ' + c; lastAdd = /^(?:add|put|insert|place|include)\b/i.test(c); got.push(...clause(c, c)); }
   if (!got.length) return null;

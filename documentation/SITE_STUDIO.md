@@ -38,3 +38,11 @@ and an owner admin page (add `#admin` to the site address).
 
 ## Premium tools in the design studio
 The Studio **Export** menu has a **Premium tools** block: **Print-ready PDF** (paper size, bleed, crop marks, built on the server and gated), **Social pack** (all common social sizes in one zip), **Hi-res x4** export and **Brand kits** (colours, fonts and logo in one tap). Details and limits: `documentation/PREMIUM.md`.
+
+
+## Design studio page tools (customer-facing studio at /art/studio)
+- **Page tab** (Full view): rulers, margins, bleed and trim, safe area, centre lines, columns, grid, guide lines, snapping, page border. All off by default and never in a download. Code: `src/components/art/studio/PagePanel.tsx`, `Rulers.tsx`, `guidesDraw.ts`, `src/lib/designStudio/guides.ts` (tested in `tests/studio.tools.test.cjs`).
+- **Colour toolbox** (Colours tab): `ColourManager.tsx` over `src/lib/designStudio/colorTools.ts`.
+- **Simple / Full**: switch above the tabs, remembered per device (`studio_view`).
+- **Describe it**: one sentence becomes a whole design (`src/lib/designStudio/promptDesign.ts`). Works offline with no AI key.
+- The chat assistant drives all of it: "show rulers", "add a gold double border", "3 columns", "turn off all guides", "simple view", or a full brief.
