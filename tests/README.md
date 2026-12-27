@@ -17,3 +17,5 @@ The real-browser version is `node tests/browser/art.cjs` (after `node tests/buil
 - `node tests/push.test.cjs`, `node tests/adminapp.test.cjs`: Web Push crypto and delivery, the installable Admin app (manifest, worker, actions, auto-lock rules) and the hidden admin button. `node tests/browser/adminapp.cjs` drives the Admin app tab in Chromium at phone width.
 
 - `node tests/builder.pages.test.mjs`, `node tests/brand.test.cjs`, `node tests/builder.assistant.test.cjs`: multi-page routing, page palettes, the spam guard and idle lock, Try your brand and thumbnails, and the assistant entry. `node tests/browser/brand.cjs` checks every Pro design draws in a sandboxed thumbnail and the real BrandTray at 390 px.
+
+`node tests/studio.fx.test.cjs` covers the studio effects, photo adjustments, history, guide dragging and the assistant commands. `node tests/browser/studio-fx.cjs` drives the real studio in Chromium (finish pixels, shadows, history, mouse and touch guide dragging, photo levels and curve); run it after `node tests/build-server.mjs`.

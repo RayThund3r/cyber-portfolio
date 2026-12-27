@@ -6,6 +6,7 @@
 //   3 download→ shown ONLY when the server's own order state says paid; POST /api/builder/download re-checks it again.
 'use client';
 
+import type { Brand } from '@/lib/builder/tryBrand';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { PublicTicket } from '@/lib/shared';
@@ -36,7 +37,7 @@ export interface PurchaseProps {
   onChanged?: () => void;
   onEdit?: (id: string, key: string) => void;
   /** "Try your brand" choices from the preview (Pro designs): name, colours, fonts, corners. Checked again on the server. */
-  brand?: Record<string, string | undefined>;
+  brand?: Brand;
 }
 
 export default function PurchasePanel({ templateId, templateName, priceUGX: priceProp, project, cur, rates, onClose, onChanged, onEdit, brand }: PurchaseProps) {

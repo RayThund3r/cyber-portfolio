@@ -40,7 +40,7 @@ export default function PagePanel({ doc, pal, set, say, showAll }: { doc: Doc; p
       <p className="text-xs text-zinc-400">Helpers for laying things out neatly. They are all off until you switch them on, and none of them appear in your download.</p>
 
       <Box title="Rulers and units">
-        <Switch label="Show rulers" hint="Along the top and left. Tap a ruler to drop a guide line there." value={g.rulers} set={(v) => setG({ rulers: v })} />
+        <Switch label="Show rulers" hint="Along the top and left. Press a ruler and drag to pull out a guide line." value={g.rulers} set={(v) => setG({ rulers: v })} />
         <div className="flex gap-1.5" role="group" aria-label="Units">{UNITS.map((x) => <button key={x.id} type="button" aria-pressed={u === x.id} onClick={() => setG({ unit: x.id })} className={`${btn} flex-1 ${u === x.id ? on : ''}`}>{x.name}</button>)}</div>
         {u !== 'px' && <p className="text-[11px] text-zinc-500">{doc.formatId === 'poster' || doc.formatId === 'flyer' ? 'Sized as A4 paper.' : doc.formatId === 'card' ? 'Sized as a business card.' : 'Measured at 96 pixels to the inch.'}</p>}
       </Box>
@@ -65,6 +65,7 @@ export default function PagePanel({ doc, pal, set, say, showAll }: { doc: Doc; p
 
       <Box title="Snapping">
         <Switch label="Snap to guides" hint="Items click into the margins, columns, grid and guide lines. Hold Alt to move freely." value={g.snap} set={(v) => setG({ snap: v })} />
+        <Switch label="Lock guide lines" hint="Stops a guide line being picked up by accident while you move things. Rulers can still pull out new ones." value={g.lock} set={(v) => setG({ lock: v })} />
       </Box>
 
       <Box title="Guide lines">

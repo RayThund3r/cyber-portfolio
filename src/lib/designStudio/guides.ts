@@ -16,11 +16,13 @@ export interface PageGuides {
   /** grid cell in pixels (0 = off) */
   grid: number;
   snap: boolean;
+  /** guide lines cannot be grabbed on the canvas (rulers can still add new ones) */
+  lock: boolean;
   /** your own guide lines, as positions in pixels */
   gx: number[]; gy: number[];
 }
 export const UNITS: { id: GuideUnit; name: string }[] = [{ id: 'px', name: 'Pixels' }, { id: 'mm', name: 'Millimetres' }, { id: 'in', name: 'Inches' }];
-export const defaultGuides = (): PageGuides => ({ rulers: false, unit: 'px', margin: 0, showMargin: false, bleed: 3, showBleed: false, safe: false, centre: false, columns: 0, gutter: 2, grid: 0, snap: true, gx: [], gy: [] });
+export const defaultGuides = (): PageGuides => ({ rulers: false, unit: 'px', margin: 0, showMargin: false, bleed: 3, showBleed: false, safe: false, centre: false, columns: 0, gutter: 2, grid: 0, snap: true, lock: false, gx: [], gy: [] });
 const num = (v: unknown, a: number, b: number, d: number) => { const n = typeof v === 'number' && Number.isFinite(v) ? v : d; return Math.max(a, Math.min(b, n)); };
 const bool = (v: unknown, d = false) => (typeof v === 'boolean' ? v : d);
 /** Accepts anything (a saved file, a request) and returns a safe, complete set. Unknown or invalid values fall back to "off". */
@@ -31,7 +33,7 @@ export function cleanGuides(raw: unknown): PageGuides {
     rulers: bool(r.rulers), unit: UNITS.some((u) => u.id === r.unit) ? (r.unit as GuideUnit) : d.unit,
     margin: Math.round(num(r.margin, 0, 20, 0) * 10) / 10, showMargin: bool(r.showMargin), bleed: Math.round(num(r.bleed, 0, 10, 3) * 10) / 10, showBleed: bool(r.showBleed),
     safe: bool(r.safe), centre: bool(r.centre), columns: Math.round(num(r.columns, 0, 12, 0)), gutter: Math.round(num(r.gutter, 0, 8, 2) * 10) / 10,
-    grid: Math.round(num(r.grid, 0, 400, 0)), snap: bool(r.snap, true), gx: list(r.gx), gy: list(r.gy),
+    grid: Math.round(num(r.grid, 0, 400, 0)), snap: bool(r.snap, true), lock: bool(r.lock), gx: list(r.gx), gy: list(r.gy),
   };
 }
 export const guidesOf = (doc: Pick<Doc, 'guides'>): PageGuides => cleanGuides((doc as { guides?: unknown }).guides);
@@ -109,3 +111,23 @@ export function buildBorderLayers(doc: Pick<Doc, 'w' | 'h'>, o: BorderOpts, id: 
   return [mk(box(0), {})];
 }
 export const withoutBorder = (layers: Layer[]) => layers.filter((l) => !isBorder(l));
+
+// ---------- dragging guide lines (mouse and touch). Guide lines are tracked by their value, because cleaning sorts them.
+const r10 = (v: number) => Math.round(v * 10) / 10;
+/** The guide line nearest to a point (document units) and within `tol`, or null. Vertical lines win a tie only when closer. */
+export function guideAt(g: Pick<PageGuides, 'gx' | 'gy'>, p: { x: number; y: number }, tol: number): { axis: 'x' | 'y'; at: number } | null {
+  let best: { axis: 'x' | 'y'; at: number; d: number } | null = null;
+  for (const v of g.gx) { const d = Math.abs(v - p.x); if (d <= tol && (!best || d < best.d)) best = { axis: 'x', at: v, d }; }
+  for (const v of g.gy) { const d = Math.abs(v - p.y); if (d <= tol && (!best || d < best.d)) best = { axis: 'y', at: v, d }; }
+  return best ? { axis: best.axis, at: best.at } : null;
+}
+/** Moves one guide line: take away the one at `from` (null = a new line), put it at `to` (null, or off the page = gone). Always returns clean guides. */
+export function moveGuide(doc: Pick<Doc, 'w' | 'h'>, g: PageGuides, axis: 'x' | 'y', from: number | null, to: number | null): PageGuides {
+  const list = (axis === 'x' ? g.gx : g.gy).slice();
+  if (from != null) { const i = list.findIndex((v) => Math.abs(v - from) < 0.05); if (i >= 0) list.splice(i, 1); }
+  const size = axis === 'x' ? doc.w : doc.h;
+  if (to != null && Number.isFinite(to) && to >= 0 && to <= size) list.push(r10(to));
+  return cleanGuides({ ...g, ...(axis === 'x' ? { gx: list } : { gy: list }) });
+}
+/** Where a dragged line would rest: it clings to the middle of the page when close. */
+export const snapGuide = (v: number, size: number, tol: number) => (Math.abs(v - size / 2) <= tol ? size / 2 : v);

@@ -91,8 +91,9 @@ async function signingKey(): Promise<Buffer> {
     return cachedKey;
   }
   const rec = await update<{ epoch: number; key?: string }>('admin', { epoch: 0 }, (d) => { if (!d.key || d.key.length < 64) d.key = crypto.randomBytes(32).toString('hex'); });
-  cachedKey = Buffer.from(rec.key as string, 'hex');
-  return cachedKey;
+  const derived = Buffer.from(rec.key as string, 'hex');
+  cachedKey = derived;
+  return derived;
 }
 const sign = async (v: string) => crypto.createHmac('sha256', await signingKey()).update(v).digest('base64url');
 const sha = (s: string) => crypto.createHash('sha256').update(s).digest();

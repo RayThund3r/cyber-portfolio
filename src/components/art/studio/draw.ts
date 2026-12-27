@@ -1,6 +1,8 @@
 // src/components/art/studio/draw.ts — paints a studio document onto a canvas. The same function draws the live preview,
 // the little template thumbnails and the exported picture, so what you see is what you download.
 import { drawGuides } from './guidesDraw';
+import { adjustedSource, grainCanvas } from './adjustCanvas';
+import { shadowFor, finishOf, hasFinish, vignetteAlpha, grainAlpha, grainTile, type ShadowPaint } from '@/lib/designStudio/effects';
 import type { PageGuides } from '@/lib/designStudio/guides';
 import { FONTS, iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure, type Palette } from '@/lib/designStudio/model';
 
@@ -61,6 +63,7 @@ function fillFor(c: CanvasRenderingContext2D, l: Layer, pal: Palette, b: { x: nu
   const g = c.createLinearGradient(cx - (Math.cos(r) * len) / 2, cy - (Math.sin(r) * len) / 2, cx + (Math.cos(r) * len) / 2, cy + (Math.sin(r) * len) / 2);
   g.addColorStop(0, a); g.addColorStop(1, colorOf(l.fill2, pal)); return g;
 }
+const applyShadow = (c: CanvasRenderingContext2D, p: ShadowPaint | null) => { if (!p) return; c.shadowColor = p.color; c.shadowBlur = p.blur; c.shadowOffsetX = p.ox; c.shadowOffsetY = p.oy; };
 const filterOf = (l: Layer) => { const f = l.filters; if (!f) return 'none'; const p: string[] = []; if (f.bright != null && f.bright !== 100) p.push(`brightness(${f.bright}%)`); if (f.contrast != null && f.contrast !== 100) p.push(`contrast(${f.contrast}%)`); if (f.sat != null && f.sat !== 100) p.push(`saturate(${f.sat}%)`); if (f.gray) p.push(`grayscale(${f.gray}%)`); if (f.sepia) p.push(`sepia(${f.sepia}%)`); if (f.hue) p.push(`hue-rotate(${f.hue}deg)`); if (f.blur) p.push(`blur(${f.blur}px)`); return p.length ? p.join(' ') : 'none'; };
 
 /** Text bent along a circle: positive curve arches up like a rainbow, negative sags down like a smile. */
@@ -69,7 +72,7 @@ function drawCurved(c: CanvasRenderingContext2D, l: Layer, fill: string | Canvas
   c.fillStyle = fill; c.font = fontCss(l); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
   const sp = (l.spacing ?? 0) * size; const widths = [...text].map((ch) => measure(ch, { ...l, spacing: 0 }) + sp); const total = widths.reduce((a, b) => a + b, 0) - sp;
   const theta = (Math.abs(cv) / 100) * Math.PI * 1.7; const R = total / Math.max(0.05, theta); const cx = l.x + l.w / 2;
-  if (l.shadow) { c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = size * 0.18 * K; c.shadowOffsetY = size * 0.06 * K; }
+  applyShadow(c, shadowFor(l, size, K));
   const cy = up ? l.y + size + R : l.y + (l.h || size * 1.2) - size - R + size; let acc = 0;
   [...text].forEach((ch, i) => {
     const mid = acc + widths[i] / 2 - sp / 2 * 0; acc += widths[i]; const a = (mid - total / 2) / R; // angle from the top (or bottom)
@@ -116,7 +119,7 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
     if (l.rot) { c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate((l.rot * Math.PI) / 180); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2)); }
     if ((l.flipX || l.flipY) && l.kind !== 'text') { c.translate(b.x + b.w / 2, b.y + b.h / 2); c.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2)); }
     const m = Math.min(Math.abs(b.w), Math.abs(b.h)) || 1;
-    if (l.shadow && l.kind !== 'text') { c.shadowColor = 'rgba(0,0,0,0.42)'; c.shadowBlur = Math.max(6, m * 0.08) * K; c.shadowOffsetY = Math.max(3, m * 0.035) * K; }
+    if (l.kind !== 'text') applyShadow(c, shadowFor(l, m, K));
     const sw = l.strokeW ?? 0; const hasStroke = !!l.stroke && sw > 0;
     if (l.kind === 'rect' || l.kind === 'ellipse' || l.kind === 'poly') {
       shapePath(c, l); c.fillStyle = fillFor(c, l, pal, b); c.fill();
@@ -141,11 +144,11 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
         else { trace(); c.lineWidth = Math.max(1, l.strokeW ?? 8); c.strokeStyle = fs; dashFor(c, l, c.lineWidth); c.stroke(); c.setLineDash([]); }
       }
     } else if (l.kind === 'image') {
-      const im = l.img ? imgs.get(l.img) : undefined;
+      const im = l.img ? imgs.get(l.img) : undefined; const src: CanvasImageSource | undefined = im && l.adjust ? adjustedSource(im, l.adjust, editor ? 1400 : 3000) : im;
       c.save(); if (l.mask) { maskPath(c, l); } else roundRect(c, l.x, l.y, l.w, l.h, l.radius ?? 0); c.clip();
       if (im && im.naturalWidth) { // cover-fit, then zoomed and moved by the person
         const s = Math.max(l.w / im.naturalWidth, l.h / im.naturalHeight) * Math.max(1, l.imgZoom ?? 1); const w = im.naturalWidth * s, h = im.naturalHeight * s;
-        c.drawImage(im, l.x + (l.w - w) / 2 + (l.imgX ?? 0) * ((w - l.w) / 2), l.y + (l.h - h) / 2 + (l.imgY ?? 0) * ((h - l.h) / 2), w, h);
+        c.drawImage(src as CanvasImageSource, l.x + (l.w - w) / 2 + (l.imgX ?? 0) * ((w - l.w) / 2), l.y + (l.h - h) / 2 + (l.imgY ?? 0) * ((h - l.h) / 2), w, h);
       } else if (editor) { // a placeholder, only in the editor
         c.fillStyle = colorOf(l.fill, pal); c.fillRect(l.x, l.y, l.w, l.h);
         c.fillStyle = pal.ink; c.globalAlpha = 0.5; c.font = `600 ${Math.min(l.w, l.h) * 0.07}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Tap here, then add a photo', l.x + l.w / 2, l.y + l.h / 2);
@@ -157,7 +160,7 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
       (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(l.spacing ?? 0) * size}px`;
       if (l.curve) { drawCurved(c, l, fillFor(c, l, pal, b), K); c.restore(); continue; }
       const lines = wrapText(l, measure); const lh = size * (l.lh ?? 1.15); const ax = l.align === 'center' ? l.x + l.w / 2 : l.align === 'right' ? l.x + l.w : l.x;
-      if (l.shadow) { c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = size * 0.18 * K; c.shadowOffsetY = size * 0.06 * K; }
+      applyShadow(c, shadowFor(l, size, K));
       lines.forEach((ln, i) => {
         const y = l.y + i * lh + ((l.lh ?? 1.15) - 1) * size * 0.25;
         if (l.outline) { c.save(); c.shadowColor = 'transparent'; c.strokeStyle = l.stroke ? colorOf(l.stroke, pal) : pal.bg; c.lineJoin = 'round'; c.lineWidth = size * l.outline * 2; c.strokeText(ln, ax, y); c.restore(); }
@@ -165,6 +168,14 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
         if (l.underline && ln) { const wd = measure(ln, l); const sx = l.align === 'center' ? ax - wd / 2 : l.align === 'right' ? ax - wd : ax; c.shadowColor = 'transparent'; c.fillRect(sx, y + size * 0.97, wd, Math.max(2, size * 0.06)); }
       });
     }
+    c.restore();
+  }
+  // finishing touches over the whole picture (in the download too): a vignette and film grain
+  const fin = finishOf(doc);
+  if (hasFinish(fin)) {
+    c.save(); c.globalCompositeOperation = 'source-over';
+    if (fin.vignette > 0) { const cx = doc.w / 2, cy = doc.h / 2, R = Math.hypot(cx, cy); const g = c.createRadialGradient(cx, cy, R * 0.32, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${vignetteAlpha(fin.vignette)})`); c.fillStyle = g; c.fillRect(0, 0, doc.w, doc.h); }
+    if (fin.grain > 0) { const tile = grainCanvas(() => grainTile(128, 1337), 128); const pat = tile ? c.createPattern(tile, 'repeat') : null; if (pat) { const sc = Math.max(1, Math.min(doc.w, doc.h) / 700); try { pat.setTransform(new DOMMatrix().scale(sc)); } catch { /* old browsers: the grain is just finer */ } c.globalCompositeOperation = 'overlay'; c.globalAlpha = Math.min(1, grainAlpha(fin.grain) * 2); c.fillStyle = pat; c.fillRect(0, 0, doc.w, doc.h); } }
     c.restore();
   }
   // editor-only overlay: grid, guides, the stroke being drawn and the selection with its handles

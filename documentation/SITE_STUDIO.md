@@ -46,3 +46,12 @@ The Studio **Export** menu has a **Premium tools** block: **Print-ready PDF** (p
 - **Simple / Full**: switch above the tabs, remembered per device (`studio_view`).
 - **Describe it**: one sentence becomes a whole design (`src/lib/designStudio/promptDesign.ts`). Works offline with no AI key.
 - The chat assistant drives all of it: "show rulers", "add a gold double border", "3 columns", "turn off all guides", "simple view", or a full brief.
+
+## Effects, photo adjustments, history and guide lines (Full view)
+- **Shadow and glow:** select an item, Edit tab. Five looks plus sliders for across, down, softness, strength and colour. Sizes follow the item.
+- **Photo adjustments:** select a photo. Looks, levels with a histogram and Auto, a tone curve (tap the line to add a point, drag to bend, arrow keys nudge, drag off the box to remove), warmth, tint, posterize, black and white, invert. They change the pixels, so they match in every browser and in the download.
+- **Finish:** Colours tab. Vignette and film grain over the whole picture (in the download too; SVG gets the vignette only).
+- **History:** Layers tab lists every step in words; tap one to go back, Redo still works.
+- **Guide lines:** press a ruler and drag to pull one out (mouse or finger); drag it on the canvas to move it; drop it off the page to remove it; switch on Lock guide lines (Page tab) to stop accidental grabs.
+- **Text:** ABC / abc / Abc / Aa. buttons change the actual letters. Aligning to the page edge uses your margin when it is on.
+- Ask the assistant: "add a neon glow", "add a vignette", "add film grain", "invert the photo", "auto levels", "make it title case", "lock the guides".

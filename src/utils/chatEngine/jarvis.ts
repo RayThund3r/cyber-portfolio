@@ -155,6 +155,25 @@ export function planPage(q: string): JarvisPlan | null {
   const on = !off && (/^(?:turn on|switch on|show|enable|add|display|give me|use|put|set|start|bring up|i want|with)\b/.test(body) || /^snap\b|^\d{1,2}\s+columns?\b/.test(body));
   if (/\b(?:simple|compact|basic|essential|minimal)\b.*\b(?:view|mode|tools|studio|layout|panel)\b|^(?:simplify|simplify the studio)$/.test(body)) return mk([{ do: 'view', mode: 'compact' }], 'Switched to the Simple view. It keeps only the essentials.');
   if (/\b(?:full|complete|advanced|pro|everything|all)\b.*\b(?:view|mode|tools|features)\b|^show (?:me )?everything$/.test(body)) return mk([{ do: 'view', mode: 'full' }], 'Switched to the Full view with every tool.');
+  // ---- effects, finish, text case, photo adjustments and guide lock (the second studio phase) ----
+  const pct = body.match(/\b(\d{1,3})\s*(?:%|percent)/); const amount = pct ? Math.max(1, Math.min(100, Number(pct[1]))) : null;
+  if (/\bvignette\b|\bdarker (?:corners|edges)\b/.test(body)) return mk([{ do: 'finish', what: 'vignette', n: off ? 0 : (amount ?? 45) }], off ? 'Removed the vignette.' : `Added a vignette (${amount ?? 45}%). Fine-tune it in the Colours tab under Finish.`);
+  if (/\b(?:film )?grain\b|\bnoise (?:effect|texture|overlay)\b/.test(body)) return mk([{ do: 'finish', what: 'grain', n: off ? 0 : (amount ?? 40) }], off ? 'Removed the film grain.' : `Added film grain (${amount ?? 40}%). Fine-tune it in the Colours tab under Finish.`);
+  const caseWord = /\b(?:lower ?case|all (?:small|lower)|small letters)\b/.test(body) ? 'lower' : /\btitle ?case\b|\b(?:capitali[sz]e|start) (?:each|every|all) words?\b|\bcapitali[sz]e (?:it|the (?:text|words|title|headline))\b/.test(body) ? 'title' : /\bsentence ?case\b/.test(body) ? 'sentence' : '';
+  if (caseWord) return mk([{ do: 'case', how: caseWord }], `Changed the letters to ${caseWord === 'lower' ? 'all small' : caseWord === 'title' ? 'Each Word Starts Big' : 'Sentence case'}.`);
+  if (/\b(?:shadow|glow)\b/.test(body) && !/\bpage\b/.test(body)) {
+    const pr = /\bneon\b/.test(body) ? 'neon' : /\bglow/.test(body) ? 'glow' : /\b(?:hard|sticker|solid)\b/.test(body) ? 'hard' : /\b(?:lift|float|big|deep)\w*\b/.test(body) ? 'lift' : 'soft';
+    const nm = { neon: 'neon glow', glow: 'glow', hard: 'hard shadow', lift: 'lifted shadow', soft: 'soft shadow' }[pr];
+    return mk([{ do: 'fx', preset: off ? 'none' : pr }], off ? 'Removed the shadow.' : `Gave it a ${nm}. Fine-tune it in the Edit tab under Shadow and glow (Full view).`);
+  }
+  if (/\b(?:photo|picture|image|pic)\b/.test(body)) {
+    if (/\binvert\b|\bnegative\b/.test(body)) return mk([{ do: 'photo', what: 'preset', preset: 'invert' }], 'Inverted the photo.');
+    if (/\bauto (?:levels?|contrast|fix|correct\w*)\b|\bfix the (?:levels?|exposure)\b/.test(body)) return mk([{ do: 'photo', what: 'auto' }], 'Set the levels automatically from the photo.');
+    if (/\b(?:reset|undo|remove|clear)\b.*\b(?:adjust\w*|edits?|levels?|curves?|looks?)\b/.test(body)) return mk([{ do: 'photo', what: 'reset' }], 'Reset the photo adjustments.');
+    const lk = body.match(/\b(punchy|faded|warm(?:er)?|cool(?:er)?|bright(?:er)?|moody|poster(?:ize)?|negative)\b/);
+    if (lk) { const id = lk[1].startsWith('warm') ? 'warm' : lk[1].startsWith('cool') ? 'cool' : lk[1].startsWith('bright') ? 'bright' : lk[1].startsWith('poster') ? 'poster' : lk[1] === 'negative' ? 'invert' : lk[1] === 'punchy' ? 'contrast' : lk[1]; return mk([{ do: 'photo', what: 'preset', preset: id }], `Gave the photo a ${lk[1]} look. Open Photo adjustments in the Edit tab (Full view) to fine-tune it.`); }
+  }
+  if (/^(?:lock|unlock)\b.*\bguides?\b|\b(?:lock|unlock) (?:the )?guide ?lines?\b/.test(body)) { const un = /\bunlock\b/.test(body); return mk([{ do: 'guides', what: 'lock', on: !un }], un ? 'Guide lines can be moved again.' : 'Locked the guide lines. Rulers can still pull out new ones.'); }
   if (!on && !off) return null;
   if (off && /\b(?:all|every|the)?\s*(?:guides?|guide lines|helpers)\b/.test(body) && !/\bborder\b/.test(body)) return mk([{ do: 'guides', what: 'none' }], 'Turned every guide off.');
   const pageWord = /\b(?:page|poster|flyer|design|whole|entire|around|edge|edges|frame|canvas|card)\b/.test(body);

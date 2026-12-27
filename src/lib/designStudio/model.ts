@@ -23,6 +23,10 @@ export interface Layer {
   /** a border (shapes, icons, photos) and a second colour that turns the fill into a gradient */
   stroke?: Paint; strokeW?: number; fill2?: Paint; angle?: number;
   flipX?: boolean; flipY?: boolean; locked?: boolean; blend?: Blend; filters?: Filters;
+  /** a tuned shadow or glow (see effects.ts); wins over the plain on/off `shadow` */
+  fx?: { shadow?: import('./effects').Shadow };
+  /** photo adjustments: levels, curves, invert, posterize, threshold, warmth (see adjust.ts) */
+  adjust?: import('./adjust').Adjust;
   // poly: number of corners, or a star with that many points
   sides?: number; star?: boolean;
   // draw: freehand strokes and pen paths as points between 0 and 1 inside the layer's box; closed paths can be filled
@@ -43,7 +47,7 @@ export interface Layer {
 export interface Palette { id: string; name: string; bg: string; ink: string; accent: string; soft: string }
 export type BgStyle = 'solid' | 'gradient' | 'dots' | 'grid' | 'stripes';
 export const BG_STYLES: { id: BgStyle; name: string }[] = [{ id: 'solid', name: 'Plain' }, { id: 'gradient', name: 'Fade' }, { id: 'dots', name: 'Dots' }, { id: 'grid', name: 'Grid' }, { id: 'stripes', name: 'Stripes' }];
-export interface Doc { w: number; h: number; formatId: string; palette: string; bgStyle: BgStyle; layers: Layer[]; title: string; transparent?: boolean; bgColor?: string; /** editing guides (rulers, margins...): saved with the design, never exported; see guides.ts */ guides?: import('./guides').PageGuides }
+export interface Doc { w: number; h: number; formatId: string; palette: string; bgStyle: BgStyle; layers: Layer[]; title: string; transparent?: boolean; bgColor?: string; /** a vignette and film grain over the whole picture (see effects.ts) */ finish?: import('./effects').Finish; /** editing guides (rulers, margins...): saved with the design, never exported; see guides.ts */ guides?: import('./guides').PageGuides }
 export interface Format { id: string; name: string; hint: string; w: number; h: number }
 
 export const FORMATS: Format[] = [

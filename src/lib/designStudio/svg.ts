@@ -1,5 +1,6 @@
 // src/lib/designStudio/svg.ts — turns a design into a real vector SVG (editable in Illustrator, Figma, Inkscape and Canva),
 // and builds a one-page PDF around a picture for printing. Pure functions: no DOM, so they can be tested in Node.
+import { cleanShadow, finishOf, vignetteAlpha } from './effects';
 import { iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure } from './model';
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -34,7 +35,9 @@ export function docToSvg(doc: Doc, imgs: Record<string, string>, measure: Measur
     if ((l.flipX || l.flipY) && l.kind !== 'text') tf.push(`translate(${n(cx)} ${n(cy)}) scale(${l.flipX ? -1 : 1} ${l.flipY ? -1 : 1}) translate(${n(-cx)} ${n(-cy)})`);
     const st: string[] = []; if (l.blend && l.blend !== 'source-over') st.push(`mix-blend-mode:${l.blend}`);
     const f = l.filters; if (f) { const p: string[] = []; if (f.bright != null && f.bright !== 100) p.push(`brightness(${f.bright}%)`); if (f.contrast != null && f.contrast !== 100) p.push(`contrast(${f.contrast}%)`); if (f.sat != null && f.sat !== 100) p.push(`saturate(${f.sat}%)`); if (f.gray) p.push(`grayscale(${f.gray}%)`); if (f.sepia) p.push(`sepia(${f.sepia}%)`); if (f.hue) p.push(`hue-rotate(${f.hue}deg)`); if (f.blur) p.push(`blur(${f.blur}px)`); if (p.length) st.push(`filter:${p.join(' ')}`); }
-    let fid = ''; if (l.shadow) { fid = `s${++gid}`; defs.push(`<filter id="${fid}" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="${n(Math.max(3, m * 0.035))}" stdDeviation="${n(Math.max(6, m * 0.08) / 2)}" flood-color="#000" flood-opacity="0.42"/></filter>`); }
+    let fid = ''; const fx = l.fx?.shadow ? cleanShadow(l.fx.shadow) : null;
+    if (fx) { const ref = l.kind === 'text' ? (l.size ?? 40) : m; fid = `s${++gid}`; defs.push(`<filter id="${fid}" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="${n(fx.x * ref)}" dy="${n(fx.y * ref)}" stdDeviation="${n((fx.blur * ref) / 2)}" flood-color="${fx.color}" flood-opacity="${fx.opacity}"/></filter>`); }
+    else if (l.shadow) { fid = `s${++gid}`; defs.push(`<filter id="${fid}" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="${n(Math.max(3, m * 0.035))}" stdDeviation="${n(Math.max(6, m * 0.08) / 2)}" flood-color="#000" flood-opacity="0.42"/></filter>`); }
     const attrs = `${tf.length ? ` transform="${tf.join(' ')}"` : ''}${l.opacity < 1 ? ` opacity="${n(l.opacity)}"` : ''}${st.length ? ` style="${st.join(';')}"` : ''}${fid ? ` filter="url(#${fid})"` : ''}`;
     const sw = l.strokeW ?? 0; const sk = l.stroke && sw > 0 ? ` stroke="${colorOf(l.stroke, pal)}" stroke-width="${n(sw)}" stroke-linejoin="round"${dash(l, sw)}` : '';
     let el = '';
@@ -70,6 +73,7 @@ export function docToSvg(doc: Doc, imgs: Record<string, string>, measure: Measur
     }
     if (el) out.push(`<g${attrs}>${el}</g>`);
   }
+  const fin = finishOf(doc); if (fin.vignette > 0) { defs.push(`<radialGradient id="vig" cx="50%" cy="50%" r="71%"><stop offset="45%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${vignetteAlpha(fin.vignette)}"/></radialGradient>`); out.push(`<rect width="${doc.w}" height="${doc.h}" fill="url(#vig)"/>`); }
   const fonts = fontsUrl(doc.layers.filter((l) => l.kind === 'text').map((l) => l.font || 'clean'));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${doc.w}" height="${doc.h}" viewBox="0 0 ${doc.w} ${doc.h}">\n${fonts ? `<style>@import url('${fonts}');</style>\n` : ''}<defs>${defs.join('')}</defs>\n${out.join('\n')}\n</svg>\n`;
 }

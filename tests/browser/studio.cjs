@@ -55,14 +55,14 @@ w('index.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><met
   const names = ['Show rulers', 'Show margins', 'Bleed and trim', 'Safe area', 'Centre lines']; let allOff = true; for (const n of names) if (await sw(p, new RegExp(n)).isChecked()) allOff = false;
   ok('page tab: every guide starts OFF', allOff);
   ok('page tab: snapping is on but nothing shows (no guides, so nothing to snap to)', await sw(p, /Snap to guides/).isChecked());
-  ok('page tab: no rulers on the canvas by default', (await p.$$('[title="Tap to add a guide line"]')).length === 0);
+  ok('page tab: no rulers on the canvas by default', (await p.$$('[title*="pull out a guide line"]')).length === 0);
   ok('page tab: columns and grid read Off', (await p.innerText('body')).match(/Off/g).length >= 2);
   await p.screenshot({ path: '/tmp/studio-page-phone.png' }); await noX(p, 'page tab');
 
   // ── C. rulers and guide lines ──
-  await sw(p, /Show rulers/).check(); await p.waitForSelector('[title="Tap to add a guide line"]');
-  ok('rulers: two rulers appear', (await p.$$('[title="Tap to add a guide line"]')).length === 2);
-  const box = await p.locator('[title="Tap to add a guide line"]').first().boundingBox();
+  await sw(p, /Show rulers/).check(); await p.waitForSelector('[title*="pull out a guide line"]');
+  ok('rulers: two rulers appear', (await p.$$('[title*="pull out a guide line"]')).length === 2);
+  const box = await p.locator('[title*="pull out a guide line"]').first().boundingBox();
   await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(200);
   ok('rulers: tapping the top ruler drops an up-and-down guide line', (await p.$$('ul[aria-label="Left to right guides"] li')).length === 1);
   const gv = await p.inputValue('ul[aria-label="Left to right guides"] input'); ok('rulers: the guide sits near the middle', Math.abs(Number(gv) - 540) < 80, gv);
@@ -91,16 +91,16 @@ w('index.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><met
   await sw(p, /Columns/).check().catch(() => {}); // not a switch, ignore
   await p.getByRole('button', { name: 'Switch every guide off' }).click(); await p.waitForTimeout(250);
   ok('guides: "switch every guide off" restores the clean canvas', (await canvasUrl(p)) === before);
-  ok('guides: and the rulers go away', (await p.$$('[title="Tap to add a guide line"]')).length === 0);
+  ok('guides: and the rulers go away', (await p.$$('[title*="pull out a guide line"]')).length === 0);
 
   // ── E. page border ──
   await p.getByRole('button', { name: 'Double', exact: true }).click(); await p.getByRole('button', { name: 'Add border' }).click(); await p.waitForTimeout(200);
   ok('border: Change border / Remove appear', !!(await p.$('button:has-text("Change border")')) && !!(await p.$('button:has-text("Remove")')));
-  await tab(p, 'Layers'); const nLayers = await p.locator('[role=tabpanel] li:has-text("Page border")').count(); ok('border: a double border is two locked layers', nLayers === 2, String(nLayers));
+  await tab(p, 'Layers'); const nLayers = await p.locator('[role=tabpanel] ul li:has-text("Page border")').count(); ok('border: a double border is two locked layers', nLayers === 2, String(nLayers));
   await tab(p, 'Page'); const withB = await canvasUrl(p); await p.getByRole('button', { name: 'Remove', exact: true }).click(); await p.waitForTimeout(200);
   ok('border: removing it changes the picture back', (await canvasUrl(p)) !== withB);
   await p.getByRole('button', { name: 'Corners', exact: true }).click(); await p.getByRole('button', { name: 'Add border' }).click(); await tab(p, 'Layers');
-  ok('border: corners style makes four pieces', (await p.locator('[role=tabpanel] li:has-text("Page border")').count()) === 4);
+  ok('border: corners style makes four pieces', (await p.locator('[role=tabpanel] ul li:has-text("Page border")').count()) === 4);
 
   // ── F. colour toolbox ──
   await tab(p, 'Colours'); await p.waitForSelector('[aria-label="Colour toolbox"]');
@@ -133,13 +133,13 @@ w('index.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><met
   await p.evaluate(() => window.__send('studio', [{ do: 'new', format: 'poster', look: 'clean' }])); await p.waitForSelector('canvas[role=img]'); await p.waitForTimeout(400);
   ok('assistant: a remembered Simple view opens as Simple', (await p.locator('[role=tablist][aria-label=Tools] [role=tab]').count()) === 4);
   await p.evaluate(() => window.__send('studio', [{ do: 'view', mode: 'full' }, { do: 'guides', what: 'rulers', on: true }, { do: 'guides', what: 'margins', on: true }, { do: 'guides', what: 'columns', on: true, n: 3 }, { do: 'border', style: 'rounded', hex: '#d4af37' }]));
-  await p.waitForSelector('[title="Tap to add a guide line"]', { timeout: 8000 });
+  await p.waitForSelector('[title*="pull out a guide line"]', { timeout: 8000 });
   ok('assistant: "view full" brings the other tabs back', (await p.getByRole('tab').count()) >= 8);
   ok('assistant: rulers on, margins on and the page tab opened', await sw(p, /Show margins/).isChecked() && await sw(p, /Show rulers/).isChecked());
   await p.waitForTimeout(300); ok('assistant: three columns set', /3/.test(await p.locator('label:has-text("Columns")').first().innerText()));
-  await tab(p, 'Layers'); ok('assistant: a rounded border was added', (await p.locator('[role=tabpanel] li:has-text("Page border")').count()) === 1);
+  await tab(p, 'Layers'); ok('assistant: a rounded border was added', (await p.locator('[role=tabpanel] ul li:has-text("Page border")').count()) === 1);
   await p.evaluate(() => window.__send('studio', [{ do: 'guides', what: 'none' }, { do: 'border', on: false }])); await p.waitForTimeout(500);
-  ok('assistant: "turn off all guides" and "remove the border" work', (await p.$$('[title="Tap to add a guide line"]')).length === 0 && (await p.locator('[role=tabpanel] li:has-text("Page border")').count()) === 0);
+  ok('assistant: "turn off all guides" and "remove the border" work', (await p.$$('[title*="pull out a guide line"]')).length === 0 && (await p.locator('[role=tabpanel] ul li:has-text("Page border")').count()) === 0);
   await p.evaluate(() => window.__send('studio', [{ do: 'guides', what: 'bogus' }, { do: 'border', style: '<script>', hex: 'not-a-colour' }])); await p.waitForTimeout(400);
   ok('assistant: junk values are ignored safely', errs.length === 0, errs.join(' | ').slice(0, 200));
   await p.close(); await p.context().close();
