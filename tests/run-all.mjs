@@ -38,6 +38,8 @@ const results = [
   run('server: legacy migration', ['tests/server.migrate.test.cjs']),
   run('server: Pro order → payment → zip', ['tests/server.pro.test.cjs']),
   run('server: ai providers', ['tests/server.providers.test.cjs']),
+  run('security: ai address guard (ssrf)', ['tests/security.netguard.test.cjs']),
+  run('security: __Host- admin cookie', ['tests/security.hostcookie.test.cjs']),
   run('builder layouts', ['tests/builder.layouts.test.cjs']),
   run('server: launch pad', ['tests/server.launch.test.cjs']),
   run('server: assistant knowledge', ['tests/server.chatkb.test.cjs']),

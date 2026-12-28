@@ -1,5 +1,6 @@
 // AI Providers: encrypted keys, on/off, order, caps, SSRF guard, fallback when a service fails, master switch.
 const H = require('./server-setup.cjs'); const { ok } = H; const fs = require('fs');
+const NG = H.req('server/netGuard'); NG.setResolver(async (h) => (h === 'api.example.com' ? [{ address: '93.184.216.34' }] : [{ address: '10.0.0.5' }]));
 const P = H.req('server/llmProviders');
 const sse = (txt) => new Response(new ReadableStream({ start(c) { const e = new TextEncoder(); c.enqueue(e.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: txt } }] })}\n\ndata: [DONE]\n\n`)); c.close(); } }), { status: 200 });
 const calls = []; let plan = {};

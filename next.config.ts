@@ -12,6 +12,14 @@ const extraHosts = (process.env.NEXT_PUBLIC_IMAGE_HOSTS || "")
   .map((h) => h.trim())
   .filter(Boolean);
 
+// Browser features this site never uses are switched off, so even an injected script could not reach them. The ones it does use
+// (voice input, the "near me" lookups, copy buttons, share, fullscreen games) stay on for this site only.
+const PERMISSIONS_POLICY = [
+  "camera=()", "microphone=(self)", "geolocation=(self)",
+  "payment=()", "usb=()", "bluetooth=()", "serial=()", "hid=()", "midi=()", "display-capture=()",
+  "accelerometer=()", "gyroscope=()", "magnetometer=()", "xr-spatial-tracking=()", "browsing-topics=()",
+].join(", ");
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.100:3000", "192.168.1.100", "192.168.1.24"],
   poweredByHeader: false,
@@ -36,7 +44,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" },
+          { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           // Script rules are left to Next's own handling; these directives close the other doors (plugins, base-tag and form hijacking, framing).
@@ -65,7 +73,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" },
+          { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         ],
       },

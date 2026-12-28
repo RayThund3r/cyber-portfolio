@@ -7,6 +7,7 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import { readJson, update } from './store';
+import { assertPublicHost, hostLooksPrivate } from './netGuard';
 import { OLD_DEFAULTS, explainError, parseModels, pickBest, retiringNote, type ModelInfo } from './llmModels';
 import { llmConfig, llmHealth, streamCompletion, type ChatMsgIn, type Target } from './llm';
 
@@ -44,16 +45,28 @@ export function unseal(enc: string): string {
 }
 
 /* ───────── validation ───────── */
-const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$|\[?f[cd][0-9a-f]{2}:)/i;
 /** Custom endpoints must be public https addresses (so this server can never be pointed at internal services). Returns the cleaned URL or null. */
 export function cleanBaseUrl(input: unknown): string | null {
   try {
     const u = new URL(String(input || '').trim());
-    if (u.protocol !== 'https:' || u.username || u.password || PRIVATE_HOST.test(u.hostname)) return null;
+    if (u.protocol !== 'https:' || u.username || u.password || hostLooksPrivate(u.hostname)) return null;
     return u.toString().replace(/\/+$/, '');
   } catch { return null; }
 }
 export const chatUrl = (base: string) => (/\/chat\/completions$/.test(base) ? base : `${base.replace(/\/+$/, '')}/chat/completions`);
+/** DNS verdicts are remembered briefly so chat requests do not pay for a lookup each time. A name that resolved private stays refused for a minute. */
+const dnsVerdict = new Map<string, { ok: boolean; until: number }>();
+export const resetDnsVerdicts = () => dnsVerdict.clear();
+/** True when the saved address of a CUSTOM endpoint still points to the public internet (checked now, not only when it was saved). */
+export async function endpointIsPublic(baseUrl: string): Promise<boolean> {
+  let host = ''; try { host = new URL(baseUrl).hostname; } catch { return false; }
+  const hit = dnsVerdict.get(host);
+  if (hit && hit.until > Date.now()) return hit.ok;
+  let ok = true; try { await assertPublicHost(host); } catch { ok = false; }
+  if (dnsVerdict.size > 50) dnsVerdict.clear();
+  dnsVerdict.set(host, { ok, until: Date.now() + (ok ? 300_000 : 60_000) });
+  return ok;
+}
 
 /* ───────── storage ───────── */
 export async function getDb(): Promise<ProvDb> {
@@ -152,6 +165,7 @@ export async function candidates(): Promise<Candidate[]> {
     const p = items.get(id)!;
     const key = p.keyEnc ? unseal(p.keyEnc) : '';
     if (!p.enabled || !key || !p.model || !p.baseUrl) continue;
+    if (p.custom && !(await endpointIsPublic(p.baseUrl))) continue; // re-checked at call time: the name may now point somewhere private
     push({ id: p.id, label: p.name, cap: p.dailyCap, target: { url: chatUrl(p.baseUrl), model: p.model, key, maxTokens: envCfg.maxTokens } });
   }
   return out;
@@ -193,6 +207,7 @@ export async function listModels(id: string): Promise<ModelList> {
   if (!p) return { ...empty, error: 'Unknown service.' };
   const key = p.keyEnc ? unseal(p.keyEnc) : '';
   if (!key) return { ...empty, error: 'Add an API key first.' };
+  if (p.custom && !(await endpointIsPublic(p.baseUrl))) return { ...empty, error: 'That address points inside a private network, so it was refused.' };
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 10_000);
   try {
     const res = await fetch(modelsUrl(p.baseUrl), { headers: { Authorization: `Bearer ${key}` }, signal: ctl.signal, cache: 'no-store' });
@@ -225,6 +240,7 @@ export async function testProvider(id: string): Promise<TestResult> {
   if (id === 'env') target = envCfg.url ? { url: envCfg.url, model: envCfg.model, key: envCfg.key, maxTokens: 120, llamaCpp: true } : null;
   else {
     const p = ordered(db).find((x) => x.id === id); const key = p?.keyEnc ? unseal(p.keyEnc) : '';
+    if (p?.custom && p.baseUrl && !(await endpointIsPublic(p.baseUrl))) return { ok: false, kind: 'url', error: 'That address points inside a private network, so it was refused.' };
     if (p && key && p.baseUrl && p.model) {
       target = { url: chatUrl(p.baseUrl), model: p.model, key, maxTokens: 120 };
       const l = await listModels(id);

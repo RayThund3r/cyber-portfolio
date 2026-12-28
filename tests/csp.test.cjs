@@ -31,4 +31,8 @@ const post = (body, hdr = {}) => route.POST(new Request('https://site.test/api/c
   const cfg = fs.readFileSync(path.join(__dirname, '..', 'next.config.ts'), 'utf8');
   ok('next.config sends a Report-Only policy that points at the collector, and still enforces framing/plugin/base rules', /Content-Security-Policy-Report-Only/.test(cfg) && /report-uri \/api\/csp-report/.test(cfg) && /frame-ancestors 'none'/.test(cfg));
   const ro = cfg.match(/Content-Security-Policy-Report-Only", value: "([^"]*)"/)[1]; ok('report-only policy has no unsafe-eval and no wildcard script source', !/unsafe-eval/.test(ro) && !/script-src[^;]*\s\*(\s|;)/.test(ro) && /object-src 'none'/.test(ro));
+  const pp = (cfg.match(/const PERMISSIONS_POLICY = \[([\s\S]*?)\]\.join/) || [, ''])[1];
+  ok('Permissions-Policy: unused powers are off (payment, usb, bluetooth, serial, hid, midi, display-capture, sensors, xr, topics) and camera stays off', ['camera=()', 'payment=()', 'usb=()', 'bluetooth=()', 'serial=()', 'hid=()', 'midi=()', 'display-capture=()', 'accelerometer=()', 'gyroscope=()', 'magnetometer=()', 'xr-spatial-tracking=()', 'browsing-topics=()'].every((d) => pp.includes('"' + d + '"')));
+  ok('Permissions-Policy: voice input and near-me stay allowed for this site only', pp.includes('"microphone=(self)"') && pp.includes('"geolocation=(self)"') && !/\*/.test(pp));
+  ok('both header blocks use the shared policy (no stale copy)', (cfg.match(/value: PERMISSIONS_POLICY/g) || []).length === 2 && !/value: "camera=\(\)/.test(cfg));
 })();

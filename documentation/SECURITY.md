@@ -56,3 +56,9 @@ strings checked against the platform's own URL parser. What they found and what 
 - The print endpoint accepts a large body only on `?a=print` (14 MB); every other action is capped at 8 KB. It only accepts an RGB JPEG of a sane size and shape, so the output cannot be stretched, and it never reads files or URLs.
 - Owner text (plan names, notes, payment instructions) is stored without markup and control characters; business facts placed in the SEO head are HTML-escaped and the JSON-LD cannot close its script tag.
 - Studio social pack, hi-res and brand kits are browser tools behind a soft check. They are a convenience gate, not a lock.
+
+## Round 104 additions
+- **Admin cookie:** in production the session cookie is `__Host-sys_admin` (Secure, Path=/, no Domain). The old `sys_admin` cookie is still accepted until it expires, then retired.
+- **AI endpoints:** custom AI addresses must be public https hostnames. Private ranges, IP literals, internal suffixes and names that resolve to private addresses are refused, both when saved and when used (`src/server/netGuard.ts`).
+- **Browser permissions:** unused powers (payment, USB, Bluetooth, serial, HID, MIDI, screen capture, motion sensors, XR, topics) are switched off site-wide.
+

@@ -9,7 +9,13 @@ import { cookies } from 'next/headers';
 import { readJson, update, storageInfo } from './store';
 import { clientIp } from './util';
 
-const COOKIE = 'sys_admin';
+/** In production the session cookie is "__Host-sys_admin": browsers only accept that name when it is Secure, Path=/ and has no Domain,
+ *  so a sibling subdomain or an insecure page can never plant or overwrite it. The old name is still READ (and cleared on sign-in/out)
+ *  so nobody is signed out by the upgrade; outside production (local dev, tests) the plain name is used because http cannot set Secure cookies. */
+const LEGACY_COOKIE = 'sys_admin';
+const HOST_COOKIE = '__Host-sys_admin';
+const isProd = () => process.env.NODE_ENV === 'production';
+export const sessionCookieName = () => (isProd() ? HOST_COOKIE : LEGACY_COOKIE);
 const TTL_SECONDS = 8 * 3600;
 
 /* ───────── credentials: saved in the panel, with the Vercel variables as the reset switch ─────────
@@ -224,14 +230,22 @@ export async function logoutEverywhere() {
 
 export async function createSession() {
   const payload = `${Math.floor(Date.now() / 1000) + TTL_SECONDS}.${await epoch()}`;
-  (await cookies()).set(COOKIE, `${payload}.${await sign(payload)}`, {
-    httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: TTL_SECONDS,
+  const jar = await cookies();
+  jar.set(sessionCookieName(), `${payload}.${await sign(payload)}`, {
+    httpOnly: true, sameSite: 'strict', secure: isProd(), path: '/', maxAge: TTL_SECONDS,
   });
+  if (isProd()) jar.delete(LEGACY_COOKIE); // retire the old, weaker cookie as soon as the new one exists
 }
-export async function destroySession() { (await cookies()).delete(COOKIE); }
+export async function destroySession() {
+  const jar = await cookies();
+  // A __Host- cookie can only be changed by a Set-Cookie that is itself Secure + Path=/, so it is expired with set(), not delete().
+  if (isProd()) jar.set(HOST_COOKIE, '', { httpOnly: true, sameSite: 'strict', secure: true, path: '/', maxAge: 0 });
+  else jar.delete(HOST_COOKIE);
+  jar.delete(LEGACY_COOKIE);
+}
 
 export interface AdminSession { exp: number; epoch: number }
-/** Verifies a raw `sys_admin` cookie value. Shared by isAdmin() (server components / actions) and adminSession() (route handlers). */
+/** Verifies a raw session cookie value (either cookie name). Shared by isAdmin() (server components / actions) and adminSession() (route handlers). */
 async function verifyRaw(raw: string | undefined | null): Promise<AdminSession | null> {
   if (!raw || !(await adminConfigured())) return null;
   const [exp, ep, sig] = raw.split('.');
@@ -243,19 +257,22 @@ async function verifyRaw(raw: string | undefined | null): Promise<AdminSession |
 }
 
 export async function isAdmin(): Promise<boolean> {
-  return !!(await verifyRaw((await cookies()).get(COOKIE)?.value));
+  const jar = await cookies();
+  return !!(await verifyRaw(jar.get(HOST_COOKIE)?.value)) || !!(await verifyRaw(jar.get(LEGACY_COOKIE)?.value));
 }
 
 /** Same check for code that only has a Request (the extra /api/admin/* tool routes). Also honours the IP allow-list. */
 export async function adminSession(req: Request): Promise<AdminSession | null> {
   if (!ipAllowed(req)) return null;
   const raw = req.headers.get('cookie') || '';
-  let value: string | null = null;
+  const found: Record<string, string> = {};
   for (const part of raw.split(';')) {
     const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === COOKIE) { value = part.slice(i + 1).trim(); break; }
+    if (i <= 0) continue;
+    const name = part.slice(0, i).trim();
+    if ((name === HOST_COOKIE || name === LEGACY_COOKIE) && !(name in found)) found[name] = part.slice(i + 1).trim();
   }
-  return verifyRaw(value);
+  return (await verifyRaw(found[HOST_COOKIE])) || (await verifyRaw(found[LEGACY_COOKIE]));
 }
 
 /* ───────── audit log ───────── */
