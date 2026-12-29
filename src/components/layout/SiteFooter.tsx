@@ -49,7 +49,7 @@ export default function SiteFooter() {
                 href={whatsappLink('Hello, I found you on your website. ')}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block py-1 text-emerald-400 hover:underline"
+                className="inline-block py-2.5 text-emerald-400 hover:underline"
               >
                 <Icon name="chat" size={13} className="mr-1 align-[-2px]" />WhatsApp: {SITE.whatsapp}
               </a>

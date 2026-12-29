@@ -515,7 +515,7 @@ function ContactInner() {
                     Optionally attach basic info about the browser and device you are using right now (platform, screen size, approximate GPU/memory where your browser reports it). If you're filling this form on a different device from the broken one, skip this and just describe the fault.
                   </p>
                   
-                  <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer pt-1">
+                  <label className="flex min-h-10 items-center gap-2 text-xs text-zinc-300 cursor-pointer pt-1">
                     <input
                       type="checkbox"
                       checked={telemetryConsent}
@@ -597,7 +597,7 @@ function ContactInner() {
                 </label>
               )}
 
-              <label className="flex items-start gap-2 text-xs text-zinc-300 cursor-pointer">
+              <label className="flex min-h-10 items-start gap-2 py-1 text-xs text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consent}

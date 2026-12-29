@@ -104,13 +104,13 @@ export default function RepairShowcase() {
             <button
               type="button"
               onClick={() => openChat({ send: 'My device has a problem' })}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-zinc-950 transition hover:opacity-90"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-zinc-950 transition hover:opacity-90"
             >
               <Icon name="chat" size={14} /> DIAGNOSE WITH AI
             </button>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 font-mono text-xs text-zinc-200 transition hover:border-accent/50 hover:text-accent"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 font-mono text-xs text-zinc-200 transition hover:border-accent/50 hover:text-accent"
             >
               BOOK A REPAIR
             </Link>
@@ -119,7 +119,7 @@ export default function RepairShowcase() {
                 href={wa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 font-mono text-xs text-zinc-200 transition hover:border-accent/50 hover:text-accent"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 font-mono text-xs text-zinc-200 transition hover:border-accent/50 hover:text-accent"
               >
                 WHATSAPP
               </a>

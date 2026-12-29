@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { deviceOf } from '@/server/aiAccess';
 import { authProject } from '@/server/projects';
-import { guessBlocked, guessNoted } from '@/server/guard';
+import { guessBlocked, guessNoted, overLimit } from '@/server/guard';
 import { OWNER_ENT, createRequest, entitlementsFor, getConfig, has, redeem } from '@/server/premium';
 import { clean, clientIp, oneLine, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
 import { FEATURES, isFeature } from '@/lib/premium/plans';
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   }
 
   if (action === 'redeem') {
-    if (rateLimit(`prm-redeem:${ip}`, 8, 10 * 60_000)) return reply({ error: 'Too many tries. Please wait a few minutes.' }, 429, dev.cookie);
+    if (await overLimit(`prm-redeem:${ip}`, 8, 10 * 60_000)) return reply({ error: 'Too many tries. Please wait a few minutes.' }, 429, dev.cookie);
     const p = await provenProject(ip, b.project, dev); if (p.err) return p.err;
     const r = await redeem(b.code, dev, p.id);
     if (!r.ok) return reply({ error: r.error }, 400, dev.cookie);
@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   }
 
   if (action === 'request') {
-    if (rateLimit(`prm-req:${ip}`, 4, 60 * 60_000)) return reply({ error: 'Too many requests. Please try again later.' }, 429, dev.cookie);
+    if (await overLimit(`prm-req:${ip}`, 4, 60 * 60_000)) return reply({ error: 'Too many requests. Please try again later.' }, 429, dev.cookie);
     const name = oneLine(b.name, 60), contact = oneLine(b.contact, 80), txId = oneLine(b.txId, 40).replace(/\s+/g, '');
     if (name.length < 2) return reply({ error: 'Please enter your name.' }, 400, dev.cookie);
     if (contact.length < 5) return reply({ error: 'Please enter a phone number or email so we can reach you.' }, 400, dev.cookie);

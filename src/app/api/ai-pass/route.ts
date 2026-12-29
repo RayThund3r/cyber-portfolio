@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin/auth';
 import { OWNER_QUOTA, createRequest, deviceOf, getConfig, quotaFor, redeem } from '@/server/aiAccess';
 import { clean, clientIp, oneLine, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
+import { overLimit } from '@/server/guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,14 +27,14 @@ export async function POST(req: Request) {
   const dev = deviceOf(req);
 
   if (b.action === 'redeem') {
-    if (rateLimit(`aipass:${ip}`, 8, 10 * 60_000)) return reply({ error: 'Too many tries. Please wait a few minutes.' }, 429, dev.cookie);
+    if (await overLimit(`aipass:${ip}`, 8, 10 * 60_000)) return reply({ error: 'Too many tries. Please wait a few minutes.' }, 429, dev.cookie);
     const r = await redeem(b.code, dev);
     if (!r.ok) return reply({ error: r.error }, 400, dev.cookie);
     return reply({ ok: true, quota: await quotaFor(req, dev, ip) }, 200, dev.cookie);
   }
 
   if (b.action === 'request') {
-    if (rateLimit(`aireq:${ip}`, 4, 60 * 60_000)) return reply({ error: 'Too many requests. Please try again later.' }, 429, dev.cookie);
+    if (await overLimit(`aireq:${ip}`, 4, 60 * 60_000)) return reply({ error: 'Too many requests. Please try again later.' }, 429, dev.cookie);
     const name = oneLine(b.name, 60), contact = oneLine(b.contact, 80), txId = oneLine(b.txId, 40).replace(/\s+/g, '');
     if (name.length < 2) return reply({ error: 'Please enter your name.' }, 400, dev.cookie);
     if (contact.length < 5) return reply({ error: 'Please enter a phone number or email so we can reach you.' }, 400, dev.cookie);

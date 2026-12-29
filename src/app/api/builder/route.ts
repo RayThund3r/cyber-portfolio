@@ -1,5 +1,5 @@
 // src/app/api/builder/route.ts — public template-builder API (customers). Auth = project id + secret edit key.
-import { guessBlocked, guessNoted } from '@/server/guard';
+import { guessBlocked, guessNoted, overLimit } from '@/server/guard';
 import { NextResponse } from 'next/server';
 import { addAsset, assetDataUrls, authProject, cancelOrder, createProject, deleteAsset, deleteOwnProject, duplicateProject, orderState, placeOrder, priceNow, smartInfoFor, restoreAsset, restoreProject, restoreVersion, listHistory, saveProject } from '@/server/projects';
 import { deviceOf } from '@/server/aiAccess';
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
 
   switch (action) {
     case 'create': {
-      if (rateLimit(`b-create:${ip}`, 30, 60 * 60_000)) return bad('You have started a lot of sites in the last hour. Please open one of them from "Your projects", or try again a bit later.', 429);
+      if (await overLimit(`b-create:${ip}`, 30, 60 * 60_000)) return bad('You have started a lot of sites in the last hour. Please open one of them from "Your projects", or try again a bit later.', 429);
       const r = await createProject(clean(b?.templateId, 30), undefined, b?.brand);
       return 'error' in r ? bad(r.error) : ok(r);
     }
@@ -131,7 +131,7 @@ export async function POST(req: Request) {
     }
 
     case 'order': {
-      if (rateLimit(`b-order:${ip}`, 6, 60 * 60_000)) return bad('Too many order attempts. Try again later.', 429);
+      if (await overLimit(`b-order:${ip}`, 6, 60 * 60_000)) return bad('Too many order attempts. Try again later.', 429);
       const name = clean(b?.name, 100), email = clean(b?.email, 254), phone = clean(b?.phone, 30);
       if (!name) return bad('Please enter your name.');
       if (!email && !phone) return bad('Please give an email address or phone / WhatsApp number — you need it to track your order.');

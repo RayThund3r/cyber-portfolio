@@ -141,25 +141,25 @@ export default function FeatureShowcase() {
       id: 'games', icon: 'gamepad', tag: 'ARCADE', title: 'Games for the brain',
       text: 'Chess, Tetris, 2048, Sudoku, new 3D games and more, with real AI opponents, guides and a buddy that trash-talks kindly.',
       preview: <SnakePreview />,
-      cta: <Link href="/games" className="hit inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline">PLAY_NOW <Icon name="arrow" size={13} /></Link>,
+      cta: <Link href="/games" className="inline-flex min-h-10 items-center gap-1 font-mono text-xs text-accent hover:underline">PLAY_NOW <Icon name="arrow" size={13} /></Link>,
     },
     {
       id: 'templates', icon: 'layout', tag: 'TEMPLATES', title: 'Website templates',
       text: 'Pick a design, edit it live, pay by mobile money and download the finished site as a zip.',
       preview: <TemplatePreview />,
-      cta: <Link href="/builder" className="inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline">BROWSE_DESIGNS <Icon name="arrow" size={13} /></Link>,
+      cta: <Link href="/builder" className="inline-flex min-h-10 items-center gap-1 font-mono text-xs text-accent hover:underline">BROWSE_DESIGNS <Icon name="arrow" size={13} /></Link>,
     },
     {
       id: 'ai', icon: 'chat', tag: 'ASSISTANT', title: 'Ask the assistant',
       text: 'It answers, books visits, navigates the site and runs on your device. Nothing is sent to a paid AI.',
       preview: <ChatPreview />,
-      cta: <button type="button" onClick={() => openChat()} className="inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline">START_CHAT <Icon name="arrow" size={13} /></button>,
+      cta: <button type="button" onClick={() => openChat()} className="inline-flex min-h-10 items-center gap-1 font-mono text-xs text-accent hover:underline">START_CHAT <Icon name="arrow" size={13} /></button>,
     },
     {
       id: 'track', icon: 'search', tag: 'TRACKING', title: 'Track your repair',
       text: 'Every request gets a reference. Check progress, payment and pickup status any time.',
       preview: <TrackPreview />,
-      cta: <Link href="/track" className="inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline">TRACK_REQUEST <Icon name="arrow" size={13} /></Link>,
+      cta: <Link href="/track" className="inline-flex min-h-10 items-center gap-1 font-mono text-xs text-accent hover:underline">TRACK_REQUEST <Icon name="arrow" size={13} /></Link>,
     },
   ];
   return (

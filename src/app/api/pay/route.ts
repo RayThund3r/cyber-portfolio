@@ -1,4 +1,4 @@
-import { guessBlocked, guessNoted } from '@/server/guard';
+import { guessBlocked, guessNoted, overLimit } from '@/server/guard';
 import { getPayDetails } from '@/server/payDetails';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
@@ -22,7 +22,7 @@ export const runtime = 'nodejs';
  */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Request blocked.' }, { status: 403 });
-  if (rateLimit(`pay:${clientIp(req)}`, 8, 10 * 60_000)) return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
+  if (await overLimit(`pay:${clientIp(req)}`, 8, 10 * 60_000)) return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
   if ((await getSiteSettings().catch(() => null))?.maintenance.enabled) return NextResponse.json({ error: 'Payments are paused for a short while. Please try again later or message us.' }, { status: 503 });
   const parsed = await readJsonLimited(req, 4096);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });

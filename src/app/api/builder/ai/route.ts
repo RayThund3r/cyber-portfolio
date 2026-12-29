@@ -9,6 +9,7 @@ import { deviceOf } from '@/server/aiAccess';
 import { entitlementsFor } from '@/server/premium';
 import { update } from '@/server/store';
 import { clean, clientIp, isLimited, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
+import { overLimit } from '@/server/guard';
 import { sanitizeConfig } from '@/lib/builder/sanitize';
 import { applyOps } from '@/lib/builder/ops';
 import { reportServerError } from '@/server/mail';
@@ -39,13 +40,13 @@ const safeMsg = (m: unknown) => String(m).replace(/https?:\/\/\S+/g, '[link]').r
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return bad('Request blocked.', 403);
   const ip = clientIp(req);
-  if (rateLimit(`ai:${ip}`, 24, 10 * 60_000)) return bad('You are going a little fast — please wait a minute and try again.', 429);
+  if (await overLimit(`ai:${ip}`, 24, 10 * 60_000)) return bad('You are going a little fast — please wait a minute and try again.', 429);
 
   // bounded while it is read: 6 files of up to ~10 MB (base64 ≈ 30 MB) plus the text.
   // The body is read BEFORE the key can be checked, so big bodies are rationed: few per address, and only a few in flight at once on this server.
   const big = Number(req.headers.get('content-length') || 0) > 1_500_000;
   if (big) {
-    if (rateLimit(`ai-big:${ip}`, 6, 10 * 60_000)) return bad('You are going a little fast — please wait a few minutes and try again.', 429);
+    if (await overLimit(`ai-big:${ip}`, 6, 10 * 60_000)) return bad('You are going a little fast — please wait a few minutes and try again.', 429);
     if (bigInFlight >= 4) return bad('The AI is busy with other large files. Please try again in a minute.', 503);
   }
   if (big) bigInFlight++;

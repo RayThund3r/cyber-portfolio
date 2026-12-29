@@ -40,6 +40,7 @@ const results = [
   run('server: ai providers', ['tests/server.providers.test.cjs']),
   run('security: ai address guard (ssrf)', ['tests/security.netguard.test.cjs']),
   run('security: __Host- admin cookie', ['tests/security.hostcookie.test.cjs']),
+  run('security: shared rate limiter', ['tests/security.sharedlimit.test.cjs']),
   run('builder layouts', ['tests/builder.layouts.test.cjs']),
   run('builder: copyright year rolls over', ['tests/builder.year.test.cjs']),
   run('server: launch pad', ['tests/server.launch.test.cjs']),

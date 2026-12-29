@@ -5,7 +5,7 @@ import { clean, clientIp, EMAIL_RE, PHONE_RE, rateLimit, readJsonLimited, sameOr
 import { getSiteSettings } from '@/server/store';
 import { getPayDetails } from '@/server/payDetails';
 import { getAutomation } from '@/server/automation';
-import { guessBlocked, guessNoted } from '@/server/guard';
+import { guessBlocked, guessNoted, overLimit } from '@/server/guard';
 import { alertOwnerPayment, createOrder, deliverEmail, findOrder, joinWaitlist, listProducts, ownsOrder, publicProducts, submitPayment } from '@/server/market';
 import { buyable, publicProduct, visible, type Order } from '@/lib/market';
 import { judgeMessage } from '@/lib/spamFilter';
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Request blocked.' }, { status: 403 });
   if (!(await on())) return off();
-  if (rateLimit(`mkt:${clientIp(req)}`, 12, 10 * 60_000)) return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
+  if (await overLimit(`mkt:${clientIp(req)}`, 12, 10 * 60_000)) return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
   const parsed = await readJsonLimited(req, 4096);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   const b: any = parsed.body; const action = String(b?.action || '');

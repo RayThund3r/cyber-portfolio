@@ -121,12 +121,12 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => openChat({ prefill: `Tell me about ${service.title}` })}
-                  className="py-2 text-zinc-400 transition-colors hover:text-accent"
+                  className="inline-flex min-h-10 items-center py-2 text-zinc-400 transition-colors hover:text-accent"
                 >
                   ASK ABOUT THIS
                 </button>
                 {RELATED_CATEGORY[service.id] && (
-                  <Link href={portfolioUrl({ category: RELATED_CATEGORY[service.id] })} className="py-2 text-zinc-400 transition-colors hover:text-accent">
+                  <Link href={portfolioUrl({ category: RELATED_CATEGORY[service.id] })} className="inline-flex min-h-10 items-center py-2 text-zinc-400 transition-colors hover:text-accent">
                     SEE RELATED WORK →
                   </Link>
                 )}

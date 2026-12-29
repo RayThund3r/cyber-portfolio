@@ -154,10 +154,10 @@ function GamesInner() {
           {GAMES.length} games that run entirely in your browser. No sign-up, nothing is sent anywhere, and the AI opponents are real search engines, not scripted bots.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" onClick={surprise} className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-zinc-950 transition hover:opacity-90 active:scale-95">
+          <button type="button" onClick={surprise} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-zinc-950 transition hover:opacity-90 active:scale-95">
             <Icon name="spark" size={14} /> SURPRISE ME
           </button>
-          <button type="button" onClick={() => openChat({ send: 'Which game should I play?' })} className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 font-mono text-xs text-zinc-200 transition hover:border-accent/50 hover:text-accent active:scale-95">
+          <button type="button" onClick={() => openChat({ send: 'Which game should I play?' })} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 font-mono text-xs text-zinc-200 transition hover:border-accent/50 hover:text-accent active:scale-95">
             <Icon name="chat" size={14} /> ASK THE ASSISTANT
           </button>
         </div>
@@ -207,7 +207,7 @@ function GamesInner() {
               role="radio"
               aria-checked={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`min-h-9 cursor-pointer rounded-full border px-3.5 font-mono text-[11px] transition ${
+              className={`min-h-10 cursor-pointer rounded-full border px-3.5 font-mono text-[11px] transition ${
                 filter === f.id ? 'border-accent bg-accent/15 text-accent' : 'border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-100'
               }`}
             >

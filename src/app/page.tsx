@@ -215,7 +215,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => openChat({ prefill: 'Take me to ' })}
-              className="rise mt-5 font-mono text-[11px] text-zinc-500 transition-colors hover:text-accent max-sm:py-2"
+              className="rise mt-5 font-mono text-[11px] text-zinc-500 transition-colors hover:text-accent max-sm:min-h-10 max-sm:py-2"
               style={delay(340)}
             >
               <Icon name="chat" size={13} className="mr-1.5 align-[-2px]" />Or just tell the assistant where to go →
@@ -270,19 +270,19 @@ export default function HomePage() {
             </form>
             <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-900 pt-3 text-[10px] text-zinc-500">
               <span className="py-1 max-sm:py-2">Quick:</span>
-              <button type="button" onClick={() => runCommand('specs')} className="py-1 text-accent hover:underline max-sm:py-2">
+              <button type="button" onClick={() => runCommand('specs')} className="py-1 text-accent hover:underline max-sm:min-h-10 max-sm:px-2 max-sm:py-2">
                 [specs]
               </button>
-              <button type="button" onClick={() => runCommand('joke')} className="py-1 text-accent hover:underline max-sm:py-2">
+              <button type="button" onClick={() => runCommand('joke')} className="py-1 text-accent hover:underline max-sm:min-h-10 max-sm:px-2 max-sm:py-2">
                 [joke]
               </button>
-              <button type="button" onClick={() => runCommand('theme')} className="py-1 text-accent hover:underline max-sm:py-2">
+              <button type="button" onClick={() => runCommand('theme')} className="py-1 text-accent hover:underline max-sm:min-h-10 max-sm:px-2 max-sm:py-2">
                 [toggle theme]
               </button>
-              <button type="button" onClick={() => router.push('/contact')} className="py-1 text-accent hover:underline max-sm:py-2">
+              <button type="button" onClick={() => router.push('/contact')} className="py-1 text-accent hover:underline max-sm:min-h-10 max-sm:px-2 max-sm:py-2">
                 [contact]
               </button>
-              <button type="button" onClick={() => runCommand('ask')} className="py-1 text-accent hover:underline max-sm:py-2">
+              <button type="button" onClick={() => runCommand('ask')} className="py-1 text-accent hover:underline max-sm:min-h-10 max-sm:px-2 max-sm:py-2">
                 [ask ai]
               </button>
             </div>
@@ -321,7 +321,7 @@ export default function HomePage() {
             <span className="font-mono text-[10px] uppercase tracking-wider text-accent sm:text-xs">CURATED_WORK // SYSTEM PREVIEWS</span>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-zinc-100 sm:text-3xl">Featured Operational Modules</h2>
           </div>
-          <Link href="/portfolio" className="inline-flex items-center gap-1 py-1 font-mono text-xs text-accent hover:underline max-sm:py-2">
+          <Link href="/portfolio" className="inline-flex items-center gap-1 py-1 font-mono text-xs text-accent hover:underline max-sm:min-h-10 max-sm:py-2">
             VIEW_ALL_PROJECTS ({FEATURED_PROJECTS.length}) →
           </Link>
         </div>

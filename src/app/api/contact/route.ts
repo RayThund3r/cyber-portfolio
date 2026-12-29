@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { autoReplyFor } from '@/server/automation';
 import { esc, oneLine, clean, EMAIL_RE, PHONE_RE, clientIp, mailBudget, rateLimit, readJsonLimited, sameOrigin } from '@/server/util';
+import { overLimit } from '@/server/guard';
 import { resend, FROM, TO, BACKUP_TO, CAN_EMAIL_CUSTOMERS, trackLink, reportServerError, notifyOwner } from '@/server/mail';
 import { createTicket, newTicketId } from '@/server/store';
 import { validateSlot } from '@/server/booking';
@@ -87,8 +88,8 @@ export async function POST(request: Request) {
 
   // Honeypot — pretend success so bots move on.
   if (typeof body?.website === 'string' && body.website.trim()) return NextResponse.json({ success: true, ticket: newTicketId() });
-  if (rateLimit('contact:all', 300, 3600_000)) return failure(429, 'We are receiving a lot of messages right now. Please message us on WhatsApp.');
-  if (rateLimit(`contact:${ip}`, 5, 10 * 60_000)) return failure(429, 'Too many requests. Please wait a few minutes, or message us on WhatsApp.');
+  if (await overLimit('contact:all', 300, 3600_000)) return failure(429, 'We are receiving a lot of messages right now. Please message us on WhatsApp.');
+  if (await overLimit(`contact:${ip}`, 5, 10 * 60_000)) return failure(429, 'Too many requests. Please wait a few minutes, or message us on WhatsApp.');
 
   const name = clean(body?.name, LIMITS.name);
   const email = clean(body?.email, LIMITS.email);

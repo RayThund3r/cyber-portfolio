@@ -66,7 +66,7 @@ export function NodeFooter() {
         <Icon name="pin" size={11} className="text-accent/70" />
         <span title="Taken from your browser's time zone. It is not sent anywhere.">NODE: {where || base}{v.time ? ` · ${v.time}` : ''}</span>
         {v.canGps && !v.coords && (
-          <button type="button" onClick={v.askGps} disabled={v.gps === 'asking'} className="hit rounded border border-zinc-800 px-1.5 py-0.5 text-[9px] text-zinc-500 transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60">
+          <button type="button" onClick={v.askGps} disabled={v.gps === 'asking'} className="hit rounded border border-zinc-800 px-2 py-1 text-[9px] text-zinc-500 transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60">
             {v.gps === 'asking' ? 'LOCATING…' : v.gps === 'denied' ? 'GPS_BLOCKED' : v.gps === 'unavailable' ? 'GPS_UNAVAILABLE' : 'USE_GPS'}
           </button>
         )}

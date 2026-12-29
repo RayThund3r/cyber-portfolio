@@ -128,6 +128,14 @@
     outline-offset: 2px;
   }
 
+  /* Native tick boxes and radio buttons: a size a finger can see, in the theme's accent colour (the whole label is the tap area). */
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--accent-strong);
+  }
+
   button,
   a,
   [role='button'] {
