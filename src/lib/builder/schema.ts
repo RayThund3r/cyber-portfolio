@@ -194,7 +194,7 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
     LIST('links', 'Footer links', [T('label', 'Label', 'Link', { max: 30 }), URLF('url', 'Link', '#')], [{ label: 'Home', url: '#' }], { itemLabel: 'Link', titleKey: 'label', max: 8 }),
     URLF('facebook', 'Facebook link', ''), URLF('instagram', 'Instagram link', ''), URLF('x', 'X (Twitter) link', ''),
     URLF('youtube', 'YouTube link', ''), URLF('tiktok', 'TikTok link', ''), URLF('linkedin', 'LinkedIn link', ''),
-    T('copyright', 'Copyright line', '© 2026 Your Business. All rights reserved.', { max: 120 }),
+    T('copyright', 'Copyright line', `© ${new Date().getFullYear()} Your Business. All rights reserved.`, { max: 120 }),
     SEL('bg', 'Background', o(['dark', 'Dark'], ['default', 'Normal'], ['alt', 'Soft tint'], ['primary', 'Brand colour']), 'dark', { group: 'style' }),
   ] },
 };

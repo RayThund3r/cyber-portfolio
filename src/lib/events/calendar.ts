@@ -2,6 +2,7 @@
 // Pure and offline (no news feed, no API): fixed dates, Easter computed, and a small table for moon-based dates (approximate: the real day
 // can differ by one in some countries). Surprise events (a national mourning, a big sports night) are added by the owner in Admin → Site → Events.
 import type { IconName } from '@/components/ui/Icon';
+import { fillYearTokens } from './newYear';
 
 export type FxName = 'confetti' | 'snow' | 'hearts' | 'lanterns' | 'stars' | 'leaves' | 'rain' | 'matrix' | 'barrel' | 'fireworks' | 'lights' | 'eggs' | 'bats' | 'petals' | 'gears' | 'pi' | 'warp' | 'flag' | 'none';
 export type Scope = 'uganda' | 'africa' | 'world' | 'faith' | 'seasonal' | 'tech' | 'us' | 'custom';
@@ -28,7 +29,7 @@ export interface WorldEvent {
   review?: boolean;
 }
 
-interface Rule { id: string; m?: number; d?: number; /** days the window lasts, starting at (m,d) minus `lead` */ span?: number; lead?: number; easter?: number; table?: Record<number, string>; nth?: { m: number; dow: number; n: number; plus?: number }; programmer?: boolean }
+interface Rule { id: string; m?: number; d?: number; /** days the window lasts, starting at (m,d) minus `lead` */ span?: number; lead?: number; easter?: number; table?: Record<number, string>; /** [hijri month, day]: used for years the table does not list (computed from the Umm al-Qura calendar, so within a day of the real sighting) */ hijri?: [number, number]; nth?: { m: number; dow: number; n: number; plus?: number }; programmer?: boolean }
 interface Def extends WorldEvent { rule: Rule }
 
 const D = (id: string, name: string, scope: Scope, tone: Tone, icon: IconName, fx: FxName, weight: number, ribbon: string, say: string, rule: Omit<Rule, 'id'>, extra: Partial<WorldEvent> = {}): Def =>
@@ -45,15 +46,16 @@ export const EVENTS: Def[] = [
   D('ug-martyrs', 'Uganda Martyrs Day', 'uganda', 'solemn', 'bell', 'none', 85, 'Uganda Martyrs Day (3 June). Namugongo remembers. Please travel safely.', 'Today is Uganda Martyrs Day. Many are making the pilgrimage to Namugongo. Travel safely, and peace to you.', { m: 6, d: 3 }),
   D('ug-heroes', 'National Heroes Day', 'uganda', 'celebrate', 'star', 'none', 60, 'National Heroes Day (9 June). We honour those who served Uganda.', 'It is National Heroes Day in Uganda. We honour those who served this country.', { m: 6, d: 9 }),
   // ---- Faith (moving) ------------------------------------------------------
-  D('ramadan', 'Ramadan', 'faith', 'awareness', 'star', 'lanterns', 50, 'Ramadan Mubarak. Replies may be slower around sunset.', 'Ramadan Mubarak! Wishing you a blessed month. We may reply a little slower around sunset.', { span: 30, table: { 2026: '02-18', 2027: '02-08', 2028: '01-28', 2029: '01-16', 2030: '01-05' } }, { approx: true }),
-  D('eid-fitr', 'Eid al-Fitr', 'faith', 'celebrate', 'star', 'lanterns', 90, 'Eid Mubarak! Wishing you joy and peace.', 'Eid Mubarak! Wishing you and your family joy and peace.', { span: 3, table: { 2026: '03-20', 2027: '03-09', 2028: '02-26', 2029: '02-14', 2030: '02-04' } }, { approx: true }),
-  D('eid-adha', 'Eid al-Adha', 'faith', 'celebrate', 'star', 'lanterns', 90, 'Eid al-Adha Mubarak. Blessings to you and yours.', 'Eid al-Adha Mubarak! Blessings to you and yours.', { span: 3, table: { 2026: '05-27', 2027: '05-16', 2028: '05-05', 2029: '04-24', 2030: '04-13' } }, { approx: true }),
+  D('ramadan', 'Ramadan', 'faith', 'awareness', 'star', 'lanterns', 50, 'Ramadan Mubarak. Replies may be slower around sunset.', 'Ramadan Mubarak! Wishing you a blessed month. We may reply a little slower around sunset.', { span: 30, hijri: [9, 1], table: { 2026: '02-18', 2027: '02-08', 2028: '01-28', 2029: '01-16', 2030: '01-05' } }, { approx: true }),
+  D('eid-fitr', 'Eid al-Fitr', 'faith', 'celebrate', 'star', 'lanterns', 90, 'Eid Mubarak! Wishing you joy and peace.', 'Eid Mubarak! Wishing you and your family joy and peace.', { span: 3, hijri: [10, 1], table: { 2026: '03-20', 2027: '03-09', 2028: '02-26', 2029: '02-14', 2030: '02-04' } }, { approx: true }),
+  D('eid-adha', 'Eid al-Adha', 'faith', 'celebrate', 'star', 'lanterns', 90, 'Eid al-Adha Mubarak. Blessings to you and yours.', 'Eid al-Adha Mubarak! Blessings to you and yours.', { span: 3, hijri: [12, 10], table: { 2026: '05-27', 2027: '05-16', 2028: '05-05', 2029: '04-24', 2030: '04-13' } }, { approx: true }),
   D('good-friday', 'Good Friday', 'faith', 'solemn', 'bell', 'none', 80, 'Good Friday. A quiet day for many; wishing you a peaceful one.', 'Wishing you a peaceful Good Friday.', { easter: -2 }),
   D('easter', 'Easter', 'faith', 'celebrate', 'gift', 'eggs', 88, 'Happy Easter! Wishing you a joyful weekend.', 'Happy Easter! Wishing you a joyful weekend with the people you love.', { easter: 0, span: 2 }),
   D('diwali', 'Diwali', 'faith', 'celebrate', 'spark', 'lanterns', 65, 'Happy Diwali, the festival of lights.', 'Happy Diwali! May your year be bright.', { span: 3, table: { 2026: '11-08', 2027: '10-29', 2028: '10-17', 2029: '11-05', 2030: '10-26' } }, { approx: true }),
   D('lunar-new-year', 'Lunar New Year', 'faith', 'celebrate', 'gift', 'lanterns', 65, 'Happy Lunar New Year! Wishing you luck and prosperity.', 'Happy Lunar New Year! Wishing you luck and prosperity.', { span: 3, table: { 2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-03' } }, { approx: true }),
   // ---- World & seasonal ----------------------------------------------------
-  D('new-year', 'New Year', 'seasonal', 'celebrate', 'spark', 'fireworks', 99, 'Happy New Year! New year, new builds.', 'Happy New Year! New year, new builds. What are we making?', { m: 12, d: 31, span: 3 }),
+  D('year-end', 'Year-end', 'seasonal', 'celebrate', 'star', 'stars', 70, 'Closing out {year}. {ny} starts {when}.', 'These are the last days of {year}. Thank you for being part of it. {ny} starts {when}, so what would you like to build or fix next?', { m: 12, d: 28, span: 3 }),
+  D('new-year', 'New Year', 'seasonal', 'celebrate', 'spark', 'fireworks', 99, 'Welcome {ny}! New year, new builds.', 'Welcome {ny}! New year, new builds. What are we making?', { m: 12, d: 31, span: 3 }),
   D('valentine', "Valentine's Day", 'seasonal', 'celebrate', 'heart', 'hearts', 60, "Happy Valentine's Day. Show someone some love today.", "Happy Valentine's Day! Show someone some love, even a small message counts.", { m: 2, d: 13, span: 2 }),
   D('earth-day', 'Earth Day', 'world', 'awareness', 'compass', 'leaves', 45, 'Earth Day. Repair, reuse, keep devices out of the bin.', 'It is Earth Day! Fun fact: repairing a device is almost always greener than replacing it.', { m: 4, d: 22 }),
   D('env-day', 'World Environment Day', 'world', 'awareness', 'compass', 'leaves', 40, 'World Environment Day (5 June). Repair before you replace.', 'It is World Environment Day. Repairing before replacing is one of the easiest green habits.', { m: 6, d: 5 }),
@@ -71,8 +73,8 @@ export const EVENTS: Def[] = [
   D('world-refugee', 'World Refugee Day', 'world', 'awareness', 'heart', 'none', 45, 'World Refugee Day (20 June). Uganda hosts more refugees than almost any country in Africa.', 'It is World Refugee Day. Uganda is one of the largest refugee-hosting countries in Africa.', { m: 6, d: 20 }),
   D('world-aids', 'World AIDS Day', 'world', 'awareness', 'heart', 'none', 45, 'World AIDS Day (1 December). Know your status, support each other.', 'It is World AIDS Day. Know your status and support each other.', { m: 12, d: 1 }),
   D('human-rights', 'Human Rights Day', 'world', 'awareness', 'compass', 'none', 35, 'Human Rights Day (10 December).', 'It is Human Rights Day.', { m: 12, d: 10 }, { review: true }),
-  D('islamic-new-year', 'Islamic New Year', 'faith', 'awareness', 'star', 'none', 55, 'Happy Islamic New Year. A blessed start to the year.', 'Happy Islamic New Year! Wishing you a blessed year.', { table: { 2026: '06-16', 2027: '06-06', 2028: '05-26', 2029: '05-15', 2030: '05-05' } }, { approx: true, review: true }),
-  D('mawlid', 'Maulid (Mawlid an-Nabi)', 'faith', 'awareness', 'star', 'none', 55, 'Maulid. Wishing our Muslim friends a blessed day.', 'Wishing you a blessed Maulid.', { table: { 2026: '08-25', 2027: '08-14', 2028: '08-03', 2029: '07-23', 2030: '07-12' } }, { approx: true, review: true }),
+  D('islamic-new-year', 'Islamic New Year', 'faith', 'awareness', 'star', 'none', 55, 'Happy Islamic New Year. A blessed start to the year.', 'Happy Islamic New Year! Wishing you a blessed year.', { hijri: [1, 1], table: { 2026: '06-16', 2027: '06-06', 2028: '05-26', 2029: '05-15', 2030: '05-05' } }, { approx: true, review: true }),
+  D('mawlid', 'Maulid (Mawlid an-Nabi)', 'faith', 'awareness', 'star', 'none', 55, 'Maulid. Wishing our Muslim friends a blessed day.', 'Wishing you a blessed Maulid.', { hijri: [3, 12], table: { 2026: '08-25', 2027: '08-14', 2028: '08-03', 2029: '07-23', 2030: '07-12' } }, { approx: true, review: true }),
   D('ug-tarehe-sita', 'Tarehe Sita', 'uganda', 'awareness', 'flag', 'none', 30, 'Tarehe Sita (6 February), remembered by many Ugandans.', 'Today is Tarehe Sita (6 February).', { m: 2, d: 6 }, { review: true }),
   D('ug-teachers', "World Teachers' Day", 'world', 'celebrate', 'spark', 'stars', 40, "World Teachers' Day (5 October). Thank a teacher today.", "Happy World Teachers' Day! Thank a teacher.", { m: 10, d: 5 }, { review: true }),
   D('girl-child', 'International Day of the Girl', 'world', 'celebrate', 'spark', 'stars', 35, 'International Day of the Girl (11 October).', 'It is the International Day of the Girl.', { m: 10, d: 11 }, { review: true }),
@@ -138,10 +140,29 @@ export function easterDate(y: number): { m: number; d: number } {
   return { m: month, d: day };
 }
 
+
+/** First day of Gregorian year y whose Hijri (Umm al-Qura) date is month hm, day hd, as UTC ms; null if this browser has no such calendar.
+ *  Keeps Ramadan, the Eids, Islamic New Year and Maulid appearing after the hand-checked table runs out (the real day can differ by one). */
+const hijriMemo = new Map<string, number[]>();
+/** Every day of Gregorian year y with that Hijri month/day (a Hijri year is about 354 days, so some dates happen twice in one Gregorian year). */
+export function hijriAll(y: number, hm: number, hd: number): number[] {
+  const k = `${y}-${hm}-${hd}`; const hit = hijriMemo.get(k); if (hit) return hit;
+  const found: number[] = [];
+  try {
+    const f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    for (let t = utc(y, 1, 1), end = utc(y, 12, 31); t <= end; t += 864e5) {
+      const parts = f.formatToParts(new Date(t)); const get = (ty: string) => Number(parts.find((p) => p.type === ty)?.value);
+      if (get('month') === hm && get('day') === hd) found.push(t);
+    }
+  } catch { /* this browser has no Hijri calendar: the table alone is used */ }
+  hijriMemo.set(k, found); return found;
+}
+export const hijriInYear = (y: number, hm: number, hd: number): number | null => hijriAll(y, hm, hd)[0] ?? null;
+
 /** Start (UTC ms) of this rule's window in year y, or null when it has none (e.g. moon table has no row for that year). */
 function startOf(r: Rule, y: number): number | null {
   if (r.easter !== undefined) { const e = easterDate(y); return utc(y, e.m, e.d) + r.easter * 864e5; }
-  if (r.table) { const s = r.table[y]; if (!s) return null; const [m, d] = s.split('-').map(Number); return utc(y, m, d); }
+  if (r.table) { const s = r.table[y]; if (!s) return r.hijri ? hijriInYear(y, r.hijri[0], r.hijri[1]) : null; const [m, d] = s.split('-').map(Number); return utc(y, m, d); }
   if (r.nth) {
     const { m, dow, n, plus = 0 } = r.nth;
     let day: number;
@@ -154,8 +175,17 @@ function startOf(r: Rule, y: number): number | null {
   return null;
 }
 
+/** Every window start of this rule in year y: normally one, but a moon-based date can fall twice in one Gregorian year (Ramadan 2030 begins on 5 Jan and again on 25 Dec). */
+function startsOf(r: Rule, y: number): number[] {
+  const base = startOf(r, y);
+  if (!r.hijri) return base === null ? [] : [base];
+  const all = hijriAll(y, r.hijri[0], r.hijri[1]);
+  if (base === null) return all;
+  return [base, ...all.filter((t) => Math.abs(t - base) > 200 * 864e5)];
+}
+
 export interface Occurrence extends WorldEvent { start: string; end: string }
-const strip = ({ rule: _r, ...e }: Def): WorldEvent => e;
+const strip = ({ rule: _r, ...e }: Def, now: Date = new Date()): WorldEvent => ({ ...e, ribbon: fillYearTokens(e.ribbon, now), say: fillYearTokens(e.say, now) });
 
 /** Events whose window covers `now` (local calendar date of the visitor). Sorted most important first. */
 export function activeEvents(now: Date = new Date(), off: string[] = [], approved: string[] = []): WorldEvent[] {
@@ -163,13 +193,11 @@ export function activeEvents(now: Date = new Date(), off: string[] = [], approve
   const out: Def[] = [];
   for (const e of EVENTS) {
     if (off.includes(e.id) || (e.review && !approved.includes(e.id))) continue;
-    for (const y of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
-      const s = startOf(e.rule, y); if (s === null) continue;
-      const span = (e.rule.span || 1) + (e.rule.lead || 0);
-      if (today >= s && today < s + span * 864e5) { out.push(e); break; }
-    }
+    const span = (e.rule.span || 1) + (e.rule.lead || 0);
+    const hit = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].some((y) => startsOf(e.rule, y).some((s) => today >= s && today < s + span * 864e5));
+    if (hit) out.push(e);
   }
-  return out.sort((a, b) => b.weight - a.weight).map(strip);
+  return out.sort((a, b) => b.weight - a.weight).map((e) => strip(e, now));
 }
 
 /** The next occurrences after today (for the admin "coming up" list). */
@@ -178,15 +206,13 @@ export function upcomingEvents(now: Date = new Date(), count = 8, off: string[] 
   const list: Occurrence[] = [];
   for (const e of EVENTS) {
     if (off.includes(e.id) || (e.review && !approved.includes(e.id))) continue;
-    for (const y of [now.getFullYear(), now.getFullYear() + 1]) {
-      const s = startOf(e.rule, y); if (s === null || s < today) continue;
-      const span = (e.rule.span || 1) + (e.rule.lead || 0);
-      const sd = new Date(s), ed = new Date(s + (span - 1) * 864e5);
-      list.push({ ...strip(e), start: key(sd.getUTCFullYear(), sd.getUTCMonth() + 1, sd.getUTCDate()), end: key(ed.getUTCFullYear(), ed.getUTCMonth() + 1, ed.getUTCDate()) });
-      break;
-    }
+    const span = (e.rule.span || 1) + (e.rule.lead || 0);
+    const next = [now.getFullYear(), now.getFullYear() + 1].flatMap((y) => startsOf(e.rule, y)).filter((s) => s >= today).sort((a, b) => a - b)[0];
+    if (next === undefined) continue;
+    const sd = new Date(next), ed = new Date(next + (span - 1) * 864e5);
+    list.push({ ...strip(e, now), start: key(sd.getUTCFullYear(), sd.getUTCMonth() + 1, sd.getUTCDate()), end: key(ed.getUTCFullYear(), ed.getUTCMonth() + 1, ed.getUTCDate()) });
   }
   return list.sort((a, b) => (a.start < b.start ? -1 : 1)).slice(0, count);
 }
 
-export const eventById = (id: string): WorldEvent | undefined => { const e = EVENTS.find((x) => x.id === id); return e ? strip(e) : undefined; };
+export const eventById = (id: string, now: Date = new Date()): WorldEvent | undefined => { const e = EVENTS.find((x) => x.id === id); return e ? strip(e, now) : undefined; };

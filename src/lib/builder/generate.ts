@@ -3,6 +3,7 @@
 // SiteConfig → a real, standalone website (HTML + CSS + JS, Bootstrap 5.3).
 // Isomorphic and pure: the editor's live preview and the downloaded .zip are produced by the SAME code.
 // Every user-supplied string goes through e() (HTML-escaped) or safeUrl()/asset resolution — nothing is trusted.
+import { ROLL_YEAR_JS } from './year';
 import { FONT_PAIRS, SECTION_DEFS, type SectionInstance, type SiteConfig } from './schema';
 import { ASSET_RE, safeUrl } from './sanitize';
 import { buildPro } from './pro';
@@ -227,7 +228,7 @@ export const SITE_JS = `(function(){
   d.addEventListener('keydown',function(ev){if(ev.key==='Escape')lb.classList.remove('open')});
   d.querySelectorAll('form[data-mailto]').forEach(function(f){f.addEventListener('submit',function(ev){ev.preventDefault();var fd=new FormData(f);
     var body=(fd.get('message')||'')+'\\n\\n'+(fd.get('name')||'')+' ('+(fd.get('email')||'')+')';
-    location.href='mailto:'+f.getAttribute('data-mailto')+'?subject='+encodeURIComponent('Website message from '+(fd.get('name')||''))+'&body='+encodeURIComponent(body)})});
+    location.href='mailto:'+f.getAttribute('data-mailto')+'?subject='+encodeURIComponent('Website message from '+(fd.get('name')||''))+'&body='+encodeURIComponent(body)})});${ROLL_YEAR_JS}
 })();`;
 
 const PREVIEW_CSS = ``;

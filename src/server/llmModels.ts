@@ -3,16 +3,26 @@
 // which models THIS key may use (a free call that never touches the chat quota) and pick one.
 export interface ModelInfo { id: string; retiring?: string }
 
-/** Models the providers have announced they will shut down. Shown as a warning, never blocked. */
-const RETIRING: Array<[RegExp, string]> = [
-  [/^llama-3\.1-8b-instant$/, 'Groq shuts this model down on 16 Aug 2026'],
-  [/^llama-3\.3-70b-versatile$/, 'Groq shuts this model down on 16 Aug 2026'],
-  [/^qwen\/qwen3-32b$/, 'Groq has shut this model down'],
-  [/^meta-llama\/llama-4-(scout|maverick)/, 'Groq has shut this model down'],
-  [/^gemini-2\.5-(pro|flash)$/, 'Google retires this model on 1 Dec 2026'],
-  [/^gemini-(1\.|2\.0)/, 'Google has retired or is retiring this model'],
+/** Models the providers have announced they will shut down (or already have). Shown as a warning, never blocked.
+ *  `on` is the announced shutdown day: before it the note says "will shut down", from that day it says "shut this model down on …". */
+const RETIRING: Array<[RegExp, { who: string; on?: string; plain?: string }]> = [
+  [/^llama-3\.1-8b-instant$/, { who: 'Groq', on: '2026-08-16' }],
+  [/^llama-3\.3-70b-versatile$/, { who: 'Groq', on: '2026-08-16' }],
+  [/^qwen\/qwen3-32b$/, { who: 'Groq', plain: 'Groq has shut this model down' }],
+  [/^meta-llama\/llama-4-(scout|maverick)/, { who: 'Groq', plain: 'Groq has shut this model down' }],
+  [/^gemini-2\.5-(pro|flash)$/, { who: 'Google', on: '2026-12-01' }],
+  [/^gemini-(1\.|2\.0)/, { who: 'Google', plain: 'Google has retired or is retiring this model' }],
 ];
-export const retiringNote = (id: string): string | undefined => RETIRING.find(([re]) => re.test(id))?.[1];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const niceDay = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+export const retiringNote = (id: string, now: Date = new Date()): string | undefined => {
+  const hit = RETIRING.find(([re]) => re.test(id)); if (!hit) return undefined;
+  const { who, on, plain } = hit[1];
+  if (plain) return plain;
+  const day = niceDay(on!);
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return today >= on! ? `${who} shut this model down on ${day}. Pick a newer one.` : `${who} shuts this model down on ${day}`;
+};
 
 /** Old built-in defaults that have been replaced. A saved model equal to one of these was never changed by the owner, so it is upgraded. */
 export const OLD_DEFAULTS: Record<string, string> = { groq: 'llama-3.1-8b-instant', gemini: 'gemini-2.5-flash', cerebras: 'llama3.1-8b' };

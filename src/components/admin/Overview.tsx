@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import { STATUS_FLOW, STATUS_LABEL, formatUGX } from '@/lib/shared';
 import { api, hasPaymentToCheck, isOpenTicket, kampalaDay, needsAttention, timeAgo, type AdminTicket, type Stats } from './adminKit';
+import NewYearCard from './NewYearCard';
 import { AButton, AreaChart, Avatar, Banner, Card, Empty, KindBadge, ListRow, Priv, STATUS_STYLE, Skel, Stat, StatusPill, Tabs, compactUGX } from './ui';
 
 type Goto = 'tickets' | 'data' | 'customers';
@@ -70,6 +71,8 @@ export default function Overview({ tickets, loading, onOpenTicket, goTab, storag
           {backupDue && <Banner id="backup" tone="info" icon="save" action="Back up now" onAction={() => goTab('data')}>{backupAge === null ? 'You have not downloaded a backup yet.' : `Your last backup was ${backupAge} days ago.`}</Banner>}
         </div>
       )}
+
+      <NewYearCard />
 
       <div className="ios-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Open requests" value={d.open.length} icon="mail" hint={`${tickets.length} in total`} spark={d.perDay} onClick={() => goTab('tickets')} />

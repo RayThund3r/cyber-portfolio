@@ -19,3 +19,11 @@ The real-browser version is `node tests/browser/art.cjs` (after `node tests/buil
 - `node tests/builder.pages.test.mjs`, `node tests/brand.test.cjs`, `node tests/builder.assistant.test.cjs`: multi-page routing, page palettes, the spam guard and idle lock, Try your brand and thumbnails, and the assistant entry. `node tests/browser/brand.cjs` checks every Pro design draws in a sandboxed thumbnail and the real BrandTray at 390 px.
 
 `node tests/studio.fx.test.cjs` covers the studio effects, photo adjustments, history, guide dragging and the assistant commands. `node tests/browser/studio-fx.cjs` drives the real studio in Chromium (finish pixels, shadows, history, mouse and touch guide dragging, photo levels and curve); run it after `node tests/build-server.mjs`.
+
+## Added in Rounds 104-105
+- `security.netguard.test.cjs`: AI-provider address guard (private ranges, disguised IPs, internal names, DNS stubbed).
+- `security.hostcookie.test.cjs`: the `__Host-sys_admin` production cookie and the old-name fallback.
+- `builder.year.test.cjs`: customer-site copyright year rolls over (helper and the shipped script agree).
+- `events.newyear.test.cjs`: year-end window, New Year tokens, moon dates beyond the table.
+- `admin.newyear.test.cjs`: the owner's new-year checkup window/links and date-aware AI model notes.
+

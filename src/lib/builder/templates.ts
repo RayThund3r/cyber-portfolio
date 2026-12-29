@@ -33,7 +33,7 @@ function base(palette: PaletteId, font: string, brand: string, title: string, de
 }
 const body = (c: SiteConfig, mid: ReturnType<typeof newSection>[], footer: Record<string, any> = {}): SiteConfig => {
   const nav = c.sections[0], foot = { ...c.sections[c.sections.length - 1] };
-  foot.data = { ...foot.data, ...footer, about: footer.about ?? foot.data.about, copyright: `© 2026 ${c.brand.name}. All rights reserved.` };
+  foot.data = { ...foot.data, ...footer, about: footer.about ?? foot.data.about, copyright: `© ${new Date().getFullYear()} ${c.brand.name}. All rights reserved.` };
   return { ...c, sections: [nav, ...mid, foot] };
 };
 const img = (items: [string, string?][], w = 900) => items.map(([id, caption]) => ({ image: U(id, w), caption: caption || '' }));

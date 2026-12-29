@@ -93,3 +93,6 @@ Admin, Portfolio, **Picture library**: upload photos once (JPG, PNG, WebP or GIF
 
 Notifications need HTTPS (your Vercel address has it). On iPhone and iPad they need iOS 16.4 or newer and the Home Screen app.
 
+## New year checkup (Overview)
+From 15 December to 31 January the Overview shows a **New year checkup**: a short list (backup, mobile-money fees, Privacy and Terms, festive calendar, prices and holiday hours, new work, security, launch and SEO checks). Open it, tick items as you finish them (kept on this device, per year), or press Hide. It needs no setup.
+

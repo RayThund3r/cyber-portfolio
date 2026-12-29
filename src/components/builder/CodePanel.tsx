@@ -77,7 +77,7 @@ const SNIPPETS: Record<'css' | 'js' | 'head', { label: string; code: string }[]>
     { label: 'Centered narrow layout', code: '\n.container { max-width: 960px; }\n' },
   ],
   js: [
-    { label: 'Current year in footer', code: "\n// Replaces 2026 in the copyright line with the current year\ndocument.querySelectorAll('.site-footer .small').forEach(function (el) {\n  el.textContent = el.textContent.replace(/20\\d\\d/, new Date().getFullYear());\n});\n" },
+    { label: 'Current year in footer', code: "\n// Sites already do this for a leading year after the copyright sign; use this only for a year elsewhere in the footer\ndocument.querySelectorAll('.site-footer .small').forEach(function (el) {\n  el.textContent = el.textContent.replace(/20\\d\\d/, new Date().getFullYear());\n});\n" },
     { label: 'Scroll progress bar', code: "\nvar bar = document.createElement('div');\nbar.style.cssText = 'position:fixed;top:0;left:0;height:3px;background:var(--c-primary);z-index:2000;width:0';\ndocument.body.appendChild(bar);\nwindow.addEventListener('scroll', function () {\n  var h = document.documentElement.scrollHeight - innerHeight;\n  bar.style.width = (h > 0 ? (scrollY / h) * 100 : 0) + '%';\n});\n" },
     { label: 'Greeting by time of day', code: "\nvar hour = new Date().getHours();\nvar hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';\nvar eyebrow = document.querySelector('.eyebrow');\nif (eyebrow) eyebrow.textContent = hello + '!';\n" },
   ],
