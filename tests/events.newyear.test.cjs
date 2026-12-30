@@ -42,4 +42,12 @@ ok('the early-January 2030 Ramadan still shows', C.activeEvents(at(2030, 1, 8)).
 ok('Eid al-Fitr shows on its computed 2031 day', (() => { const ms = after('eid-fitr', 2031); const d = new Date(ms); return C.activeEvents(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12)).some((x) => x.id === 'eid-fitr'); })());
 ok('upcoming list in late Dec 2030 includes the next Ramadan', C.upcomingEvents(at(2030, 12, 20), 80).some((x) => x.id === 'ramadan'));
 ok('diwali and lunar new year still just end with the table (no wrong guess)', C.activeEvents(at(2033, 1, 29)).every((x) => x.id !== 'lunar-new-year'));
+// ---------- the owner's warning that the typed-dates-only festivals are running out
+ok('only Diwali and Lunar New Year depend on a typed table (the Hijri ones are calculated)', JSON.stringify(C.tableOnlyEvents().map((t) => t.id).sort()) === '["diwali","lunar-new-year"]');
+ok('both tables run to 2030', C.tableOnlyEvents().every((t) => t.last === 2030));
+ok('no warning in 2026, 2027 or 2028', [2026, 2027, 2028].every((y) => C.tableWarnings(at(y, 6, 1)).length === 0));
+ok('a gentle warning from 2029, when only one year is left', C.tableWarnings(at(2029, 1, 5)).length === 2 && C.tableWarnings(at(2029, 1, 5)).every((t) => !t.over));
+ok('in 2030 they are still "running out", not "run out"', C.tableWarnings(at(2030, 6, 1)).length === 2 && C.tableWarnings(at(2030, 6, 1)).every((t) => !t.over));
+ok('from 2031 they have run out', C.tableWarnings(at(2031, 1, 2)).length === 2 && C.tableWarnings(at(2031, 1, 2)).every((t) => t.over));
+ok('the warning can look further ahead', C.tableWarnings(at(2027, 1, 1), 3).length === 2);
 process.exit(fail ? 1 : 0);

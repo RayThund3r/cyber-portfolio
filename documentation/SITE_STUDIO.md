@@ -55,3 +55,9 @@ The Studio **Export** menu has a **Premium tools** block: **Print-ready PDF** (p
 - **Guide lines:** press a ruler and drag to pull one out (mouse or finger); drag it on the canvas to move it; drop it off the page to remove it; switch on Lock guide lines (Page tab) to stop accidental grabs.
 - **Text:** ABC / abc / Abc / Aa. buttons change the actual letters. Aligning to the page edge uses your margin when it is on.
 - Ask the assistant: "add a neon glow", "add a vignette", "add film grain", "invert the photo", "auto levels", "make it title case", "lock the guides".
+
+## Fade, blend modes and photo effects (Full view, Edit tab)
+- **Fade:** select any item, open Fade. Looks: Fade right, left, down, up, Soft edges, Spotlight. Sliders set Direction, Solid until and Gone by; Flip swaps which side fades. The fade turns and resizes with the item and is in PNG, JPEG, PDF and SVG downloads (SVG uses a mask).
+- **Blend:** 16 modes. Normal, Multiply, Screen, Overlay, Soft light, Difference, Lighten, Darken, Colour dodge, Colour burn, Hard light, Exclusion, Hue, Saturation, Colour, Luminosity.
+- **Photo adjustments** also has Pixelate, Sharpen, Grain and Two-colour (duotone, with your own shadow and light colours), plus the looks Crisp, Duotone, Pixelated and Grainy.
+- **Say it:** "fade it to the right", "soft edges", "spotlight", "remove the fade", "set multiply", "pixelate the photo". "Add film grain" still means the whole-picture Finish.

@@ -158,9 +158,18 @@ export function planPage(q: string): JarvisPlan | null {
   // ---- effects, finish, text case, photo adjustments and guide lock (the second studio phase) ----
   const pct = body.match(/\b(\d{1,3})\s*(?:%|percent)/); const amount = pct ? Math.max(1, Math.min(100, Number(pct[1]))) : null;
   if (/\bvignette\b|\bdarker (?:corners|edges)\b/.test(body)) return mk([{ do: 'finish', what: 'vignette', n: off ? 0 : (amount ?? 45) }], off ? 'Removed the vignette.' : `Added a vignette (${amount ?? 45}%). Fine-tune it in the Colours tab under Finish.`);
-  if (/\b(?:film )?grain\b|\bnoise (?:effect|texture|overlay)\b/.test(body)) return mk([{ do: 'finish', what: 'grain', n: off ? 0 : (amount ?? 40) }], off ? 'Removed the film grain.' : `Added film grain (${amount ?? 40}%). Fine-tune it in the Colours tab under Finish.`);
+  if ((/\bfilm grain\b/.test(body) || (/\bgrain\b|\bnoise (?:effect|texture|overlay)\b/.test(body) && !/\b(?:photo|image|pic)\b/.test(body)))) return mk([{ do: 'finish', what: 'grain', n: off ? 0 : (amount ?? 40) }], off ? 'Removed the film grain.' : `Added film grain (${amount ?? 40}%). Fine-tune it in the Colours tab under Finish.`);
   const caseWord = /\b(?:lower ?case|all (?:small|lower)|small letters)\b/.test(body) ? 'lower' : /\btitle ?case\b|\b(?:capitali[sz]e|start) (?:each|every|all) words?\b|\bcapitali[sz]e (?:it|the (?:text|words|title|headline))\b/.test(body) ? 'title' : /\bsentence ?case\b/.test(body) ? 'sentence' : '';
   if (caseWord) return mk([{ do: 'case', how: caseWord }], `Changed the letters to ${caseWord === 'lower' ? 'all small' : caseWord === 'title' ? 'Each Word Starts Big' : 'Sentence case'}.`);
+  if (/\bfade\b|\bsoft edges\b|\bspotlight\b|\bfeather\w*\b|\bmelt\b/.test(body) && !/\b(?:photo|picture|image) (?:fade|faded)\b|\bfaded look\b/.test(body)) {
+    const dir = /\bright\b/.test(body) ? 'right' : /\bleft\b/.test(body) ? 'left' : /\b(?:down\w*|bottom|below)\b/.test(body) ? 'down' : /\b(?:up\w*|top|above)\b/.test(body) ? 'up' : /\bspotlight\b/.test(body) ? 'spot' : /\bsoft edges\b|\bfeather\w*\b|\bedges\b/.test(body) ? 'edges' : 'right';
+    const nm = { right: 'to the right', left: 'to the left', down: 'downward', up: 'upward', spot: 'into a spotlight', edges: 'at the edges' }[dir];
+    return mk([{ do: 'fade', preset: off ? 'none' : dir }], off ? 'Removed the fade.' : `Faded it ${nm}. Fine-tune it in the Edit tab under Fade (Full view).`);
+  }
+  const bl = body.match(/\b(multiply|screen|overlay|darken|lighten|colou?r[- ]dodge|colou?r[- ]burn|hard[- ]light|soft[- ]light|difference|exclusion|luminosity|hue|saturation)\b(?: blend)?/);
+  if (bl && (/\bblend\b/.test(body) || /\b(?:mode|with the (?:background|page))\b/.test(body) || /^(?:set|use|apply|change) /.test(body))) {
+    const id = bl[1].replace('colour', 'color').replace(/\s/, '-'); return mk([{ do: 'blend', mode: id }], `Set the blend to ${id.replace('-', ' ')}. Change it any time in the Edit tab under Blend (Full view).`);
+  }
   if (/\b(?:shadow|glow)\b/.test(body) && !/\bpage\b/.test(body)) {
     const pr = /\bneon\b/.test(body) ? 'neon' : /\bglow/.test(body) ? 'glow' : /\b(?:hard|sticker|solid)\b/.test(body) ? 'hard' : /\b(?:lift|float|big|deep)\w*\b/.test(body) ? 'lift' : 'soft';
     const nm = { neon: 'neon glow', glow: 'glow', hard: 'hard shadow', lift: 'lifted shadow', soft: 'soft shadow' }[pr];
@@ -170,6 +179,8 @@ export function planPage(q: string): JarvisPlan | null {
     if (/\binvert\b|\bnegative\b/.test(body)) return mk([{ do: 'photo', what: 'preset', preset: 'invert' }], 'Inverted the photo.');
     if (/\bauto (?:levels?|contrast|fix|correct\w*)\b|\bfix the (?:levels?|exposure)\b/.test(body)) return mk([{ do: 'photo', what: 'auto' }], 'Set the levels automatically from the photo.');
     if (/\b(?:reset|undo|remove|clear)\b.*\b(?:adjust\w*|edits?|levels?|curves?|looks?)\b/.test(body)) return mk([{ do: 'photo', what: 'reset' }], 'Reset the photo adjustments.');
+    const efx = body.match(/\b(pixelat\w*|sharpen\w*|crisp|duotone|two[- ]colou?r|grain\w*|noisy)\b/);
+    if (efx) { const w = efx[1]; const id = w.startsWith('pixel') ? 'pixel' : w.startsWith('sharp') || w === 'crisp' ? 'crisp' : w === 'duotone' || w.startsWith('two') ? 'duo' : 'grainy'; return mk([{ do: 'photo', what: 'preset', preset: id }], `Gave the photo a ${id === 'pixel' ? 'pixelated' : id === 'crisp' ? 'sharper' : id === 'duo' ? 'two-colour' : 'grainy'} look. Fine-tune it in Photo adjustments in the Edit tab (Full view).`); }
     const lk = body.match(/\b(punchy|faded|warm(?:er)?|cool(?:er)?|bright(?:er)?|moody|poster(?:ize)?|negative)\b/);
     if (lk) { const id = lk[1].startsWith('warm') ? 'warm' : lk[1].startsWith('cool') ? 'cool' : lk[1].startsWith('bright') ? 'bright' : lk[1].startsWith('poster') ? 'poster' : lk[1] === 'negative' ? 'invert' : lk[1] === 'punchy' ? 'contrast' : lk[1]; return mk([{ do: 'photo', what: 'preset', preset: id }], `Gave the photo a ${lk[1]} look. Open Photo adjustments in the Edit tab (Full view) to fine-tune it.`); }
   }

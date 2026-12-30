@@ -77,7 +77,7 @@ const ChatLauncher = forwardRef<HTMLButtonElement, Props>(function ChatLauncher(
       >
         <AssistantMark size={30} strokeWidth={1.9} className="transition-transform duration-300 group-hover:scale-105" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-sans text-[11px] font-bold text-black shadow">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-strong px-1 font-sans text-[11px] font-bold text-black shadow">
             {unread > 9 ? '9+' : unread}
           </span>
         )}

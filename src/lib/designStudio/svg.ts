@@ -1,6 +1,6 @@
 // src/lib/designStudio/svg.ts — turns a design into a real vector SVG (editable in Illustrator, Figma, Inkscape and Canva),
 // and builds a one-page PDF around a picture for printing. Pure functions: no DOM, so they can be tested in Node.
-import { cleanShadow, finishOf, vignetteAlpha } from './effects';
+import { cleanFade, cleanShadow, fadeGeometry, fadeStops, finishOf, vignetteAlpha } from './effects';
 import { iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure } from './model';
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -71,7 +71,19 @@ export function docToSvg(doc: Doc, imgs: Record<string, string>, measure: Measur
         el = `<text ${common} fill="${grad(l, b)}" text-anchor="${anchor}" dominant-baseline="hanging"${stroke}>${lines.map((ln, i) => `<tspan x="${n(ax)}" y="${n(l.y + i * lh + first)}">${esc(ln) || ' '}</tspan>`).join('')}</text>`;
       }
     }
-    if (el) out.push(`<g${attrs}>${el}</g>`);
+    if (el) {
+      const fd = cleanFade(l.fade);
+      if (!fd) out.push(`<g${attrs}>${el}</g>`);
+      else {
+        // fade mask: opacity and blend mode live on an outer group (a mask makes its own group, and a blend mode inside it could not see what is behind)
+        const gm = fadeGeometry(l, fd); const gi = `fd${++gid}`; const stops = fadeStops(fd).map(([o, a]) => `<stop offset="${n(o)}" stop-color="#fff" stop-opacity="${n(a)}"/>`).join('');
+        defs.push(gm.kind === 'linear' ? `<linearGradient id="${gi}g" gradientUnits="userSpaceOnUse" x1="${n(gm.x0)}" y1="${n(gm.y0)}" x2="${n(gm.x1)}" y2="${n(gm.y1)}">${stops}</linearGradient>` : `<radialGradient id="${gi}g" gradientUnits="userSpaceOnUse" cx="${n(gm.cx)}" cy="${n(gm.cy)}" r="${n(gm.r)}">${stops}</radialGradient>`);
+        defs.push(`<mask id="${gi}" maskUnits="userSpaceOnUse" x="0" y="0" width="${doc.w}" height="${doc.h}"><rect width="${doc.w}" height="${doc.h}" fill="url(#${gi}g)"/></mask>`);
+        const outer = `${l.opacity < 1 ? ` opacity="${n(l.opacity)}"` : ''}${l.blend && l.blend !== 'source-over' ? ` style="mix-blend-mode:${l.blend}"` : ''}`;
+        const inner = `${tf.length ? ` transform="${tf.join(' ')}"` : ''}${fid ? ` filter="url(#${fid})"` : ''}${f && st.some((x) => x.startsWith('filter')) ? ` style="${st.filter((x) => x.startsWith('filter')).join(';')}"` : ''}`;
+        out.push(`<g mask="url(#${gi})"${outer}><g${inner}>${el}</g></g>`);
+      }
+    }
   }
   const fin = finishOf(doc); if (fin.vignette > 0) { defs.push(`<radialGradient id="vig" cx="50%" cy="50%" r="71%"><stop offset="45%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${vignetteAlpha(fin.vignette)}"/></radialGradient>`); out.push(`<rect width="${doc.w}" height="${doc.h}" fill="url(#vig)"/>`); }
   const fonts = fontsUrl(doc.layers.filter((l) => l.kind === 'text').map((l) => l.font || 'clean'));

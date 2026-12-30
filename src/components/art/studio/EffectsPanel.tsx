@@ -2,7 +2,7 @@
 'use client';
 
 import type { Doc, Layer } from '@/lib/designStudio/model';
-import { SHADOW_PRESETS, cleanFinish, cleanShadow, finishOf, hasFinish, presetOf, type Shadow } from '@/lib/designStudio/effects';
+import { FADE_PRESETS, SHADOW_PRESETS, cleanFade, cleanFinish, cleanShadow, finishOf, hasFinish, presetOf, type Fade, type Shadow } from '@/lib/designStudio/effects';
 import { Box, Slide, btn, on } from './studioUi';
 
 export function ShadowBox({ layer, patch }: { layer: Layer; patch: (id: string, p: Partial<Layer>, key?: string) => void }) {
@@ -36,6 +36,29 @@ export function FinishBox({ doc, set }: { doc: Doc; set: (d: Doc, key?: string) 
       <Slide label="Darker corners (vignette)" value={f.vignette} lo={0} hi={100} show={f.vignette ? `${f.vignette}%` : 'Off'} set={(n) => put({ vignette: n })} />
       <Slide label="Film grain" value={f.grain} lo={0} hi={100} show={f.grain ? `${f.grain}%` : 'Off'} set={(n) => put({ grain: n })} />
       {hasFinish(f) && <button type="button" className={`${btn} w-full`} onClick={() => set({ ...doc, finish: undefined })}>Remove the finish</button>}
+    </Box>
+  );
+}
+
+const sameFade = (a: Fade | undefined, b: Fade | null) => (!a && !b) || (!!a && !!b && a.shape === b.shape && a.angle === b.angle && !!a.invert === !!b.invert);
+
+export function FadeBox({ layer, patch }: { layer: Layer; patch: (id: string, p: Partial<Layer>, key?: string) => void }) {
+  const cur = cleanFade(layer.fade);
+  const active = FADE_PRESETS.find((p) => sameFade(cur, p.fade))?.id ?? 'custom';
+  const pick = (id: string) => { const p = FADE_PRESETS.find((x) => x.id === id)!; patch(layer.id, { fade: p.fade ? { ...p.fade } : undefined }); };
+  const tune = (p: Partial<Fade>) => { if (!cur) return; patch(layer.id, { fade: cleanFade({ ...cur, ...p }) ?? cur }, 'fade'); };
+  return (
+    <Box title="Fade" hint="Melt the item into the page, like a mask you can slide. It follows the item when you move, turn or resize it.">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fade looks">
+        {FADE_PRESETS.map((p) => <button key={p.id} type="button" aria-pressed={active === p.id} onClick={() => pick(p.id)} className={`${btn} !min-h-9 !px-3 ${active === p.id ? on : ''}`}>{p.name}</button>)}
+        {active === 'custom' && <span className={`${btn} !min-h-9 !px-3 ${on} pointer-events-none`}>Custom</span>}
+      </div>
+      {cur && <div className="space-y-2">
+        {cur.shape === 'linear' && <Slide label="Direction" value={cur.angle} lo={0} hi={359} show={`${cur.angle} deg`} set={(n) => tune({ angle: n })} />}
+        <Slide label="Solid until" value={cur.from * 100} lo={0} hi={98} show={`${Math.round(cur.from * 100)}%`} set={(n) => tune({ from: n / 100 })} />
+        <Slide label="Gone by" value={cur.to * 100} lo={2} hi={100} show={`${Math.round(cur.to * 100)}%`} set={(n) => tune({ to: n / 100 })} />
+        <button type="button" aria-pressed={!!cur.invert} className={`${btn} w-full ${cur.invert ? on : ''}`} onClick={() => tune({ invert: !cur.invert })}>Flip which side fades</button>
+      </div>}
     </Box>
   );
 }

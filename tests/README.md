@@ -27,3 +27,9 @@ The real-browser version is `node tests/browser/art.cjs` (after `node tests/buil
 - `events.newyear.test.cjs`: year-end window, New Year tokens, moon dates beyond the table.
 - `admin.newyear.test.cjs`: the owner's new-year checkup window/links and date-aware AI model notes.
 
+
+## Added in Round 107
+- `studio.layers.test.cjs`: fade maths (turns with the layer), 16 blend modes, photo pixelate/sharpen/grain/duotone on small pixel buffers, SVG mask output, history name and the assistant commands.
+- `browser/studio-layers.cjs`: the real studio in Chromium: fade controls, real see-through pixels, blend results, photo effects on a busy test photo, phone tap sizes.
+- `scripts.smoke.test.cjs`: `scripts/smoke.mjs` against a fake healthy site (must pass) and broken ones (must fail the right checks), plus the command line. Run the script itself after each deploy: `node scripts/smoke.mjs https://your-site`.
+- `security.sharedlimit.test.cjs` now tests the sliding window with a fixed clock.

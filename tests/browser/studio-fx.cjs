@@ -149,7 +149,7 @@ w('index.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><met
     await p.locator('label:has-text("Warmth") input[type=range]').fill('80'); await p.waitForTimeout(400); ok('photo: warmth changes the pixels', (await px(p)) !== a0);
     await p.getByRole('button', { name: 'Reset all' }).click(); await p.waitForTimeout(400);
     // curve: tap the line to add a point, drag it, see the picture change, remove it
-    const svg = await p.locator('svg[aria-label^="Tone curve"]').boundingBox(); const pts0 = (await p.$$('svg[aria-label^="Tone curve"] circle')).length;
+    await p.locator('svg[aria-label^="Tone curve"]').scrollIntoViewIfNeeded(); await p.waitForTimeout(150); const svg = await p.locator('svg[aria-label^="Tone curve"]').boundingBox(); const pts0 = (await p.$$('svg[aria-label^="Tone curve"] circle')).length;
     await p.mouse.move(svg.x + svg.width * 0.5, svg.y + svg.height * 0.5); await p.mouse.down(); await p.mouse.move(svg.x + svg.width * 0.5, svg.y + svg.height * 0.3, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);
     const pts1 = (await p.$$('svg[aria-label^="Tone curve"] circle')).length; ok('photo curve: tapping the line adds a point', pts1 === pts0 + 1, `${pts0} -> ${pts1}`);
     ok('photo curve: pulling it up brightens the photo', (await px(p)) > a0);

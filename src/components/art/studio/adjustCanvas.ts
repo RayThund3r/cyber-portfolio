@@ -16,7 +16,7 @@ export function adjustedSource(im: Src, adj: Adjust | undefined, cap: number): C
   try {
     const k = Math.min(1, cap / Math.max(im.naturalWidth, im.naturalHeight)); const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', { willReadFrequently: true });
-    if (x) { x.drawImage(im, 0, 0, w, h); const px = x.getImageData(0, 0, w, h); applyAdjust(px.data, a); x.putImageData(px, 0, 0); out = cv; }
+    if (x) { x.drawImage(im, 0, 0, w, h); const px = x.getImageData(0, 0, w, h); applyAdjust(px.data, a, w, h); x.putImageData(px, 0, 0); out = cv; }
   } catch { out = null; }
   if (m.size >= MAX_PER_PHOTO) m.delete(m.keys().next().value as string);
   m.set(key, out); return out ?? im;

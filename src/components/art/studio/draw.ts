@@ -2,7 +2,7 @@
 // the little template thumbnails and the exported picture, so what you see is what you download.
 import { drawGuides } from './guidesDraw';
 import { adjustedSource, grainCanvas } from './adjustCanvas';
-import { shadowFor, finishOf, hasFinish, vignetteAlpha, grainAlpha, grainTile, type ShadowPaint } from '@/lib/designStudio/effects';
+import { cleanFade, fadeGeometry, fadeStops, shadowFor, finishOf, hasFinish, vignetteAlpha, grainAlpha, grainTile, type ShadowPaint } from '@/lib/designStudio/effects';
 import type { PageGuides } from '@/lib/designStudio/guides';
 import { FONTS, iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure, type Palette } from '@/lib/designStudio/model';
 
@@ -111,8 +111,7 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
   const pal = paletteOf(doc.palette); const editor = !!ov.px; const K = Math.max(0.0001, c.getTransform().a); // device pixels per document unit
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.clearRect(0, 0, doc.w, doc.h);
   paintBg(c, doc, pal, editor);
-  for (const l of doc.layers) {
-    if (l.hidden) continue;
+  const paintLayer = (c: CanvasRenderingContext2D, l: Layer) => {
     c.save(); c.globalAlpha = Math.max(0, Math.min(1, l.opacity)); if (l.blend && l.blend !== 'source-over') c.globalCompositeOperation = l.blend;
     const fl = filterOf(l); if (fl !== 'none') c.filter = fl;
     const b = layerBox(l);
@@ -158,7 +157,7 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
     } else if (l.kind === 'text') {
       const size = l.size ?? 40; c.fillStyle = fillFor(c, l, pal, b); c.font = fontCss(l); c.textBaseline = 'top'; c.textAlign = l.align ?? 'left';
       (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(l.spacing ?? 0) * size}px`;
-      if (l.curve) { drawCurved(c, l, fillFor(c, l, pal, b), K); c.restore(); continue; }
+      if (l.curve) { drawCurved(c, l, fillFor(c, l, pal, b), K); c.restore(); return; }
       const lines = wrapText(l, measure); const lh = size * (l.lh ?? 1.15); const ax = l.align === 'center' ? l.x + l.w / 2 : l.align === 'right' ? l.x + l.w : l.x;
       applyShadow(c, shadowFor(l, size, K));
       lines.forEach((ln, i) => {
@@ -169,6 +168,23 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
       });
     }
     c.restore();
+  };
+  let scratch: HTMLCanvasElement | null = null;
+  for (const l of doc.layers) {
+    if (l.hidden) continue;
+    const fade = cleanFade(l.fade);
+    if (!fade || typeof document === 'undefined') { paintLayer(c, l); continue; }
+    // a fade mask: paint the layer alone, cut it with a gradient, then lay it over the picture with its own opacity and blend mode
+    const W = c.canvas.width, H = c.canvas.height; const T = c.getTransform();
+    if (!scratch) scratch = document.createElement('canvas');
+    if (scratch.width !== W || scratch.height !== H) { scratch.width = W; scratch.height = H; }
+    const o = scratch.getContext('2d'); if (!o) { paintLayer(c, l); continue; }
+    o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, W, H); o.setTransform(T);
+    paintLayer(o, { ...l, opacity: 1, blend: 'source-over', fade: undefined });
+    const gm = fadeGeometry(l, fade); const gr = gm.kind === 'linear' ? o.createLinearGradient(gm.x0, gm.y0, gm.x1, gm.y1) : o.createRadialGradient(gm.cx, gm.cy, 0, gm.cx, gm.cy, gm.r);
+    for (const [off, al] of fadeStops(fade)) gr.addColorStop(off, `rgba(0,0,0,${al})`);
+    o.save(); o.globalCompositeOperation = 'destination-in'; o.fillStyle = gr; o.fillRect(0, 0, doc.w, doc.h); o.restore();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.max(0, Math.min(1, l.opacity)); if (l.blend && l.blend !== 'source-over') c.globalCompositeOperation = l.blend; c.drawImage(scratch, 0, 0); c.restore();
   }
   // finishing touches over the whole picture (in the download too): a vignette and film grain
   const fin = finishOf(doc);

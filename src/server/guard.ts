@@ -26,16 +26,22 @@ export async function guessNoted(key: string, max: number, windowMs: number): Pr
 }
 
 /** Volume limit shared by every serverless instance (needs the Upstash store; without it only the per-instance limit applies).
- *  A fixed window counted with INCR: cheap (1 command, +1 the first time), and the key holds a hash, never the raw address.
- *  If the store hiccups the visitor is NOT blocked: the per-instance limit in overLimit() still applies. */
+ *  A SLIDING window, estimated from two fixed windows: this window's count plus the last window's count weighted by how much of it still
+ *  overlaps the last `windowMs`. That removes the old fixed-window loophole (a burst at the end of one window and the start of the next could
+ *  get nearly double the limit through). Cost: 1 INCR + 1 GET (+1 EXPIRE the first time); the GET is skipped once this window alone is over.
+ *  The key holds a hash, never the raw address. If the store hiccups the visitor is NOT blocked: the per-instance limit in overLimit() still applies. */
 export async function sharedRateLimit(key: string, max: number, windowMs: number, store: Store | null = storeConfigured() ? getStore() : null): Promise<boolean> {
   if (!store) return false;
   try {
-    const win = Math.floor(Date.now() / windowMs);
-    const k = `sd:rl:${crypto.createHash('sha256').update(key).digest('hex').slice(0, 20)}:${win}`;
+    const now = Date.now(); const win = Math.floor(now / windowMs); const frac = (now - win * windowMs) / windowMs;
+    const base = `sd:rl:${crypto.createHash('sha256').update(key).digest('hex').slice(0, 20)}`;
+    const k = `${base}:${win}`;
     const n = Number(await store.cmd<number>('INCR', k));
-    if (n === 1) await store.cmd('EXPIRE', k, Math.ceil(windowMs / 1000) + 5);
-    return n > max;
+    if (n === 1) await store.cmd('EXPIRE', k, Math.ceil((windowMs * 2) / 1000) + 5); // kept for two windows so the next one can read it
+    if (n > max) return true;
+    if (frac >= 0.995) return false; // the last window no longer counts
+    const prev = Number(await store.cmd<string | number | null>('GET', `${base}:${win - 1}`)) || 0;
+    return prev * (1 - frac) + n > max;
   } catch { return false; }
 }
 /** The sign-up, order, payment, review and AI-spend limits: per-instance first (free), then shared across instances. True = over the limit. */

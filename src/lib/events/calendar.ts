@@ -216,3 +216,14 @@ export function upcomingEvents(now: Date = new Date(), count = 8, off: string[] 
 }
 
 export const eventById = (id: string, now: Date = new Date()): WorldEvent | undefined => { const e = EVENTS.find((x) => x.id === id); return e ? strip(e, now) : undefined; };
+
+/** Events whose dates come from a typed table only (no formula can work them out), with the last year the table covers.
+ *  Hijri events are not listed: they are calculated for any year. */
+export function tableOnlyEvents(): { id: string; name: string; last: number }[] {
+  return EVENTS.filter((e) => e.rule.table && !e.rule.hijri).map((e) => ({ id: e.id, name: e.name, last: Math.max(...Object.keys(e.rule.table!).map(Number)) }));
+}
+/** Table-only events that have already run out, or will within the next `ahead` years. Empty until it is worth the owner's attention. */
+export function tableWarnings(now: Date = new Date(), ahead = 1): { id: string; name: string; last: number; over: boolean }[] {
+  const y = now.getFullYear();
+  return tableOnlyEvents().filter((t) => t.last <= y + ahead).map((t) => ({ ...t, over: t.last < y }));
+}

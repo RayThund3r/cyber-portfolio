@@ -50,3 +50,37 @@ export function grainTile(size = 128, seed = 1337): Uint8ClampedArray {
 }
 /** How strongly the grain tile is laid over the picture (0 to 0.5). */
 export const grainAlpha = (g: number) => Math.round(Math.max(0, Math.min(100, g)) * 0.0045 * 1000) / 1000;
+
+/* ───────── fade masks: let a layer fade out in a direction, or from the centre (Photopea's gradient layer mask, in one tap) ───────── */
+export interface Fade { shape: 'linear' | 'radial'; /** direction in degrees, 0 = fades towards the right, 90 = towards the bottom (relative to the layer, so it turns with it) */ angle: number; /** where the fade starts and where the layer is gone, 0 to 1 across the layer */ from: number; to: number; /** reverse it: hidden at the start, solid at the end */ invert?: boolean }
+const nf = (v: unknown, a: number, b: number, d: number) => { const n = typeof v === 'number' && Number.isFinite(v) ? v : d; return Math.max(a, Math.min(b, n)); };
+/** Anything in, a safe Fade or undefined out (undefined = no fade). */
+export function cleanFade(raw: unknown): Fade | undefined {
+  if (!raw || typeof raw !== 'object') return undefined; const r = raw as Record<string, unknown>;
+  if (r.shape !== 'linear' && r.shape !== 'radial') return undefined;
+  const from = Math.round(nf(r.from, 0, 0.98, 0.4) * 100) / 100; const to = Math.round(Math.max(from + 0.02, nf(r.to, 0.02, 1, 1)) * 100) / 100;
+  const f: Fade = { shape: r.shape, angle: Math.round(((nf(r.angle, -3600, 3600, 0) % 360) + 360) % 360), from, to: Math.min(1, to) };
+  if (r.invert === true) f.invert = true; return f;
+}
+export const FADE_PRESETS: { id: string; name: string; fade: Fade | null }[] = [
+  { id: 'none', name: 'No fade', fade: null },
+  { id: 'right', name: 'Fade right', fade: { shape: 'linear', angle: 0, from: 0.4, to: 1 } },
+  { id: 'left', name: 'Fade left', fade: { shape: 'linear', angle: 180, from: 0.4, to: 1 } },
+  { id: 'down', name: 'Fade down', fade: { shape: 'linear', angle: 90, from: 0.4, to: 1 } },
+  { id: 'up', name: 'Fade up', fade: { shape: 'linear', angle: 270, from: 0.4, to: 1 } },
+  { id: 'edges', name: 'Soft edges', fade: { shape: 'radial', angle: 0, from: 0.55, to: 1 } },
+  { id: 'spot', name: 'Spotlight', fade: { shape: 'radial', angle: 0, from: 0.55, to: 1, invert: true } },
+];
+export type FadeGeometry = { kind: 'linear'; x0: number; y0: number; x1: number; y1: number } | { kind: 'radial'; cx: number; cy: number; r: number };
+/** The gradient line (or circle) of a fade in document units for a layer's box, turning with the layer. */
+export function fadeGeometry(l: { x: number; y: number; w: number; h: number; rot?: number }, f: Fade): FadeGeometry {
+  const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+  if (f.shape === 'radial') return { kind: 'radial', cx, cy, r: Math.max(1, Math.hypot(l.w, l.h) / 2) };
+  const own = (f.angle * Math.PI) / 180; const world = ((f.angle + (l.rot || 0)) * Math.PI) / 180;
+  const half = Math.max(1, (Math.abs(l.w * Math.cos(own)) + Math.abs(l.h * Math.sin(own))) / 2);
+  const dx = Math.cos(world), dy = Math.sin(world);
+  return { kind: 'linear', x0: cx - dx * half, y0: cy - dy * half, x1: cx + dx * half, y1: cy + dy * half };
+}
+/** Colour stops as [offset, alpha]; alpha 1 keeps the layer, 0 hides it. */
+export const fadeStops = (f: Fade): [number, number][] => { const a = f.invert ? 0 : 1; return [[0, a], [f.from, a], [f.to, 1 - a], [1, 1 - a]]; };
+export const hasFade = (l: { fade?: Fade }): boolean => !!cleanFade(l.fade);

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, useApi } from '@/lib/admin/client';
 import { AButton, Badge, Card, Empty, ErrorBox, Field, Notice, Skel, Toggle, inputCls, useToast } from '@/components/admin/ui';
-import { EVENTS, upcomingEvents, type FxName, type Tone } from '@/lib/events/calendar';
+import { EVENTS, tableWarnings, upcomingEvents, type FxName, type Tone } from '@/lib/events/calendar';
 import { DEFAULT_EVENTS_CFG, eventsNow, type CustomEvent, type EventsConfig } from '@/lib/events/config';
 import Icon from '@/components/ui/Icon';
 
@@ -52,9 +52,13 @@ export default function EventsPanel() {
   if (res.error && !cfg) return <ErrorBox text={res.error} retry={res.reload} />;
   if (!cfg) return <Skel h="h-64" />;
 
+  const stale = tableWarnings(new Date());
   return (
     <div className="grid gap-5 lg:grid-cols-5">
       <div className="space-y-4 lg:col-span-3">
+        {stale.length > 0 && <Notice tone="warn" title={stale.some((t) => t.over) ? 'Some festival dates have run out' : 'Some festival dates run out soon'}>
+          <p>{stale.map((t) => `${t.name} (dates known to ${t.last})`).join(', ')}. {stale.some((t) => t.over) ? 'These days no longer appear on their own.' : 'After that these days stop appearing on their own.'} They cannot be worked out by a formula, so add the next years to the table in <code>src/lib/events/calendar.ts</code> (the <code>table</code> of each), or add each day as a surprise event below.</p>
+        </Notice>}
         <Card title="Master switches" icon="spark">
           <div className="space-y-3">
             <Toggle checked={cfg.enabled} onChange={(v) => void persist({ ...cfg, enabled: v }, v ? 'World events on' : 'World events off')} label="React to world events" hint="The ribbon, effects and the assistant's greetings. Off = the site ignores the calendar completely." />

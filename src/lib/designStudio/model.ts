@@ -5,8 +5,8 @@ export type Role = 'bg' | 'ink' | 'accent' | 'soft';
 /** A colour is either a palette role (re-colours when the palette changes) or a fixed hex. */
 export type Paint = { role: Role } | { hex: string };
 export type FontKey = string;
-export type Blend = 'source-over' | 'multiply' | 'screen' | 'overlay' | 'soft-light' | 'difference' | 'lighten' | 'darken';
-export const BLENDS: { id: Blend; name: string }[] = [{ id: 'source-over', name: 'Normal' }, { id: 'multiply', name: 'Multiply' }, { id: 'screen', name: 'Screen' }, { id: 'overlay', name: 'Overlay' }, { id: 'soft-light', name: 'Soft light' }, { id: 'difference', name: 'Difference' }, { id: 'lighten', name: 'Lighten' }, { id: 'darken', name: 'Darken' }];
+export type Blend = 'source-over' | 'multiply' | 'screen' | 'overlay' | 'soft-light' | 'difference' | 'lighten' | 'darken' | 'color-dodge' | 'color-burn' | 'hard-light' | 'exclusion' | 'hue' | 'saturation' | 'color' | 'luminosity';
+export const BLENDS: { id: Blend; name: string }[] = [{ id: 'source-over', name: 'Normal' }, { id: 'multiply', name: 'Multiply' }, { id: 'screen', name: 'Screen' }, { id: 'overlay', name: 'Overlay' }, { id: 'soft-light', name: 'Soft light' }, { id: 'difference', name: 'Difference' }, { id: 'lighten', name: 'Lighten' }, { id: 'darken', name: 'Darken' }, { id: 'color-dodge', name: 'Colour dodge' }, { id: 'color-burn', name: 'Colour burn' }, { id: 'hard-light', name: 'Hard light' }, { id: 'exclusion', name: 'Exclusion' }, { id: 'hue', name: 'Hue' }, { id: 'saturation', name: 'Saturation' }, { id: 'color', name: 'Colour' }, { id: 'luminosity', name: 'Luminosity' }];
 export interface Filters { bright?: number; contrast?: number; sat?: number; blur?: number; gray?: number; sepia?: number; hue?: number }
 
 export interface Layer {
@@ -25,6 +25,8 @@ export interface Layer {
   flipX?: boolean; flipY?: boolean; locked?: boolean; blend?: Blend; filters?: Filters;
   /** a tuned shadow or glow (see effects.ts); wins over the plain on/off `shadow` */
   fx?: { shadow?: import('./effects').Shadow };
+  /** a fade mask: the layer fades out in a direction or from the centre (see effects.ts) */
+  fade?: import('./effects').Fade;
   /** photo adjustments: levels, curves, invert, posterize, threshold, warmth (see adjust.ts) */
   adjust?: import('./adjust').Adjust;
   // poly: number of corners, or a star with that many points

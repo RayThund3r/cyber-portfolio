@@ -9,6 +9,7 @@ import { SITE_MAP_ENTRIES } from './siteMap';
 
 /** Newest first. "what's new" answers are built from this list. */
 export const CHANGELOG: { date: string; title: string; detail: string }[] = [
+  { date: '2026-12-30', title: 'Design studio: fades, more blend modes and photo effects', detail: 'Melt any item into the page with Fade (right, left, up, down, soft edges, spotlight, or your own direction), pick from 16 blend modes including colour dodge, hard light and luminosity, and give photos pixelate, sharpen, grain and two-colour looks. Say "fade it to the right" or "make it multiply" to the assistant.' },
   { date: '2026-12-29', title: 'Stronger spam protection and easier tapping on phones', detail: 'Contact, payment, review, pass, order and builder-AI limits are now counted across all server instances (when Upstash is connected), so a spammer cannot dodge them. Buttons and links on the services, home, games and contact pages are now at least 40 pixels high on phones, and tick boxes are bigger.' },
   { date: '2026-12-29', title: 'New year ready: year-end countdown, midnight fireworks, footers that update themselves and an owner checkup', detail: 'A calm year-end banner on 28-30 December, the New Year celebration with the right year filled in, fireworks as the clock turns to 1 January for anyone with the site open, and moon-based holidays that keep working after 2030. Builder websites update the year in their copyright line on their own, and from 15 December the admin Overview has a New year checkup list.' },
   { date: '2026-12-28', title: 'Security upgrade: stricter admin cookie, safer AI addresses, tighter browser permissions', detail: 'The admin sign-in cookie now uses the browser-enforced __Host- form in production, so no other site or subdomain can plant it (the old one still works until it expires, nobody is signed out). Custom AI endpoints are checked again at call time and refused if they point to a private or internal address, even a disguised one. The site also switches off browser powers it never uses, such as payment, USB, Bluetooth and motion sensors.' },
@@ -49,6 +50,16 @@ export const CHANGELOG: { date: string; title: string; detail: string }[] = [
 ];
 
 export const SITE_KNOWLEDGE: KnowledgeEntry[] = [
+  {
+    id: 'studio-fade-blend-effects',
+    domain: 'PORTFOLIO',
+    title: 'Design studio: fade masks, blend modes, photo pixelate, sharpen, grain and duotone',
+    keywords: ['fade', 'fade out', 'fade edge', 'soft edges', 'feather', 'spotlight', 'mask', 'layer mask', 'gradient mask', 'blend mode', 'blend modes', 'multiply', 'screen', 'overlay', 'colour dodge', 'color dodge', 'color burn', 'hard light', 'exclusion', 'hue', 'saturation', 'luminosity', 'pixelate', 'pixelated', 'sharpen', 'crisp', 'grain', 'noise', 'duotone', 'two colour', 'two color', 'photopea', 'photoshop'],
+    content: 'In the design studio (Full view): select an item, Edit tab. Fade has seven looks (No fade, Fade right, left, down, up, Soft edges, Spotlight) plus Direction, Solid until and Gone by sliders and a flip switch; the fade turns and resizes with the item and is in the PNG, JPEG, PDF and SVG downloads. Blend now has 16 modes: Normal, Multiply, Screen, Overlay, Soft light, Difference, Lighten, Darken, Colour dodge, Colour burn, Hard light, Exclusion, Hue, Saturation, Colour and Luminosity. Photo adjustments gained Pixelate, Sharpen, Grain and a Two-colour (duotone) with your own shadow and light colours, plus one-tap looks Crisp, Duotone, Pixelated and Grainy. The assistant understands "fade it to the right", "soft edges", "spotlight", "remove the fade", "set multiply" and "pixelate the photo".',
+    reply: "Yes. In the studio (switch to **Full**), select an item and open the **Edit** tab:\n- **Fade:** Fade right, left, down or up, Soft edges or Spotlight, then tune the direction and how far it stays solid. It follows the item when you move or turn it and shows in your downloads.\n- **Blend:** 16 modes, including Colour dodge, Hard light, Exclusion and Luminosity.\n- **Photo adjustments:** Pixelate, Sharpen, Grain and a Two-colour look with your own colours.\nOr just tell me: \"fade it to the right\", \"make it multiply\", \"pixelate the photo\".",
+    expert: 'STUDIO // effects.ts Fade (cleanFade, fadeGeometry turning with layer rot, fadeStops) composited in draw.ts via a scratch canvas + destination-in gradient, and in svg.ts as a <mask> with a gradient; model.ts Blend/BLENDS +8 modes; adjust.ts pixelate/sharpen/noise/duotone applied in applyAdjust(data, adj, w, h); jarvis.ts do:fade, do:blend, photo presets crisp/duo/pixel/grainy.',
+    suggestions: ['Design studio features', 'How do I use blend modes?', 'Open the design studio'],
+  },
   {
     id: 'new-year-prep',
     domain: 'PORTFOLIO',

@@ -20,11 +20,11 @@ import ColourManager from './ColourManager';
 import Rulers, { RULER } from './Rulers';
 import { BORDER_STYLES, anyGuide, buildBorderLayers, fmtUnit, guideAt, guidesOf, isBorder, marginRect, moveGuide, pxToUnit, snapGuide, snapLines, withoutBorder, type BorderStyle } from '@/lib/designStudio/guides';
 import { changeCase, fitLabel, fitWordsSize, type TextCase } from '@/lib/designStudio/history';
-import { ShadowBox, FinishBox } from './EffectsPanel';
+import { FadeBox, ShadowBox, FinishBox } from './EffectsPanel';
 import PhotoAdjust from './PhotoAdjust';
 import { samplePixels } from './adjustCanvas';
 import { ADJUST_PRESETS, autoLevels, cleanAdjust } from '@/lib/designStudio/adjust';
-import { SHADOW_PRESETS, cleanFinish, finishOf, hasFinish } from '@/lib/designStudio/effects';
+import { FADE_PRESETS, SHADOW_PRESETS, cleanFinish, finishOf, hasFinish } from '@/lib/designStudio/effects';
 import HistoryList from './HistoryList';
 import { normHex, visionMatrix, type Vision } from '@/lib/designStudio/colorTools';
 import { actionsFor, describeSpec, specFromPrompt } from '@/lib/designStudio/promptDesign';
@@ -483,6 +483,14 @@ export default function Studio() {
         const c = cur(); if (!c) return 'Tap an item on the design first, then ask again.'; const pr = SHADOW_PRESETS.find((x) => x.id === String(a.preset)); if (!pr) return;
         patch(c.id, { shadow: false, fx: pr.fx ? { ...c.fx, shadow: pr.fx } : undefined }); setSel(c.id); selRef.current = c.id; return;
       }
+      case 'fade': {
+        const c = cur(); if (!c) return 'Tap an item on the design first, then ask again.'; const pr = FADE_PRESETS.find((x) => x.id === String(a.preset)); if (!pr) return;
+        patch(c.id, { fade: pr.fade ? { ...pr.fade } : undefined }); setSel(c.id); selRef.current = c.id; return;
+      }
+      case 'blend': {
+        const c = cur(); if (!c) return 'Tap an item on the design first, then ask again.'; const m = BLENDS.find((x) => x.id === String(a.mode)); if (!m) return;
+        patch(c.id, { blend: m.id }); setSel(c.id); selRef.current = c.id; return;
+      }
       case 'finish': {
         const f0 = finishOf(d); const n = Math.max(0, Math.min(100, Math.round(Number(a.n) || 0))); const nf = cleanFinish(a.what === 'grain' ? { ...f0, grain: n } : { ...f0, vignette: n });
         set({ ...d, finish: hasFinish(nf) ? nf : undefined }, 'finish'); return;
@@ -848,6 +856,7 @@ export default function Studio() {
               : <button type="button" className={`${btn} w-full`} onClick={() => patch(layer.id, layer.kind === 'text' ? { stroke: { role: 'accent' }, outline: 0.05 } : { stroke: { role: 'ink' }, strokeW: Math.max(4, Math.round(min * 0.008)) })}>{layer.kind === 'text' ? 'Add a coloured outline' : 'Add a border'}</button>)}
             </div>
             {full && <ShadowBox layer={layer} patch={patch} />}
+            {full && <FadeBox layer={layer} patch={patch} />}
             {full && layer.kind === 'image' && <PhotoAdjust layer={layer} im={layer.img ? imgs.current.get(layer.img) : undefined} patch={patch} />}
             <div className="rounded-xl border border-white/10 p-3"><div className="mb-2 text-xs font-semibold text-zinc-300">Effects</div>
               <div className="grid grid-cols-2 gap-2">

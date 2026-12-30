@@ -8,6 +8,8 @@ export interface Adjust {
   /** warmth (-100 cooler to 100 warmer) and tint (-100 greener to 100 pinker) */
   temp?: number; tint?: number;
   invert?: boolean; posterize?: number; threshold?: number;
+  /** photo effects: pixelate (0-100, how big the squares are), sharpen (0-100), noise (0-100, grain) and a two-colour duotone [shadows, highlights] as #rrggbb */
+  pixelate?: number; sharpen?: number; noise?: number; duotone?: [string, string];
 }
 const num = (v: unknown, a: number, b: number, d: number) => { const n = typeof v === 'number' && Number.isFinite(v) ? v : d; return Math.max(a, Math.min(b, n)); };
 const r1 = (n: number) => Math.round(n * 100) / 100;
@@ -26,6 +28,8 @@ export function cleanAdjust(raw: unknown): Adjust {
   }
   const t = Math.round(num(r.temp, -100, 100, 0)); if (t) o.temp = t; const ti = Math.round(num(r.tint, -100, 100, 0)); if (ti) o.tint = ti;
   if (r.invert === true) o.invert = true; const po = Math.round(num(r.posterize, 0, 16, 0)); if (po >= 2) o.posterize = po; const th = Math.round(num(r.threshold, 0, 255, 0)); if (th > 0) o.threshold = th;
+  const px = Math.round(num(r.pixelate, 0, 100, 0)); if (px > 0) o.pixelate = px; const sh = Math.round(num(r.sharpen, 0, 100, 0)); if (sh > 0) o.sharpen = sh; const no = Math.round(num(r.noise, 0, 100, 0)); if (no > 0) o.noise = no;
+  if (Array.isArray(r.duotone) && r.duotone.length === 2 && r.duotone.every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))) o.duotone = [String(r.duotone[0]).toLowerCase(), String(r.duotone[1]).toLowerCase()];
   return o;
 }
 export function isIdentity(a: Adjust | undefined | null): boolean {
@@ -63,12 +67,43 @@ export function buildLuts(raw: Adjust): { r: Uint8Array; g: Uint8Array; b: Uint8
   const t = (a.temp ?? 0) * 0.35, ti = (a.tint ?? 0) * 0.3;
   return { r: mk(t + ti * 0.5), g: mk(-ti), b: mk(-t + ti * 0.5) };
 }
-/** Changes RGBA pixels in place. */
-export function applyAdjust(data: Uint8ClampedArray, raw: Adjust): void {
+const hexRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+/** Changes RGBA pixels in place. Pass the picture's width and height to also get sharpen and pixelate (they need neighbours). */
+export function applyAdjust(data: Uint8ClampedArray, raw: Adjust, w = 0, h = 0): void {
   const a = cleanAdjust(raw); if (isIdentity(a)) return; const { r, g, b } = buildLuts(a); const th = a.threshold;
+  const duo = a.duotone ? [hexRgb(a.duotone[0]), hexRgb(a.duotone[1])] : null;
   for (let i = 0; i < data.length; i += 4) {
     const R = r[data[i]], G = g[data[i + 1]], B = b[data[i + 2]];
-    if (th) { const y = 0.2126 * R + 0.7152 * G + 0.0722 * B; const v = y >= th ? 255 : 0; data[i] = data[i + 1] = data[i + 2] = v; } else { data[i] = R; data[i + 1] = G; data[i + 2] = B; }
+    if (th) { const y = 0.2126 * R + 0.7152 * G + 0.0722 * B; const v = y >= th ? 255 : 0; data[i] = data[i + 1] = data[i + 2] = v; }
+    else if (duo) { const t = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255; data[i] = duo[0][0] + (duo[1][0] - duo[0][0]) * t; data[i + 1] = duo[0][1] + (duo[1][1] - duo[0][1]) * t; data[i + 2] = duo[0][2] + (duo[1][2] - duo[0][2]) * t; }
+    else { data[i] = R; data[i + 1] = G; data[i + 2] = B; }
+  }
+  const ok = w > 0 && h > 0 && data.length >= w * h * 4;
+  if (a.sharpen && ok) sharpenPixels(data, w, h, a.sharpen);
+  if (a.noise) noisePixels(data, a.noise);
+  if (a.pixelate && ok) pixelatePixels(data, w, h, a.pixelate);
+}
+/** A 3 by 3 unsharp kernel (edges of the picture are left alone). */
+export function sharpenPixels(data: Uint8ClampedArray, w: number, h: number, amount: number): void {
+  const s = (amount / 100) * 1.4; const src = new Uint8ClampedArray(data);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = (y * w + x) * 4;
+    for (let c = 0; c < 3; c++) { const v = src[i + c] * (1 + 4 * s) - s * (src[i + c - 4] + src[i + c + 4] + src[i + c - w * 4] + src[i + c + w * 4]); data[i + c] = v; }
+  }
+}
+/** Grain that is the same every time for the same pixel (the screen and the download match). */
+export function noisePixels(data: Uint8ClampedArray, amount: number): void {
+  const amp = (amount / 100) * 64;
+  for (let i = 0; i < data.length; i += 4) { const n = ((Math.imul(i + 1, 2654435761) >>> 24) / 127.5 - 1) * amp; data[i] += n; data[i + 1] += n; data[i + 2] += n; }
+}
+/** Squares of one average colour; strength 100 is squares of about 6 percent of the long side. */
+export function pixelatePixels(data: Uint8ClampedArray, w: number, h: number, strength: number): void {
+  const blk = Math.max(2, Math.round((strength / 100) * Math.max(w, h) * 0.06));
+  for (let by = 0; by < h; by += blk) for (let bx = 0; bx < w; bx += blk) {
+    let R = 0, G = 0, B = 0, A = 0, n = 0; const ye = Math.min(h, by + blk), xe = Math.min(w, bx + blk);
+    for (let y = by; y < ye; y++) for (let x = bx; x < xe; x++) { const i = (y * w + x) * 4; R += data[i]; G += data[i + 1]; B += data[i + 2]; A += data[i + 3]; n++; }
+    R /= n; G /= n; B /= n; A /= n;
+    for (let y = by; y < ye; y++) for (let x = bx; x < xe; x++) { const i = (y * w + x) * 4; data[i] = R; data[i + 1] = G; data[i + 2] = B; data[i + 3] = A; }
   }
 }
 export interface Histogram { r: number[]; g: number[]; b: number[]; l: number[]; max: number }
@@ -95,4 +130,8 @@ export const ADJUST_PRESETS: { id: string; name: string; hint: string; adj: Adju
   { id: 'poster', name: 'Poster', hint: 'A few flat tones', adj: { posterize: 5 } },
   { id: 'bw', name: 'Hard B and W', hint: 'Pure black and white', adj: { threshold: 128 } },
   { id: 'invert', name: 'Negative', hint: 'Invert the colours', adj: { invert: true } },
+  { id: 'crisp', name: 'Crisp', hint: 'Sharper detail', adj: { sharpen: 55 } },
+  { id: 'duo', name: 'Duotone', hint: 'Navy shadows, gold highlights', adj: { duotone: ['#0b1d3a', '#f6c453'] } },
+  { id: 'pixel', name: 'Pixelated', hint: 'Big squares', adj: { pixelate: 35 } },
+  { id: 'grainy', name: 'Grainy', hint: 'Film grain', adj: { noise: 35 } },
 ];

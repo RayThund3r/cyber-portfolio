@@ -19,7 +19,7 @@ export function describeChange(prev: Doc | undefined, next: Doc): string {
     if (only('text')) return `Edited ${name(b)}`; if (only('fill', 'fill2', 'stroke')) return `Changed the colour of ${name(b)}`; if (only('opacity')) return `Faded ${name(b)}`;
     if (only('hidden')) return `${b.hidden ? 'Hid' : 'Showed'} ${name(b)}`; if (only('locked')) return `${b.locked ? 'Locked' : 'Unlocked'} ${name(b)}`;
     if (only('font', 'bold', 'italic', 'underline', 'caps', 'spacing', 'lh', 'align', 'curve')) return `Styled ${name(b)}`;
-    if (only('shadow', 'fx')) return `Changed the shadow on ${name(b)}`; if (only('filters', 'adjust')) return `Adjusted ${name(b)}`; if (only('blend')) return `Changed the blend on ${name(b)}`;
+    if (only('shadow', 'fx')) return `Changed the shadow on ${name(b)}`; if (only('filters', 'adjust')) return `Adjusted ${name(b)}`; if (only('fade')) return `Changed the fade on ${name(b)}`; if (only('blend')) return `Changed the blend on ${name(b)}`;
     return `Edited ${name(b)}`;
   }
   if (changed.length > 1) return `Changed ${changed.length} items`;

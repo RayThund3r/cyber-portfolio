@@ -78,7 +78,7 @@ export default function UssdPay({ amount, mtn, airtel, mtnName, airtelName, refe
 
       {code ? (
         <div className="space-y-2.5">
-          <a href={telHref(code)} className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 active:scale-[0.98]">
+          <a href={telHref(code)} className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 active:scale-[0.98]">
             <IconAny name="phone" size={16} />Open the PIN screen
           </a>
           <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2">

@@ -55,6 +55,8 @@ const results = [
   run('studio designer tools: guides, border, colour management', ['tests/studio.tools.test.cjs']),
   run('studio page commands, describe-a-design, assistant knowledge', ['tests/studio.page.test.cjs']),
   run('studio effects, photo adjustments, history, guide lock', ['tests/studio.fx.test.cjs']),
+  run('studio layers: fade masks, blend modes, photo effects, assistant commands', ['tests/studio.layers.test.cjs']),
+  run('live-site smoke script (against a fake site)', ['tests/scripts.smoke.test.cjs']),
   run('marketplace, devices, studio extras', ['tests/market.test.cjs']),
   run('assistant: builders and games', ['tests/jarvis.test.cjs']),
   run('payments: one claim per transaction', ['tests/payments.test.cjs']),

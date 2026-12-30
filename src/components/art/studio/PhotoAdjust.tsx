@@ -89,6 +89,18 @@ export default function PhotoAdjust({ layer, im, patch }: { layer: Layer; im: HT
         <Slide label="Flatten colours (posterize)" value={c.posterize ?? 0} lo={0} hi={16} show={c.posterize ? `${c.posterize} tones` : 'Off'} set={(n) => put({ posterize: n < 2 ? 0 : n })} />
         <Slide label="Black and white (threshold)" value={c.threshold ?? 0} lo={0} hi={255} show={c.threshold ? `${c.threshold}` : 'Off'} set={(n) => put({ threshold: n })} />
       </div>
+      <div className="space-y-1">
+        <Slide label="Pixelate" value={c.pixelate ?? 0} lo={0} hi={100} show={c.pixelate ? `${c.pixelate}%` : 'Off'} set={(n) => put({ pixelate: n })} />
+        <Slide label="Sharpen" value={c.sharpen ?? 0} lo={0} hi={100} show={c.sharpen ? `${c.sharpen}%` : 'Off'} set={(n) => put({ sharpen: n })} />
+        <Slide label="Grain (noise)" value={c.noise ?? 0} lo={0} hi={100} show={c.noise ? `${c.noise}%` : 'Off'} set={(n) => put({ noise: n })} />
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" aria-pressed={!!c.duotone} className={`${btn} !min-h-9 ${c.duotone ? on : ''}`} onClick={() => put({ duotone: c.duotone ? undefined : ['#0b1020', '#22d3ee'] }, '')}>Two-colour (duotone)</button>
+          {c.duotone && <>
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-white/20 px-2.5 text-[11px] text-zinc-300">Shadows<input type="color" value={c.duotone[0]} onChange={(e) => put({ duotone: [e.target.value, c.duotone![1]] }, 'duo')} className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0" /></label>
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-white/20 px-2.5 text-[11px] text-zinc-300">Lights<input type="color" value={c.duotone[1]} onChange={(e) => put({ duotone: [c.duotone![0], e.target.value] }, 'duo')} className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0" /></label>
+          </>}
+        </div>
+      </div>
       <div className="flex gap-1.5">
         <button type="button" aria-pressed={!!c.invert} className={`${btn} flex-1 ${c.invert ? on : ''}`} onClick={() => put({ invert: !c.invert }, '')}>Invert colours</button>
         <button type="button" className={`${btn} flex-1`} disabled={!hasAny} onClick={() => { setPts(ID); patch(layer.id, { adjust: undefined }); }}>Reset all</button>

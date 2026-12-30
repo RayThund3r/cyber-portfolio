@@ -10,7 +10,7 @@ export default function SearchView({ q, res }: { q: string; res: SearchResult | 
       <form action="/search" method="get" role="search" className="mt-5 flex gap-2">
         <label htmlFor="q" className="sr-only">Search the site</label>
         <input id="q" name="q" type="search" defaultValue={q} maxLength={80} autoComplete="off" enterKeyHint="search" placeholder="Try: screen repair, logo, warranty" className="min-h-12 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-base text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-accent" />
-        <button type="submit" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 font-semibold text-black"><Icon name="search" size={16} />Search</button>
+        <button type="submit" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent-strong px-5 font-semibold text-black"><Icon name="search" size={16} />Search</button>
       </form>
       {!res && (
         <div className="mt-8">

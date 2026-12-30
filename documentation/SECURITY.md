@@ -62,3 +62,6 @@ strings checked against the platform's own URL parser. What they found and what 
 - **AI endpoints:** custom AI addresses must be public https hostnames. Private ranges, IP literals, internal suffixes and names that resolve to private addresses are refused, both when saved and when used (`src/server/netGuard.ts`).
 - **Browser permissions:** unused powers (payment, USB, Bluetooth, serial, HID, MIDI, screen capture, motion sensors, XR, topics) are switched off site-wide.
 
+
+## Checking the live site after a deploy
+`node scripts/smoke.mjs https://your-site` reads about 55 things and sends a few deliberately invalid requests (an empty contact form, a fake admin cookie). It never creates orders, messages or sign-ins. FAIL lines mean something is wrong (a page erroring, a missing security header, an admin or cron address answering a stranger, a form crashing on bad input). WARN lines are worth a look. Add `--json` for machine-readable output. Exit code 0 is all good, 1 is a failure.
