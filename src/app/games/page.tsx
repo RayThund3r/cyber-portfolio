@@ -154,7 +154,7 @@ function GamesInner() {
           {GAMES.length} games that run entirely in your browser. No sign-up, nothing is sent anywhere, and the AI opponents are real search engines, not scripted bots.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" onClick={surprise} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-zinc-950 transition hover:opacity-90 active:scale-95">
+          <button type="button" onClick={surprise} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-black transition hover:opacity-90 active:scale-95">
             <Icon name="spark" size={14} /> SURPRISE ME
           </button>
           <button type="button" onClick={() => openChat({ send: 'Which game should I play?' })} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 font-mono text-xs text-zinc-200 transition hover:border-accent/50 hover:text-accent active:scale-95">
@@ -229,7 +229,7 @@ function GamesInner() {
                 onClick={() => open(g.id)}
                 aria-current={on ? 'true' : undefined}
                 data-reveal
-                className={`cy-card group cursor-pointer rounded-xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent ${
+                className={`cy-card group flex cursor-pointer flex-col justify-start rounded-xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent ${
                   on ? 'border-accent bg-accent/[0.07]' : 'border-zinc-800 bg-zinc-900/40 hover:border-accent/50 hover:bg-zinc-900/70'
                 }`}
               >
@@ -245,8 +245,8 @@ function GamesInner() {
                   <Icon name="cpu" size={13} className="mt-0.5 text-accent/80" />
                   {g.ai}
                 </p>
-                <div className="mt-3 flex items-center justify-between font-mono text-[11px]">
-                  <span className="text-zinc-600">{rec || g.skills}</span>
+                <div className="mt-auto flex items-center justify-between pt-3 font-mono text-[11px]">
+                  <span className="text-zinc-500">{rec || g.skills}</span>
                   <span className="inline-flex items-center gap-1 text-accent">
                     {on ? 'PLAYING' : 'PLAY'} <Icon name="arrow" size={12} className="transition-transform group-hover:translate-x-0.5" />
                   </span>

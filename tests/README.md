@@ -33,3 +33,6 @@ The real-browser version is `node tests/browser/art.cjs` (after `node tests/buil
 - `browser/studio-layers.cjs`: the real studio in Chromium: fade controls, real see-through pixels, blend results, photo effects on a busy test photo, phone tap sizes.
 - `scripts.smoke.test.cjs`: `scripts/smoke.mjs` against a fake healthy site (must pass) and broken ones (must fail the right checks), plus the command line. Run the script itself after each deploy: `node scripts/smoke.mjs https://your-site`.
 - `security.sharedlimit.test.cjs` now tests the sliding window with a fixed clock.
+
+## Added in Round 108
+- `visual.contrast.test.cjs`: reads the palette out of `globals.css` and checks contrast of the dim greys and accents in both modes, the 11px reading floor, the keyboard focus ring, the reduced-motion rule, and that no button pairs `bg-accent` with black text.

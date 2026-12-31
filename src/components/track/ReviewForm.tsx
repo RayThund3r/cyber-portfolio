@@ -39,7 +39,7 @@ export default function ReviewForm({ id, contact }: { id: string; contact: strin
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={500} required minLength={5} className="mt-1 w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-sm text-white focus:border-accent focus:outline-none" /></label>
       <input value={hp} onChange={(e) => setHp(e.target.value)} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       {err && <p role="alert" className="text-xs text-rose-300">{err}</p>}
-      <button type="submit" disabled={busy} className="min-h-11 cursor-pointer rounded-xl bg-accent px-5 text-sm font-semibold text-zinc-950 transition hover:bg-accent-strong disabled:opacity-60">{busy ? 'Sending' : 'Send review'}</button>
+      <button type="submit" disabled={busy} className="min-h-11 cursor-pointer rounded-xl bg-accent-strong px-5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-60">{busy ? 'Sending' : 'Send review'}</button>
     </form>
   );
 }

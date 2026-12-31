@@ -30,7 +30,7 @@ export default function OtherWays({ methods, reference }: { methods?: unknown; r
               {m.details && <Copy text={m.details} label={`${m.label} details`} />}
             </div>
             {m.details && <p className="mt-2 select-all whitespace-pre-line break-words font-mono text-xs leading-relaxed text-zinc-300">{m.details}</p>}
-            {m.link && <a href={m.link} target="_blank" rel="noopener noreferrer" className="mt-2.5 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-accent-strong px-3.5 text-xs font-semibold text-zinc-950 transition hover:brightness-110 active:scale-[0.98]">Open the payment page<IconAny name="external-link" size={12} /></a>}
+            {m.link && <a href={m.link} target="_blank" rel="noopener noreferrer" className="mt-2.5 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-accent-strong px-3.5 text-xs font-semibold text-black transition hover:brightness-110 active:scale-[0.98]">Open the payment page<IconAny name="external-link" size={12} /></a>}
           </li>
         ))}
       </ul>

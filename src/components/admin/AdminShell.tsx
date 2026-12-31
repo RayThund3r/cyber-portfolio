@@ -115,7 +115,7 @@ function Frame({ children }: { children: ReactNode }) {
   // session countdown
   useEffect(() => {
     if (!me) return;
-    const tick = () => { const s = Math.max(0, Math.round((me.exp - Date.now()) / 1000)); setLeft(s > 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m`); if (s === 0) { setMe(null); setState('out'); } };
+    const tick = () => { if (!Number.isFinite(me.exp)) return; const s = Math.max(0, Math.round((me.exp - Date.now()) / 1000)); setLeft(s > 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m`); if (s === 0) { setMe(null); setState('out'); } };
     tick(); const id = window.setInterval(tick, 20000); return () => window.clearInterval(id);
   }, [me]);
 
@@ -158,7 +158,7 @@ function Frame({ children }: { children: ReactNode }) {
               <nav className="sb-slim flex-1 space-y-4 overflow-y-auto px-3 pb-3 pt-1">
                 {NAV_GROUPS.map((g) => (
                   <div key={g.label}>
-                    <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">{g.label}</div>
+                    <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">{g.label}</div>
                     <div className="space-y-0.5">
                       {g.items.map((n) => {
                         const onDesk = path === '/admin';
@@ -192,7 +192,7 @@ function Frame({ children }: { children: ReactNode }) {
                 <button type="button" className="mr-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-800 text-zinc-300 hover:border-zinc-600 md:hidden" aria-label="Open menu" onClick={() => setNavOpen(true)}><Icon name="grid" size={16} /></button>
                 <div className="min-w-0 flex-1 md:flex-none md:basis-52">
                   <div className="truncate text-sm font-bold text-zinc-100">{here?.label ?? 'Admin'}</div>
-                  <div className="hidden truncate font-mono text-[10px] text-zinc-600 sm:block">{here ? groupOf(here) : ''}</div>
+                  <div className="hidden truncate font-mono text-[10px] text-zinc-500 sm:block">{here ? groupOf(here) : ''}</div>
                 </div>
                 <button type="button" onClick={() => setPalette(true)} className="hidden min-h-9 max-w-md flex-1 cursor-pointer items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 text-left text-xs text-zinc-500 transition hover:border-accent/40 sm:flex"><Icon name="search" size={14} />Jump to a page, request or action…<kbd className="ml-auto rounded border border-zinc-700 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500">Ctrl K</kbd></button>
                 <div className="ml-auto flex items-center gap-1.5">
@@ -200,7 +200,7 @@ function Frame({ children }: { children: ReactNode }) {
                   <button type="button" onClick={() => { setGhost(!ghost); toast(ghost ? 'Private details visible' : 'Ghost mode on: names and messages are blurred', 'info'); }} aria-pressed={ghost} title="Ghost mode (hide private details for screen sharing)" className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] transition ${ghost ? 'border-accent bg-accent/15 text-accent' : 'border-zinc-800 text-zinc-400 hover:text-zinc-100'}`}><Icon name={ghost ? 'lock' : 'eye'} size={14} /><span className="hidden lg:inline">{ghost ? 'Ghost on' : 'Ghost'}</span></button>
                   <button type="button" onClick={cycleTheme} title={`Theme: ${theme}`} aria-label={`Change colour theme (now ${theme})`} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-zinc-800 hover:border-zinc-600"><span className="h-3.5 w-3.5 rounded-full bg-accent shadow-[0_0_10px] shadow-accent/50" /></button>
                   <span className="mx-1 hidden h-6 w-px bg-zinc-800 lg:block" />
-                  <span className="hidden font-mono text-[10px] text-zinc-600 lg:inline" title="Time until you are signed out">{left} left</span>
+                  {left && <span className="hidden font-mono text-[10px] text-zinc-500 lg:inline" title="Time until you are signed out">{left} left</span>}
                   <button type="button" onClick={signOut} title="Sign out" className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-800 px-2.5 text-[11px] text-zinc-400 transition hover:border-rose-500/50 hover:text-rose-300"><Icon name="lock" size={14} /><span className="hidden sm:inline">Sign out</span></button>
                 </div>
               </header>

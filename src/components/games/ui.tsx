@@ -83,7 +83,7 @@ export function Btn({
     'inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 font-mono text-[11px] transition duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent';
   const look =
     variant === 'solid'
-      ? 'bg-accent-strong font-bold text-zinc-950 hover:opacity-90'
+      ? 'bg-accent-strong font-bold text-black hover:opacity-90'
       : `border ${active ? 'border-accent bg-accent/15 text-accent' : 'border-zinc-700 text-zinc-300 hover:border-accent/50 hover:text-accent'}`;
   return (
     <button type="button" onClick={onClick} disabled={disabled} title={title} aria-label={title} aria-pressed={active} className={`${base} ${look} ${className}`}>

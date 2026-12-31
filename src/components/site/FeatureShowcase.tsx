@@ -106,7 +106,7 @@ function ChatPreview() {
   return (
     <div ref={wrap} className="min-h-[154px] space-y-2 rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-[11px]" aria-hidden="true">
       {SCRIPT.slice(0, n).map((m, i) => (
-        <div key={i} className={`max-w-[88%] rounded-lg px-2.5 py-1.5 leading-snug ${m.me ? 'ml-auto bg-accent/90 text-black' : 'bg-zinc-800 text-zinc-200'}`}>{m.text}</div>
+        <div key={i} className={`max-w-[88%] rounded-lg px-2.5 py-1.5 leading-snug ${m.me ? 'ml-auto bg-accent-strong text-black' : 'bg-zinc-800 text-zinc-200'}`}>{m.text}</div>
       ))}
       {n < SCRIPT.length && <div className="flex gap-1 pl-1"><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-500" /><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-500 [animation-delay:120ms]" /><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-500 [animation-delay:240ms]" /></div>}
     </div>
@@ -125,7 +125,7 @@ function TrackPreview() {
             <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${i < 2 ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400' : i === 2 ? 'border-accent text-accent' : 'border-zinc-700 text-zinc-700'}`}>
               {i < 2 ? <Icon name="check" size={10} /> : i === 2 ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> : null}
             </span>
-            <span className={i <= 2 ? 'text-zinc-200' : 'text-zinc-600'}>{s}</span>
+            <span className={i <= 2 ? 'text-zinc-200' : 'text-zinc-500'}>{s}</span>
           </li>
         ))}
       </ol>

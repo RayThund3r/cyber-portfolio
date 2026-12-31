@@ -197,7 +197,7 @@ function TrackInner() {
           <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-400"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /> Remember my phone/email on this device</label>
           {error && <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"><Icon name="close" size={13} className="mt-0.5 flex-none" />{error}</p>}
           <div className="flex flex-wrap items-center gap-3">
-            <button disabled={loading} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-zinc-950 transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+            <button disabled={loading} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-accent-strong px-5 text-sm font-semibold text-black transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
               {loading ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />Checking…</> : <>Check status <Icon name="arrow" size={14} /></>}
             </button>
             {(recent.length > 0 || remember) && <button type="button" onClick={forget} className="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">Forget this device</button>}

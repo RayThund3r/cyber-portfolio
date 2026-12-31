@@ -243,7 +243,7 @@ export default function HomePage() {
             >
               {terminalOutput}
             </div>
-            <form onSubmit={handleCommandSubmit} className="flex items-center gap-2">
+            <form onSubmit={handleCommandSubmit} className="-mx-2 flex items-center gap-2 rounded-md px-2 ring-1 ring-transparent transition-shadow focus-within:ring-accent/60">
               <label htmlFor="terminal-input" className="shrink-0 text-xs text-accent">
                 guest@node:~#
               </label>

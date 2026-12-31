@@ -104,7 +104,7 @@ export default function RepairShowcase() {
             <button
               type="button"
               onClick={() => openChat({ send: 'My device has a problem' })}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-zinc-950 transition hover:opacity-90"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent-strong px-4 py-2 font-mono text-xs font-bold text-black transition hover:opacity-90"
             >
               <Icon name="chat" size={14} /> DIAGNOSE WITH AI
             </button>

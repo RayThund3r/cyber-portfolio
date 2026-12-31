@@ -180,7 +180,7 @@ export default function Overview({ tickets, loading, onOpenTicket, goTab, storag
           </ul>
         )}
       </Card>
-      <p className="text-center text-[11px] text-zinc-600">Quoted {formatUGX(d.quoted)} · Collected {formatUGX(d.collected)} · Times are Kampala time</p>
+      <p className="text-center text-[11px] text-zinc-500">Quoted {formatUGX(d.quoted)} · Collected {formatUGX(d.collected)} · Times are Kampala time</p>
     </section>
   );
 }

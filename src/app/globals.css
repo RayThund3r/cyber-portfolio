@@ -7,6 +7,10 @@
    never applied (nav links were permanently hidden on phones). Defining it fixes that. */
 @theme {
   --breakpoint-xs: 30rem; /* 480px */
+  /* The two dim greys that carry real words. Tailwind's own zinc-500 was 4.1:1 on the dark page and zinc-600 2.4:1 (both under the 4.5:1 reading line).
+     Now zinc-500 is 4.6-4.9:1 and zinc-600 about 3.4:1 (for hints, counters and icons; never for sentences). Still clearly dimmer than zinc-400. */
+  --color-zinc-500: #7d7d87;
+  --color-zinc-600: #6a6a77;
 }
 
 /* ------------------------------------------------------------------ */
@@ -52,7 +56,7 @@
   --color-zinc-300: #334155;
   --color-zinc-400: #475569;
   --color-zinc-500: #526278;
-  --color-zinc-600: #66768d;
+  --color-zinc-600: #5b6b82;
   --color-zinc-700: #cbd6e3;
   --color-zinc-800: #dbe4ee;
   --color-zinc-900: #ffffff;
@@ -88,13 +92,13 @@
    button colour (--accent-strong) stays bright because buttons carry black text. */
 :root[data-mode='light'],
 :root[data-mode='light'][data-theme='cyan'] {
-  --accent: #0a6a86;
+  --accent: #08607a; /* 5.1:1 on its own 15% tint (was 4.4:1) */
 }
 :root[data-mode='light'][data-theme='amber'] {
-  --accent: #a8510a;
+  --accent: #8f4308; /* 5.1:1 on its own 15% tint (was 4.0:1) */
 }
 :root[data-mode='light'][data-theme='emerald'] {
-  --accent: #04694a;
+  --accent: #04613f; /* 5.4:1 on its own 15% tint (was 4.8:1) */
 }
 
 @theme inline {
@@ -456,7 +460,7 @@ html {
 /* Surfaces that are always dark (picture captions, the full-screen viewer) keep the dark palette in light mode. */
 :root[data-mode='light'] .keep-dark {
   --color-zinc-50: #fafafa; --color-zinc-100: #f4f4f5; --color-zinc-200: #e4e4e7; --color-zinc-300: #d4d4d8; --color-zinc-400: #9f9fa9;
-  --color-zinc-500: #71717b; --color-zinc-600: #52525c; --color-zinc-700: #3f3f47; --color-zinc-800: #27272a; --color-zinc-900: #18181b; --color-zinc-950: #09090b;
+  --color-zinc-500: #7d7d87; --color-zinc-600: #6a6a77; --color-zinc-700: #3f3f47; --color-zinc-800: #27272a; --color-zinc-900: #18181b; --color-zinc-950: #09090b;
   --color-white: #ffffff; --color-emerald-400: #34d399; --color-cyan-400: #22d3ee; --color-amber-300: #fcd34d; --color-amber-400: #fbbf24;
   color: #fff;
 }
@@ -522,6 +526,13 @@ html {
 :root[data-mode='light'] input:focus-visible,
 :root[data-mode='light'] select:focus-visible,
 :root[data-mode='light'] textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
+}
+/* Dark mode too: fields with their own border (contact form, game search) only changed 1px of border colour on focus, which is easy to miss.
+   A soft accent ring on keyboard focus, for every bordered field. Bare fields inside a terminal-style box (bg-transparent) are left alone. */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(.bg-transparent):focus-visible,
+select:focus-visible,
+textarea:not(.bg-transparent):focus-visible {
   box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
 }
 /* Code and terminal-style panels keep a cool, slightly tinted surface. */
@@ -815,6 +826,11 @@ html {
   @keyframes cyBreath { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.55); } }
   .cy-breath { animation: cyBreath 3.2s ease-in-out infinite; }
 }
+
+/* Reading floor: nothing a person is meant to read renders under 11px. About 150 labels, chips and hints were written as text-[10px] or
+   text-[9px] (the terminal look); on a phone that is hard to read. One rule here lifts them all instead of editing each one, and it sits
+   outside the utility layer so it wins over them. Counters and badges that are only decoration are small enough to stay unaffected. */
+[class~='text-[10px]'], [class~='text-[9px]'] { font-size: 11px; }
 
 /* Bigger touch area for small controls without changing how they look or where they sit. */
 .hit { position: relative; }

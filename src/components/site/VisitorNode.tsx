@@ -21,10 +21,11 @@ export function useVisitorPlace() {
       setApprox(approxPlace(tz));
     } catch { /* leave empty: the owner's base shows instead */ }
     setCanGps(typeof navigator !== 'undefined' && 'geolocation' in navigator);
-    const tick = () => { try { setTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); } catch { /* ignore */ } };
+    const tick = () => { if (typeof document !== 'undefined' && document.hidden) return; try { setTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); } catch { /* ignore */ } };
     tick();
     const t = setInterval(tick, 30_000);
-    return () => clearInterval(t);
+    document.addEventListener('visibilitychange', tick); // a tab that was in the background shows the right time the moment it is opened
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
   }, []);
 
   const askGps = useCallback(() => {

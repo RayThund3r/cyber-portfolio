@@ -281,10 +281,10 @@ export function AreaChart({ labels, a, b, aName, bName, height = 180 }: { labels
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full touch-none" style={{ height }} role="img" aria-label={`${aName} over time`}
         onPointerMove={(e) => { const r = (e.currentTarget as unknown as Element).getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * W; setHover(Math.max(0, Math.min(a.length - 1, Math.round(((px - pad.l) / (W - pad.l - pad.r)) * (a.length - 1))))); }}
         onPointerLeave={() => setHover(null)}>
-        {[0, 1, 2, 3, 4].map((g) => { const v = (nice / 4) * g; return <g key={g}><line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-zinc-800)" strokeWidth="1" /><text x={pad.l - 5} y={y(v) + 3} textAnchor="end" fontSize="9" fill="var(--color-zinc-500)" fontFamily="monospace">{fmtNum(Math.round(v))}</text></g>; })}
+        {[0, 1, 2, 3, 4].map((g) => { const v = (nice / 4) * g; return <g key={g}><line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-zinc-800)" strokeWidth="1" /><text x={pad.l - 5} y={y(v) + 3} textAnchor="end" fontSize="11" fill="var(--color-zinc-500)" fontFamily="monospace">{fmtNum(Math.round(v))}</text></g>; })}
         {b && <><path className="adm-area" d={area(b)} fill="rgb(251 191 36 / 0.10)" /><path className="adm-draw" pathLength={1} d={line(b)} fill="none" stroke="var(--color-amber-400)" strokeWidth="1.6" strokeLinejoin="round" /></>}
         <path className="adm-area" d={area(a)} fill="rgb(var(--accent-rgb) / 0.16)" /><path className="adm-draw" pathLength={1} d={line(a)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
-        {labels.map((l, k) => (k % Math.ceil(labels.length / (W < 420 ? 4 : 7)) === 0 ? <text key={k} x={x(k)} y={H - 5} textAnchor="middle" fontSize="9" fill="var(--color-zinc-500)" fontFamily="monospace">{l.slice(5)}</text> : null))}
+        {labels.map((l, k) => (k % Math.ceil(labels.length / (W < 420 ? 4 : 7)) === 0 ? <text key={k} x={x(k)} y={H - 5} textAnchor="middle" fontSize="11" fill="var(--color-zinc-500)" fontFamily="monospace">{l.slice(5)}</text> : null))}
         <line x1={x(i)} x2={x(i)} y1={pad.t} y2={H - pad.b} stroke="var(--accent)" strokeOpacity="0.4" strokeDasharray="3 3" />
         <circle cx={x(i)} cy={y(a[i] ?? 0)} r="3.5" fill="var(--accent)" />
       </svg>

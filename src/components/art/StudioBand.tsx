@@ -21,7 +21,7 @@ export default function StudioBand() {
         </div>
         <ol className="grid gap-3">
           {STEPS.map((s, i) => (
-            <li key={s.t} className="flex gap-4 rounded-2xl border border-white/10 bg-black/30 p-4">
+            <li key={s.t} className="flex gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent">{i + 1}</span>
               <span><span className="block text-sm font-semibold text-white">{s.t}</span><span className="mt-0.5 block text-[13px] leading-snug text-zinc-400">{s.d}</span></span>
             </li>
