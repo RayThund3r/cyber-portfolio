@@ -1,5 +1,6 @@
 // src/lib/designStudio/svg.ts — turns a design into a real vector SVG (editable in Illustrator, Figma, Inkscape and Canva),
 // and builds a one-page PDF around a picture for printing. Pure functions: no DOM, so they can be tested in Node.
+import { cleanPaint, svgMaskBody } from './paintMask';
 import { cleanFade, cleanShadow, fadeGeometry, fadeStops, finishOf, vignetteAlpha } from './effects';
 import { iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure } from './model';
 
@@ -36,7 +37,7 @@ export function docToSvg(doc: Doc, imgs: Record<string, string>, measure: Measur
     const st: string[] = []; if (l.blend && l.blend !== 'source-over') st.push(`mix-blend-mode:${l.blend}`);
     const f = l.filters; if (f) { const p: string[] = []; if (f.bright != null && f.bright !== 100) p.push(`brightness(${f.bright}%)`); if (f.contrast != null && f.contrast !== 100) p.push(`contrast(${f.contrast}%)`); if (f.sat != null && f.sat !== 100) p.push(`saturate(${f.sat}%)`); if (f.gray) p.push(`grayscale(${f.gray}%)`); if (f.sepia) p.push(`sepia(${f.sepia}%)`); if (f.hue) p.push(`hue-rotate(${f.hue}deg)`); if (f.blur) p.push(`blur(${f.blur}px)`); if (p.length) st.push(`filter:${p.join(' ')}`); }
     let fid = ''; const fx = l.fx?.shadow ? cleanShadow(l.fx.shadow) : null;
-    if (fx) { const ref = l.kind === 'text' ? (l.size ?? 40) : m; fid = `s${++gid}`; defs.push(`<filter id="${fid}" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="${n(fx.x * ref)}" dy="${n(fx.y * ref)}" stdDeviation="${n((fx.blur * ref) / 2)}" flood-color="${fx.color}" flood-opacity="${fx.opacity}"/></filter>`); }
+    if (fx) { const ref = l.kind === 'text' ? (l.size ?? 40) : l.kind === 'draw' ? Math.max(m, (l.strokeW ?? 8) * 3) : m; fid = `s${++gid}`; defs.push(`<filter id="${fid}" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="${n(fx.x * ref)}" dy="${n(fx.y * ref)}" stdDeviation="${n((fx.blur * ref) / 2)}" flood-color="${fx.color}" flood-opacity="${fx.opacity}"/></filter>`); }
     else if (l.shadow) { fid = `s${++gid}`; defs.push(`<filter id="${fid}" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="${n(Math.max(3, m * 0.035))}" stdDeviation="${n(Math.max(6, m * 0.08) / 2)}" flood-color="#000" flood-opacity="0.42"/></filter>`); }
     const attrs = `${tf.length ? ` transform="${tf.join(' ')}"` : ''}${l.opacity < 1 ? ` opacity="${n(l.opacity)}"` : ''}${st.length ? ` style="${st.join(';')}"` : ''}${fid ? ` filter="url(#${fid})"` : ''}`;
     const sw = l.strokeW ?? 0; const sk = l.stroke && sw > 0 ? ` stroke="${colorOf(l.stroke, pal)}" stroke-width="${n(sw)}" stroke-linejoin="round"${dash(l, sw)}` : '';
@@ -72,16 +73,21 @@ export function docToSvg(doc: Doc, imgs: Record<string, string>, measure: Measur
       }
     }
     if (el) {
-      const fd = cleanFade(l.fade);
-      if (!fd) out.push(`<g${attrs}>${el}</g>`);
+      const fd = cleanFade(l.fade); const pm = cleanPaint(l.paint);
+      if (!fd && !pm) out.push(`<g${attrs}>${el}</g>`);
       else {
         // fade mask: opacity and blend mode live on an outer group (a mask makes its own group, and a blend mode inside it could not see what is behind)
-        const gm = fadeGeometry(l, fd); const gi = `fd${++gid}`; const stops = fadeStops(fd).map(([o, a]) => `<stop offset="${n(o)}" stop-color="#fff" stop-opacity="${n(a)}"/>`).join('');
-        defs.push(gm.kind === 'linear' ? `<linearGradient id="${gi}g" gradientUnits="userSpaceOnUse" x1="${n(gm.x0)}" y1="${n(gm.y0)}" x2="${n(gm.x1)}" y2="${n(gm.y1)}">${stops}</linearGradient>` : `<radialGradient id="${gi}g" gradientUnits="userSpaceOnUse" cx="${n(gm.cx)}" cy="${n(gm.cy)}" r="${n(gm.r)}">${stops}</radialGradient>`);
-        defs.push(`<mask id="${gi}" maskUnits="userSpaceOnUse" x="0" y="0" width="${doc.w}" height="${doc.h}"><rect width="${doc.w}" height="${doc.h}" fill="url(#${gi}g)"/></mask>`);
+        let gi = '';
+        if (fd) {
+          const gm = fadeGeometry(l, fd); gi = `fd${++gid}`; const stops = fadeStops(fd).map(([o, a]) => `<stop offset="${n(o)}" stop-color="#fff" stop-opacity="${n(a)}"/>`).join('');
+          defs.push(gm.kind === 'linear' ? `<linearGradient id="${gi}g" gradientUnits="userSpaceOnUse" x1="${n(gm.x0)}" y1="${n(gm.y0)}" x2="${n(gm.x1)}" y2="${n(gm.y1)}">${stops}</linearGradient>` : `<radialGradient id="${gi}g" gradientUnits="userSpaceOnUse" cx="${n(gm.cx)}" cy="${n(gm.cy)}" r="${n(gm.r)}">${stops}</radialGradient>`);
+          defs.push(`<mask id="${gi}" maskUnits="userSpaceOnUse" x="0" y="0" width="${doc.w}" height="${doc.h}"><rect width="${doc.w}" height="${doc.h}" fill="url(#${gi}g)"/></mask>`);
+        }
         const outer = `${l.opacity < 1 ? ` opacity="${n(l.opacity)}"` : ''}${l.blend && l.blend !== 'source-over' ? ` style="mix-blend-mode:${l.blend}"` : ''}`;
         const inner = `${tf.length ? ` transform="${tf.join(' ')}"` : ''}${fid ? ` filter="url(#${fid})"` : ''}${f && st.some((x) => x.startsWith('filter')) ? ` style="${st.filter((x) => x.startsWith('filter')).join(';')}"` : ''}`;
-        out.push(`<g mask="url(#${gi})"${outer}><g${inner}>${el}</g></g>`);
+        let body = `<g${inner}>${el}</g>`;
+        if (pm) { const pid = `pm${++gid}`; const mk = svgMaskBody(b, l, pm, pid, doc.w, doc.h, n); defs.push(mk.defs + mk.mask); body = `<g mask="url(#${pid})">${body}</g>`; }
+        out.push(fd ? `<g mask="url(#${gi})"${outer}>${body}</g>` : `<g${outer}>${body}</g>`);
       }
     }
   }

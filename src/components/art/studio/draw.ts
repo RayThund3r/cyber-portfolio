@@ -2,6 +2,7 @@
 // the little template thumbnails and the exported picture, so what you see is what you download.
 import { drawGuides } from './guidesDraw';
 import { adjustedSource, grainCanvas } from './adjustCanvas';
+import { cleanPaint, hardness, pagePoints, radiusOf, spacingOf, stamps } from '@/lib/designStudio/paintMask';
 import { cleanFade, fadeGeometry, fadeStops, shadowFor, finishOf, hasFinish, vignetteAlpha, grainAlpha, grainTile, type ShadowPaint } from '@/lib/designStudio/effects';
 import type { PageGuides } from '@/lib/designStudio/guides';
 import { FONTS, iconOf, colorOf, fontOf, fontsUrl, paletteOf, wrapText, textHeight, type Doc, type Layer, type Measure, type Palette } from '@/lib/designStudio/model';
@@ -118,7 +119,8 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
     if (l.rot) { c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate((l.rot * Math.PI) / 180); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2)); }
     if ((l.flipX || l.flipY) && l.kind !== 'text') { c.translate(b.x + b.w / 2, b.y + b.h / 2); c.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1); c.translate(-(b.x + b.w / 2), -(b.y + b.h / 2)); }
     const m = Math.min(Math.abs(b.w), Math.abs(b.h)) || 1;
-    if (l.kind !== 'text') applyShadow(c, shadowFor(l, m, K));
+    // a thin line has a tiny box, so a shadow sized from the box would be invisible: size it from the line's width instead
+    if (l.kind !== 'text') applyShadow(c, shadowFor(l, l.kind === 'draw' ? Math.max(m, (l.strokeW ?? 8) * 3) : m, K));
     const sw = l.strokeW ?? 0; const hasStroke = !!l.stroke && sw > 0;
     if (l.kind === 'rect' || l.kind === 'ellipse' || l.kind === 'poly') {
       shapePath(c, l); c.fillStyle = fillFor(c, l, pal, b); c.fill();
@@ -169,21 +171,43 @@ export function drawDoc(c: CanvasRenderingContext2D, doc: Doc, imgs: Imgs, ov: O
     }
     c.restore();
   };
-  let scratch: HTMLCanvasElement | null = null;
+  let scratch: HTMLCanvasElement | null = null; let maskCv: HTMLCanvasElement | null = null;
   for (const l of doc.layers) {
     if (l.hidden) continue;
-    const fade = cleanFade(l.fade);
-    if (!fade || typeof document === 'undefined') { paintLayer(c, l); continue; }
-    // a fade mask: paint the layer alone, cut it with a gradient, then lay it over the picture with its own opacity and blend mode
+    const fade = cleanFade(l.fade); const pm = cleanPaint(l.paint);
+    if ((!fade && !pm) || typeof document === 'undefined') { paintLayer(c, l); continue; }
+    // a fade mask and/or a hand-painted mask: paint the layer alone, cut it, then lay it over the picture with its own opacity and blend mode
     const W = c.canvas.width, H = c.canvas.height; const T = c.getTransform();
     if (!scratch) scratch = document.createElement('canvas');
     if (scratch.width !== W || scratch.height !== H) { scratch.width = W; scratch.height = H; }
     const o = scratch.getContext('2d'); if (!o) { paintLayer(c, l); continue; }
     o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, W, H); o.setTransform(T);
-    paintLayer(o, { ...l, opacity: 1, blend: 'source-over', fade: undefined });
-    const gm = fadeGeometry(l, fade); const gr = gm.kind === 'linear' ? o.createLinearGradient(gm.x0, gm.y0, gm.x1, gm.y1) : o.createRadialGradient(gm.cx, gm.cy, 0, gm.cx, gm.cy, gm.r);
-    for (const [off, al] of fadeStops(fade)) gr.addColorStop(off, `rgba(0,0,0,${al})`);
-    o.save(); o.globalCompositeOperation = 'destination-in'; o.fillStyle = gr; o.fillRect(0, 0, doc.w, doc.h); o.restore();
+    paintLayer(o, { ...l, opacity: 1, blend: 'source-over', fade: undefined, paint: undefined });
+    if (fade) {
+      const gm = fadeGeometry(l, fade); const gr = gm.kind === 'linear' ? o.createLinearGradient(gm.x0, gm.y0, gm.x1, gm.y1) : o.createRadialGradient(gm.cx, gm.cy, 0, gm.cx, gm.cy, gm.r);
+      for (const [off, al] of fadeStops(fade)) gr.addColorStop(off, `rgba(0,0,0,${al})`);
+      o.save(); o.globalCompositeOperation = 'destination-in'; o.fillStyle = gr; o.fillRect(0, 0, doc.w, doc.h); o.restore();
+    }
+    if (pm) {
+      // the painted mask: a sheet that is solid everywhere, with "hide" strokes wiped out of it and "show" strokes painted back in
+      if (!maskCv) maskCv = document.createElement('canvas'); if (maskCv.width !== W || maskCv.height !== H) { maskCv.width = W; maskCv.height = H; }
+      const m = maskCv.getContext('2d');
+      if (m) {
+        m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.globalAlpha = 1; m.clearRect(0, 0, W, H); m.setTransform(T); m.fillStyle = '#000'; m.fillRect(0, 0, doc.w, doc.h);
+        const bx = layerBox(l);
+        for (const st of pm.strokes) {
+          const r = radiusOf(bx, st); const h = hardness(st); const pts = stamps(pagePoints(bx, l, st), spacingOf(r));
+          m.globalCompositeOperation = st.mode === 'hide' ? 'destination-out' : 'source-over';
+          for (let i = 0; i + 1 < pts.length; i += 2) {
+            if (h >= 0.95) { m.fillStyle = '#000'; m.beginPath(); m.arc(pts[i], pts[i + 1], r, 0, Math.PI * 2); m.fill(); continue; }
+            const g = m.createRadialGradient(pts[i], pts[i + 1], 0, pts[i], pts[i + 1], r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(h, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            m.fillStyle = g; m.beginPath(); m.arc(pts[i], pts[i + 1], r, 0, Math.PI * 2); m.fill();
+          }
+        }
+        m.globalCompositeOperation = 'source-over';
+        o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'destination-in'; o.drawImage(maskCv, 0, 0); o.restore();
+      }
+    }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.max(0, Math.min(1, l.opacity)); if (l.blend && l.blend !== 'source-over') c.globalCompositeOperation = l.blend; c.drawImage(scratch, 0, 0); c.restore();
   }
   // finishing touches over the whole picture (in the download too): a vignette and film grain

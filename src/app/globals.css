@@ -64,7 +64,7 @@
   --color-white: #0b1220; /* only used for one hover colour, which must stay readable */
 
   /* Status colours written as -400/-300 (made for dark backgrounds) get darker equivalents. */
-  --color-emerald-400: #047857;
+  --color-emerald-400: #04613f;
   --color-cyan-300: #0a6a86;
   --color-cyan-400: #0a6a86;
   --color-amber-400: #b45309;
@@ -78,7 +78,7 @@
   --color-amber-200: #92400e;
   --color-amber-300: #b45309;
   --color-emerald-100: #064e3b;
-  --color-emerald-300: #047857;
+  --color-emerald-300: #04613f;
   --color-rose-200: #9f1239;
   --color-rose-300: #be123c;
   --color-rose-400: #be123c;

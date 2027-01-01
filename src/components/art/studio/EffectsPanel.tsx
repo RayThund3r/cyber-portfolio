@@ -3,6 +3,7 @@
 
 import type { Doc, Layer } from '@/lib/designStudio/model';
 import { FADE_PRESETS, SHADOW_PRESETS, cleanFade, cleanFinish, cleanShadow, finishOf, hasFinish, presetOf, type Fade, type Shadow } from '@/lib/designStudio/effects';
+import { cleanPaint, type MaskMode } from '@/lib/designStudio/paintMask';
 import { Box, Slide, btn, on } from './studioUi';
 
 export function ShadowBox({ layer, patch }: { layer: Layer; patch: (id: string, p: Partial<Layer>, key?: string) => void }) {
@@ -58,6 +59,26 @@ export function FadeBox({ layer, patch }: { layer: Layer; patch: (id: string, p:
         <Slide label="Solid until" value={cur.from * 100} lo={0} hi={98} show={`${Math.round(cur.from * 100)}%`} set={(n) => tune({ from: n / 100 })} />
         <Slide label="Gone by" value={cur.to * 100} lo={2} hi={100} show={`${Math.round(cur.to * 100)}%`} set={(n) => tune({ to: n / 100 })} />
         <button type="button" aria-pressed={!!cur.invert} className={`${btn} w-full ${cur.invert ? on : ''}`} onClick={() => tune({ invert: !cur.invert })}>Flip which side fades</button>
+      </div>}
+    </Box>
+  );
+}
+
+export interface MaskBrush { mode: MaskMode; size: number; soft: number }
+export function MaskBox({ layer, patch, active, setActive, brush, setBrush, undoStroke }: { layer: Layer; patch: (id: string, p: Partial<Layer>, key?: string) => void; active: boolean; setActive: (on: boolean) => void; brush: MaskBrush; setBrush: (b: MaskBrush) => void; undoStroke: () => void }) {
+  const pm = cleanPaint(layer.paint); const count = pm?.strokes.length ?? 0;
+  return (
+    <Box title="Paint a mask" hint="Paint over the item to hide parts of it, then switch to Bring back and paint again to undo a spot. The mask follows the item when you move, turn or resize it.">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Mask brush mode">
+        <button type="button" aria-pressed={brush.mode === 'hide'} className={`${btn} ${brush.mode === 'hide' ? on : ''}`} onClick={() => setBrush({ ...brush, mode: 'hide' })}>Hide</button>
+        <button type="button" aria-pressed={brush.mode === 'show'} className={`${btn} ${brush.mode === 'show' ? on : ''}`} onClick={() => setBrush({ ...brush, mode: 'show' })}>Bring back</button>
+      </div>
+      <Slide label="Brush size" value={brush.size * 100} lo={1} hi={60} show={`${Math.round(brush.size * 100)}%`} set={(n) => setBrush({ ...brush, size: n / 100 })} />
+      <Slide label="Soft edge" value={brush.soft * 100} lo={0} hi={100} show={`${Math.round(brush.soft * 100)}%`} set={(n) => setBrush({ ...brush, soft: n / 100 })} />
+      <button type="button" aria-pressed={active} className={`${btn} w-full ${active ? on : ''}`} onClick={() => setActive(!active)}>{active ? 'Painting. Tap to stop' : 'Start painting'}</button>
+      {count > 0 && <div className="grid grid-cols-2 gap-2">
+        <button type="button" className={btn} onClick={undoStroke}>Undo last stroke</button>
+        <button type="button" className={btn} onClick={() => { setActive(false); patch(layer.id, { paint: undefined }); }}>Clear mask ({count})</button>
       </div>}
     </Box>
   );

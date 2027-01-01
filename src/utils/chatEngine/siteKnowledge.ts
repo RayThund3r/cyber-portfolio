@@ -9,6 +9,7 @@ import { SITE_MAP_ENTRIES } from './siteMap';
 
 /** Newest first. "what's new" answers are built from this list. */
 export const CHANGELOG: { date: string; title: string; detail: string }[] = [
+  { date: '2027-01-01', title: 'Paint a mask and six brushes in the design studio', detail: 'Paint over any item to hide parts of it (and paint again with Bring back to undo a spot), with a soft edge and undo per stroke; it follows the item when you move, turn or resize it and is in the SVG download. The Draw tool now has Pen, Marker, Highlighter, Neon, Dotted and Dashed brushes.' },
   { date: '2026-12-31', title: 'Easier to read in both modes', detail: 'Dim grey text is brighter in dark mode, tiny 9 and 10 pixel labels are now 11 pixels, light mode has darker accent text and readable buttons, form fields glow on keyboard focus, and the Games cards line up. Visitors who ask their device to reduce motion get no endless animations at all.' },
   { date: '2026-12-30', title: 'Design studio: fades, more blend modes and photo effects', detail: 'Melt any item into the page with Fade (right, left, up, down, soft edges, spotlight, or your own direction), pick from 16 blend modes including colour dodge, hard light and luminosity, and give photos pixelate, sharpen, grain and two-colour looks. Say "fade it to the right" or "make it multiply" to the assistant.' },
   { date: '2026-12-29', title: 'Stronger spam protection and easier tapping on phones', detail: 'Contact, payment, review, pass, order and builder-AI limits are now counted across all server instances (when Upstash is connected), so a spammer cannot dodge them. Buttons and links on the services, home, games and contact pages are now at least 40 pixels high on phones, and tick boxes are bigger.' },
@@ -51,6 +52,16 @@ export const CHANGELOG: { date: string; title: string; detail: string }[] = [
 ];
 
 export const SITE_KNOWLEDGE: KnowledgeEntry[] = [
+  {
+    id: 'studio-paint-mask-brushes',
+    domain: 'PORTFOLIO',
+    title: 'Design studio: hand-painted masks and brush types',
+    keywords: ['paint a mask', 'painted mask', 'hand painted mask', 'hand-painted mask', 'layer mask', 'mask by hand', 'erase part of a photo', 'erase part of the photo', 'hide part of a photo', 'hide parts', 'cut out by hand', 'bring back', 'brush', 'brushes', 'brush types', 'marker', 'highlighter', 'neon brush', 'neon pen', 'dotted line', 'dashed line', 'draw with'],
+    content: 'In the design studio (Full view): select any item, Edit tab, Paint a mask. Choose Hide or Bring back, set the brush size and soft edge, tap Start painting and drag over the design. Each drag is one stroke with one undo step; Undo last stroke and Clear mask sit under it. The mask is stored relative to the item, so it follows when the item is moved, resized, turned or flipped, works with Fade, opacity and blend modes, and is included in the SVG download. The Draw tool (Add tab) has six brushes: Pen, Marker, Highlighter (see-through, multiplies), Neon (glows in the brush colour), Dotted and Dashed. Each stroke stays an ordinary item.',
+    reply: "Yes, both are in the studio (switch to **Full**):\n- **Paint a mask:** select an item, open the **Edit** tab and find **Paint a mask**. Pick **Hide**, set the size and soft edge, tap **Start painting** and drag over the part you want gone. Switch to **Bring back** and paint again to rescue a spot. Each drag is one undo step, and the mask follows the item when you move, turn or resize it.\n- **Brushes:** in the **Add** tab, **Draw with a brush** now offers Pen, Marker, Highlighter, Neon, Dotted and Dashed.\nYou can also tell me: \"paint a mask\", \"clear the mask\", \"draw with the highlighter\".",
+    expert: 'STUDIO // paintMask.ts (cleanPaint, simplify, toLocal/toPage for rot+flip, stamps, svgMaskBody) composited in draw.ts on the same scratch-canvas path as Fade (second canvas: solid sheet, destination-out for hide, source-over for show, radial-gradient stamps; then destination-in), svg.ts <mask> per layer stacked inside the fade mask; brushes.ts presets -> opacity/blend/dash/fx on the new draw layer; MaskBox in EffectsPanel.tsx; tool "mask" in Studio.tsx with one history step per stroke; jarvis do:mask and do:brush.',
+    suggestions: ['Design studio features', 'How do I fade a photo?', 'Open the design studio'],
+  },
   {
     id: 'studio-fade-blend-effects',
     domain: 'PORTFOLIO',

@@ -20,7 +20,9 @@ import ColourManager from './ColourManager';
 import Rulers, { RULER } from './Rulers';
 import { BORDER_STYLES, anyGuide, buildBorderLayers, fmtUnit, guideAt, guidesOf, isBorder, marginRect, moveGuide, pxToUnit, snapGuide, snapLines, withoutBorder, type BorderStyle } from '@/lib/designStudio/guides';
 import { changeCase, fitLabel, fitWordsSize, type TextCase } from '@/lib/designStudio/history';
-import { FadeBox, ShadowBox, FinishBox } from './EffectsPanel';
+import { FadeBox, MaskBox, ShadowBox, FinishBox, type MaskBrush } from './EffectsPanel';
+import { toLocal, withStroke, withoutLast } from '@/lib/designStudio/paintMask';
+import { BRUSH_PRESETS, brushPreset, brushProps } from '@/lib/designStudio/brushes';
 import PhotoAdjust from './PhotoAdjust';
 import { samplePixels } from './adjustCanvas';
 import { ADJUST_PRESETS, autoLevels, cleanAdjust } from '@/lib/designStudio/adjust';
@@ -75,19 +77,19 @@ export default function Studio() {
   const cv = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  type Drag = { mode: 'move'; id: string; sx: number; sy: number; ox: number; oy: number; others: { id: string; ox: number; oy: number }[] } | { mode: 'marquee'; add: boolean } | { mode: 'size'; id: string; h: Handle; l0: Layer; b0: { x: number; y: number; w: number; h: number } } | { mode: 'rot'; id: string } | { mode: 'brush' };
+  type Drag = { mode: 'move'; id: string; sx: number; sy: number; ox: number; oy: number; others: { id: string; ox: number; oy: number }[] } | { mode: 'marquee'; add: boolean } | { mode: 'mask' } | { mode: 'size'; id: string; h: Handle; l0: Layer; b0: { x: number; y: number; w: number; h: number } } | { mode: 'rot'; id: string } | { mode: 'brush' };
   const drag = useRef<Drag | null>(null);
   const guides = useRef<{ x: number | null; y: number | null }>({ x: null, y: null });
   const toast = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  const [tool, setTool] = useState<'select' | 'brush' | 'pen'>('select');
+  const [tool, setTool] = useState<'select' | 'brush' | 'pen' | 'mask'>('select');
   const [extra, setExtra] = useState<string[]>([]);
   const marquee = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const penRef = useRef<number[]>([]);
   const [penN, setPenN] = useState(0);
   const [brand, setBrand] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('studio_brand') || '[]'); } catch { return []; } });
-  const [brush, setBrush] = useState({ size: 0.012, paint: { role: 'accent' } as Paint });
+  const [brush, setBrush] = useState({ size: 0.012, paint: { role: 'accent' } as Paint, preset: 'pen' });
   const [showGrid, setShowGrid] = useState(false);
   // Simple shows the essentials; Full shows everything. The choice is remembered on this device.
   const [view, setViewState] = useState<'compact' | 'full'>('full');
@@ -100,6 +102,9 @@ export default function Studio() {
   const [fontCat, setFontCat] = useState<FontCat>('basic');
   const [, fontTick] = useState(0);
   const strokeRef = useRef<{ pts: number[] } | null>(null);
+  // hand-painted mask: the brush, and the stroke being dragged (with the design as it was before, so the whole stroke is one undo step)
+  const [mkBrush, setMkBrush] = useState<MaskBrush>({ mode: 'hide', size: 0.12, soft: 0.4 });
+  const maskRef = useRef<{ id: string; before: Doc; pts: number[] } | null>(null);
   const [fit, setFit] = useState(0);
   const [menu, setMenu] = useState(false);
   const [exp, setExp] = useState<{ type: 'png' | 'jpeg' | 'svg' | 'pdf'; scale: 1 | 2 | 4 }>({ type: 'png', scale: 1 });
@@ -294,11 +299,17 @@ export default function Studio() {
     set({ ...d, layers: [...d.layers, l] }); setSel(l.id); setExtra([]); setTool('select'); setTab('edit');
   };
   const hitBounds = (d: Doc, r: { x0: number; y0: number; x1: number; y1: number }) => { const ax = Math.min(r.x0, r.x1), bx = Math.max(r.x0, r.x1), ay = Math.min(r.y0, r.y1), by = Math.max(r.y0, r.y1); return d.layers.filter((l) => { if (l.hidden || l.locked) return false; const b = layerBox(l); return b.x < bx && b.x + b.w > ax && b.y < by && b.y + b.h > ay; }); };
+  const applyMask = () => { const m = maskRef.current; if (!m) return; const st = { mode: mkBrush.mode, size: mkBrush.size, soft: mkBrush.soft, pts: m.pts }; live({ ...m.before, layers: m.before.layers.map((l) => (l.id === m.id ? { ...l, paint: withStroke(l.paint, st) } : l)) }); };
+  const undoMaskStroke = () => { const d = docRef.current; if (!d || !sel) return; const l = d.layers.find((x) => x.id === sel); if (l) patch(l.id, { paint: withoutLast(l.paint) }); };
   const down = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const d = docRef.current; if (!d) return; const p = toDoc(e);
     if (tool === 'pen') {
       const pts = penRef.current; if (pts.length >= 6 && Math.hypot(p.x - pts[0], p.y - pts[1]) < 14 * px.current) { finishPen(true); return; }
       pts.push(p.x, p.y); setPenN(pts.length / 2); paint(); return;
+    }
+    if (tool === 'mask') {
+      const ml = d.layers.find((x) => x.id === sel && !x.locked && !x.hidden); if (!ml) { say('Tap an item first, then paint its mask.'); return; }
+      const [u, v] = toLocal(layerBox(ml), ml, p.x, p.y); maskRef.current = { id: ml.id, before: d, pts: [u, v] }; drag.current = { mode: 'mask' }; e.currentTarget.setPointerCapture(e.pointerId); applyMask(); return;
     }
     if (tool === 'brush') { strokeRef.current = { pts: [p.x, p.y] }; drag.current = { mode: 'brush' }; e.currentTarget.setPointerCapture(e.pointerId); paint(); return; }
     const cur = d.layers.find((l) => l.id === sel);
@@ -329,6 +340,7 @@ export default function Studio() {
     if (!g && d && e.pointerType === 'mouse') { const g0 = guidesOf(d); const gh = !g0.lock && (g0.gx.length || g0.gy.length) ? guideAt(g0, toDoc(e), 11 * px.current) : null; const cs = e.currentTarget.style; const want = gh ? (gh.axis === 'x' ? 'col-resize' : 'row-resize') : ''; if (cs.cursor !== want) cs.cursor = want; }
     if (!g || !d) return; const p = toDoc(e);
     if (g.mode === 'marquee') { const m = marquee.current; if (m) { m.x1 = p.x; m.y1 = p.y; paint(); } return; }
+    if (g.mode === 'mask') { const m = maskRef.current; if (!m) return; const ml = m.before.layers.find((x) => x.id === m.id); if (!ml) return; const [u, v] = toLocal(layerBox(ml), ml, p.x, p.y); const n = m.pts.length; if (Math.hypot(u - m.pts[n - 2], v - m.pts[n - 1]) > 0.004) { m.pts.push(u, v); applyMask(); } return; }
     if (g.mode === 'brush') { const s = strokeRef.current; if (!s) return; const n = s.pts.length; if (Math.hypot(p.x - s.pts[n - 2], p.y - s.pts[n - 1]) > px.current * 1.5) { s.pts.push(p.x, p.y); paint(); } return; }
     const l = d.layers.find((x) => x.id === g.id); if (!l) return; let next: Layer;
     if (g.mode === 'move') {
@@ -360,6 +372,7 @@ export default function Studio() {
   const up = () => {
     const g = drag.current; drag.current = null; guides.current = { x: null, y: null };
     if (g?.mode === 'marquee') { const m = marquee.current; marquee.current = null; const d = docRef.current; if (m && d && Math.hypot(m.x1 - m.x0, m.y1 - m.y0) > 4 * px.current) { const ids = hitBounds(d, m).map((l) => l.id); const have = new Set([sel, ...extra].filter(Boolean) as string[]); const all = g.add ? [...have, ...ids.filter((i) => !have.has(i))] : ids; setSel(all[0] ?? null); setExtra(all.slice(1)); if (all.length) setTab('edit'); } }
+    if (g?.mode === 'mask') { const m = maskRef.current; maskRef.current = null; const cur = docRef.current; if (m && cur) { live(m.before); set(cur); } }
     if (g?.mode === 'brush') { const s = strokeRef.current; strokeRef.current = null; const d = docRef.current; if (s && d) addStroke(s.pts, d); }
     paint();
   };
@@ -368,7 +381,7 @@ export default function Studio() {
     for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]); }
     const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0); const norm: number[] = [];
     for (let i = 0; i < pts.length; i += 2) norm.push((pts[i] - x0) / bw, (pts[i + 1] - y0) / bh);
-    const l: Layer = { id: newId(), kind: 'draw', x: x0, y: y0, w: bw, h: bh, rot: 0, opacity: 1, fill: brush.paint, pts: norm, strokeW: w, name: 'drawing' };
+    const l: Layer = { id: newId(), kind: 'draw', x: x0, y: y0, w: bw, h: bh, rot: 0, opacity: 1, fill: brush.paint, pts: norm, strokeW: w, name: 'drawing', ...brushProps(brushPreset(brush.preset), colorOf(brush.paint, paletteOf(d.palette))) };
     set({ ...d, layers: [...d.layers, l] }); // the picture stays in draw mode so several strokes can follow each other
   };
 
@@ -486,6 +499,16 @@ export default function Studio() {
       case 'fade': {
         const c = cur(); if (!c) return 'Tap an item on the design first, then ask again.'; const pr = FADE_PRESETS.find((x) => x.id === String(a.preset)); if (!pr) return;
         patch(c.id, { fade: pr.fade ? { ...pr.fade } : undefined }); setSel(c.id); selRef.current = c.id; return;
+      }
+      case 'brush': {
+        const bp = BRUSH_PRESETS.find((x) => x.id === String(a.preset)); if (!bp) return;
+        setBrush((b) => ({ ...b, preset: bp.id, size: bp.size })); setSel(null); setExtra([]); setView('full'); setTab('add'); setTool('brush'); return;
+      }
+      case 'mask': {
+        const c = cur(); if (!c) return 'Tap an item on the design first, then ask again.'; setSel(c.id); selRef.current = c.id;
+        if (a.what === 'clear') { patch(c.id, { paint: undefined }); setTool('select'); return; }
+        if (a.what === 'undo') { patch(c.id, { paint: withoutLast(c.paint) }); return; }
+        setView('full'); setTab('edit'); setTool('mask'); return;
       }
       case 'blend': {
         const c = cur(); if (!c) return 'Tap an item on the design first, then ask again.'; const m = BLENDS.find((x) => x.id === String(a.mode)); if (!m) return;
@@ -683,7 +706,7 @@ export default function Studio() {
               {vision && vision !== 'greyscale' && <svg width="0" height="0" aria-hidden className="absolute"><filter id="studio-vision" colorInterpolationFilters="linearRGB"><feColorMatrix type="matrix" values={visionMatrix(vision)} /></filter></svg>}
             <canvas ref={cv} role="img" aria-label={`${doc.title}. Tap a part of the design to edit it.`}
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={(e) => { const h = hitTest(doc, toDoc(e).x, toDoc(e).y); if (h?.kind === 'text') { setSel(h.id); setTab('edit'); setTimeout(() => textRef.current?.focus(), 50); } }}
-              className={`block shrink-0 touch-none rounded-sm shadow-2xl shadow-black/70 ring-1 ring-white/10 ${tool === 'brush' ? 'cursor-crosshair' : ''}`} style={{ ...(fit ? { width: Math.round(doc.w * fit * zoom), height: Math.round(doc.h * fit * zoom) } : { width: 'auto', maxHeight: '44vh', aspectRatio: `${doc.w} / ${doc.h}` }), ...(vision ? { filter: vision === 'greyscale' ? 'grayscale(1)' : 'url(#studio-vision)' } : null) }} />
+              className={`block shrink-0 touch-none rounded-sm shadow-2xl shadow-black/70 ring-1 ring-white/10 ${tool === 'brush' || tool === 'mask' ? 'cursor-crosshair' : ''}`} style={{ ...(fit ? { width: Math.round(doc.w * fit * zoom), height: Math.round(doc.h * fit * zoom) } : { width: 'auto', maxHeight: '44vh', aspectRatio: `${doc.w} / ${doc.h}` }), ...(vision ? { filter: vision === 'greyscale' ? 'grayscale(1)' : 'url(#studio-vision)' } : null) }} />
             </div>
           </div>
           {guideLive && <div role="status" className="pointer-events-none absolute left-3 top-3 z-20 rounded-full border border-cyan-400/40 bg-zinc-900/95 px-3 py-1 text-xs text-cyan-200 shadow-lg">{guideLive.axis === 'x' ? 'Across' : 'Down'}: {fmtUnit(pxToUnit(guideLive.at, doc, gd.unit), gd.unit)} {gd.unit}</div>}
@@ -749,6 +772,7 @@ export default function Studio() {
             <h3 className="text-xs font-semibold text-zinc-300">Draw</h3>
             <button type="button" aria-pressed={tool === 'brush'} className={`${btn} w-full ${tool === 'brush' ? '!border-accent !text-accent' : ''}`} onClick={() => { setTool(tool === 'brush' ? 'select' : 'brush'); setSel(null); }}><Icon name="pencil" size={16} /> {tool === 'brush' ? 'Drawing on. Tap to stop' : 'Draw with a brush'}</button>
             {tool === 'brush' && <div className="space-y-3 rounded-xl border border-white/10 p-3">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Brush types">{BRUSH_PRESETS.map((bp) => <button key={bp.id} type="button" title={bp.hint} aria-pressed={brush.preset === bp.id} onClick={() => setBrush({ ...brush, preset: bp.id, size: bp.size })} className={`${btn} !min-h-9 !px-3 ${brush.preset === bp.id ? '!border-accent !text-accent' : ''}`}>{bp.name}</button>)}</div>
               {range('Brush size', brush.size * 1000, 3, 60, 1, (n) => setBrush({ ...brush, size: n / 1000 }), 'brush', (n) => `${Math.round(n)}`)}
               <div className="flex flex-wrap items-center gap-2">{(['accent', 'ink', 'soft', 'bg'] as Role[]).map((r) => <button key={r} type="button" aria-label={`Brush colour ${r}`} aria-pressed={'role' in brush.paint && brush.paint.role === r} onClick={() => setBrush({ ...brush, paint: { role: r } })} className={`h-9 w-9 cursor-pointer rounded-full border-2 ${'role' in brush.paint && brush.paint.role === r ? 'border-accent' : 'border-white/20'}`} style={{ background: colorOf({ role: r }, pal) }} />)}
                 <label className="relative h-9 w-9 cursor-pointer overflow-hidden rounded-full border-2 border-white/20" style={{ background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }}><span className="sr-only">Pick any brush colour</span><input type="color" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => setBrush({ ...brush, paint: { hex: e.target.value } })} /></label></div>
@@ -857,6 +881,7 @@ export default function Studio() {
             </div>
             {full && <ShadowBox layer={layer} patch={patch} />}
             {full && <FadeBox layer={layer} patch={patch} />}
+            {full && <MaskBox layer={layer} patch={patch} active={tool === 'mask'} setActive={(v) => setTool(v ? 'mask' : 'select')} brush={mkBrush} setBrush={setMkBrush} undoStroke={undoMaskStroke} />}
             {full && layer.kind === 'image' && <PhotoAdjust layer={layer} im={layer.img ? imgs.current.get(layer.img) : undefined} patch={patch} />}
             <div className="rounded-xl border border-white/10 p-3"><div className="mb-2 text-xs font-semibold text-zinc-300">Effects</div>
               <div className="grid grid-cols-2 gap-2">

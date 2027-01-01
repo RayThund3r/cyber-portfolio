@@ -27,6 +27,8 @@ export interface Layer {
   fx?: { shadow?: import('./effects').Shadow };
   /** a fade mask: the layer fades out in a direction or from the centre (see effects.ts) */
   fade?: import('./effects').Fade;
+  /** a hand-painted mask: strokes that hide (or bring back) parts of the item (see paintMask.ts) */
+  paint?: import('./paintMask').PaintMask;
   /** photo adjustments: levels, curves, invert, posterize, threshold, warmth (see adjust.ts) */
   adjust?: import('./adjust').Adjust;
   // poly: number of corners, or a star with that many points
