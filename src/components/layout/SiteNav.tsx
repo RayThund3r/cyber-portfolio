@@ -125,7 +125,7 @@ export default function SiteNav() {
     // made opaque) while the mobile menu is open.
     <header
       className={`sticky top-0 z-50 border-b border-zinc-800/80 safe-top ${
-        open ? 'bg-zinc-950' : 'bg-zinc-950/85 backdrop-blur-md'
+        open ? 'bg-zinc-950' : 'bg-zinc-950/95 md:bg-zinc-950/85 md:backdrop-blur-md'
       }`}
     >
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-8">

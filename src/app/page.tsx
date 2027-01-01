@@ -184,7 +184,7 @@ export default function HomePage() {
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           <div className="max-w-2xl lg:col-span-7">
             <div
-              className="rise mb-6 inline-flex animate-cyber-glow items-center gap-2 rounded border border-zinc-800 bg-zinc-900 px-3 py-1 font-mono text-[10px] text-accent sm:text-xs"
+              className="rise mb-6 relative inline-flex animate-cyber-glow items-center gap-2 rounded border border-zinc-800 bg-zinc-900 px-3 py-1 font-mono text-[10px] text-accent sm:text-xs"
               style={delay(0)}
             >
               <span data-scramble>STATUS: ONLINE // HARDWARE TECH &amp; CREATIVE UI/UX HUB</span>

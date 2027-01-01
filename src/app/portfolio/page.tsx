@@ -145,7 +145,7 @@ function PortfolioInner() {
       {/* Header */}
       <header className="mx-auto max-w-7xl px-4 pb-8 pt-12 sm:px-8 sm:pt-16">
         <div className="max-w-3xl">
-          <div className="rise mb-4 inline-flex animate-cyber-glow items-center gap-2 rounded border border-zinc-800 bg-zinc-900/90 px-3 py-1 font-mono text-[10px] text-accent sm:text-xs">
+          <div className="rise mb-4 relative inline-flex animate-cyber-glow items-center gap-2 rounded border border-zinc-800 bg-zinc-900/90 px-3 py-1 font-mono text-[10px] text-accent sm:text-xs">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
             <span>DATABASE: {String(ALL_PROJECTS.length).padStart(2, '0')} OPERATIONAL MODULES LOADED</span>
           </div>

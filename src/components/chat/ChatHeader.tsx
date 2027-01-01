@@ -56,7 +56,7 @@ export default function ChatHeader(p: Props) {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setMenu(false);
     };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('touchstart', onDown);
+    document.addEventListener('touchstart', onDown, { passive: true });
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('touchstart', onDown);

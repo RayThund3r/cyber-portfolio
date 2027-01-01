@@ -39,7 +39,7 @@ export default function Composer(p: Props) {
     if (!plus) return;
     const off = (e: Event) => { if (plusRef.current && !plusRef.current.contains(e.target as Node)) setPlus(false); };
     document.addEventListener('mousedown', off);
-    document.addEventListener('touchstart', off);
+    document.addEventListener('touchstart', off, { passive: true });
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('touchstart', off); };
   }, [plus]);
   const voice = p.vc.voice;
@@ -239,7 +239,7 @@ export default function Composer(p: Props) {
             onClick={p.vc.toggleMic}
             aria-pressed
             aria-label="Stop dictating"
-            className="flex h-10 w-10 shrink-0 animate-ring cursor-pointer items-center justify-center self-end rounded-xl bg-red-500/20 text-red-300"
+            className="relative flex h-10 w-10 shrink-0 animate-ring cursor-pointer items-center justify-center self-end rounded-xl bg-red-500/20 text-red-300"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
           </button>

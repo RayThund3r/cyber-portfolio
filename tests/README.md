@@ -35,4 +35,4 @@ The real-browser version is `node tests/browser/art.cjs` (after `node tests/buil
 - `security.sharedlimit.test.cjs` now tests the sliding window with a fixed clock.
 
 ## Added in Round 108
-- `visual.contrast.test.cjs`: reads the palette out of `globals.css` and checks contrast of the dim greys and accents in both modes, the 11px reading floor, the keyboard focus ring, the reduced-motion rule, and that no button pairs `bg-accent` with black text.
+- `visual.contrast.test.cjs`: reads the palette out of `globals.css` and checks contrast of the dim greys and accents in both modes, the 11px reading floor, the keyboard focus ring, the reduced-motion rule, that no button pairs `bg-accent` with black text, and that the looping pulses animate only transform and opacity.

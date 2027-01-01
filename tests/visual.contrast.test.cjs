@@ -35,4 +35,14 @@ ok('reduced motion still stops animation loops', /prefers-reduced-motion: reduce
 const bad = []; const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.tsx$/.test(f.name)) { const t = fs.readFileSync(p, 'utf8'); for (const m of t.matchAll(/(["'`])((?:(?!\1)[^\n])*)\1/g)) if (/(^|\s)bg-accent(?![-\/\w])/.test(m[2]) && /(^|\s)text-(black|zinc-950)(?![-\w])/.test(m[2]) && !/Game2048/.test(p)) bad.push(path.relative(path.join(__dirname, '..'), p) + ': ' + m[2].slice(0, 70)); } } };
 walk(path.join(__dirname, '..', 'src'));
 ok('no class list pairs bg-accent with black text (use bg-accent-strong)', bad.length === 0, bad.slice(0, 3).join(' | '));
+// looping animations stay on the compositor: the two pulsing effects animate only transform and opacity
+for (const name of ['ringPulse', 'cyberGlow']) {
+  const i = css.indexOf('@keyframes ' + name); const b = i < 0 ? '' : block('@keyframes ' + name);
+  const props = [...b.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]).filter((n) => n !== 'transform' && n !== 'opacity');
+  ok(`@keyframes ${name} animates only transform and opacity`, i >= 0 && props.length === 0, props.join(','));
+}
+ok('the pulsing ring and glow have a resting state that reduced motion falls back to', /\.animate-ring::after[^}]*opacity: 0;/.test(css) && /\.animate-cyber-glow::after[^}]*opacity: 0\.33;/.test(css));
+// every element that wears one of those pulses must be positioned (the effect is a child pseudo-element)
+const unpos = []; (function walk2(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk2(p); else if (/\.tsx$/.test(f.name)) { const ls = fs.readFileSync(p, 'utf8').split('\n'); ls.forEach((l, k) => { if (/animate-(ring|cyber-glow)/.test(l) && !/\b(relative|absolute|fixed)\b/.test(ls.slice(Math.max(0, k - 2), k + 1).join(' '))) unpos.push(f.name); }); } } })(path.join(__dirname, '..', 'src'));
+ok('every animate-ring / animate-cyber-glow element is positioned', unpos.length === 0, unpos.join(','));
 process.exit(fails ? 1 : 0);
